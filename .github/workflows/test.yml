@@ -59,6 +59,21 @@ jobs:
       - run: python3 tests/cross.py read cross/in cross/reference
       - run: python3 tests/cross.py run cross/in cross/here
       - run: python3 tests/cross.py same cross/reference cross/here
+  # IBM Z has the other order of bytes. There is no such machine here, only one made
+  # believe, some 15 times slower: so the archives, and not the tests as well. That
+  # they are the same, and come back, says that it reads those of others, too.
+  big-endian:
+    needs: reference
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -qy gcc-s390x-linux-gnu qemu-user-static
+      - uses: actions/download-artifact@v4
+        with: {name: cross, path: cross}
+      - run: make CC=s390x-linux-gnu-gcc CFLAGS="-O2 -std=c99 -Wall -Wextra -Werror -pthread -static"
+      - run: python3 tests/cross.py run cross/in cross/here
+        env: {PP: qemu-s390x-static ./pp}
+      - run: python3 tests/cross.py same cross/reference cross/here
   windows:
     needs: reference
     runs-on: windows-2025

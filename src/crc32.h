@@ -8,6 +8,7 @@
 #include <stdint.h>
 #include <stddef.h>
 #include <string.h>
+#include "bytes.h"
 
 static uint32_t pp_crc_tab[8][256];
 static int pp_crc_ready = 0;
@@ -31,10 +32,7 @@ static inline uint32_t pp_crc32(uint32_t crc, const void *data, size_t len) {
     const uint8_t *p = (const uint8_t *)data;
     crc ^= 0xFFFFFFFFu;
     while (len >= 8) {
-        uint32_t lo, hi;
-        memcpy(&lo, p, 4);
-        memcpy(&hi, p + 4, 4);
-        lo ^= crc;
+        uint32_t lo = get_u32(p) ^ crc, hi = get_u32(p + 4);
         crc = pp_crc_tab[7][lo & 0xFF] ^ pp_crc_tab[6][(lo >> 8) & 0xFF] ^
               pp_crc_tab[5][(lo >> 16) & 0xFF] ^ pp_crc_tab[4][lo >> 24] ^
               pp_crc_tab[3][hi & 0xFF] ^ pp_crc_tab[2][(hi >> 8) & 0xFF] ^

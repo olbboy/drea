@@ -25,6 +25,7 @@
  * removes the 1024-bit code-length table that every block used to carry.
  */
 #include "codec_ts.h"
+#include "bytes.h"
 #include "cm.h"
 #include "rangecoder.h"
 #include "ts_grid.h"
@@ -308,6 +309,7 @@ static size_t encode_v1(const double *samples, size_t n, uint8_t *out, size_t ca
         if (cap < n * 8 + 1 || n * 8 + 1 > most) return 0;
         out[0] = 0;
         memcpy(out + 1, samples, n * 8);
+        le_doubles(out + 1, n);
         return n * 8 + 1;
     }
     return comp + 1;
@@ -389,6 +391,7 @@ int ts_decode_rows(const uint8_t *in, size_t inlen, double *out, size_t n, int t
     if (in[0] == 0) {
         if (inlen - 1 < n * 8) return -1;
         memcpy(out, in + 1, n * 8);
+        le_doubles(out, n);
         return 0;
     }
     if (in[0] != 1) return tsg_decode(in, inlen, out, n);

@@ -166,3 +166,12 @@ put("written-odd", [r.choice(odd) if r.random() < 0.01 else
                     written(x * 500 / 4095) for x in w])
 five = [[written(x * 500 / 4095) for x in walk(m, 6 + 3 * k, 500 + 300 * k)] for k in range(5)]
 table("table-written", five, by_itself=True)
+
+# A column of few different numbers with nothing in common, which -x takes
+# for bytes, and one that has to wait for it, as it is a multiple of both others.
+if not small:
+    some = [r.random() * 1000 for _ in range(300)]
+    lead = [some[min(299, int(r.expovariate(0.03)))] for _ in range(4000)]
+    b = [round(20 + 5 * math.sin(i / 90), 2) for i in range(12000)]
+    a = [lead[i // 3] for i in range(12000)]
+    table("bytes-first", [a, b, [x * y for x, y in zip(a, b)]], by_itself=True)

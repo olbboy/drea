@@ -35,7 +35,8 @@ def make(d):
     os.makedirs(d + "/ts-long", exist_ok=True)
     subprocess.run([sys.executable, HERE + "/gen_ts.py", d + "/ts-long"], check=True)
     for name in os.listdir(d + "/ts-long"):     # tables that take more than a few rows to be seen through
-        if name not in ("related.f64", "alike.f64", "echo.f64", "table-written.f64", "changes.f64"):
+        if name not in ("related.f64", "alike.f64", "echo.f64", "table-written.f64", "changes.f64",
+                        "bytes-first.f64"):
             os.remove("%s/ts-long/%s" % (d, name))
     for clip in ("loud", "pan"):
         with open("%s/fixtures/%s.yuv" % (d, clip), "wb") as f:

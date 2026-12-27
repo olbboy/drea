@@ -52,8 +52,7 @@ Dung lượng tiết kiệm được, càng cao càng tốt:
 - **Video thường thua ở vài loại cảnh.** Không có `-x` thì x264 lossless vẫn nhỏ hơn ở cảnh tĩnh và ảnh chụp chi tiết.
 - **Trùng lặp tầm xa bị bỏ lỡ** vì mỗi block được nén độc lập. Đây là đánh đổi có chủ ý.
 - **File `.pp` lạ vẫn cần cẩn thận.** Mọi bộ giải đã qua fuzz theo độ phủ và không còn lỗi bộ nhớ nào được biết, nhưng chưa ai bên ngoài kiểm độc lập. File độc vẫn có thể bắt máy chạy rất lâu, nên hãy đặt giới hạn thời gian và RAM.
-- **Trên ARM Linux, bản dựng gcc mặc định chậm ở `-x`, `mp3`, `jpg` và `zip`.** Dựng bằng `make CFLAGS="-O3 -std=c99 -pthread"` thì nhanh thêm khoảng 1,5 lần, ngang Linux x86-64. Mac chip Apple không bị, còn nhanh hơn 1,2–1,4 lần máy x86-64 đã so ([số đo](plans/reports/benchmark-261227-1130-pied-piper-arm-macos-speed-report.md)).
-- **Chưa thử trên Windows.** Linux x86-64, ARM Linux và macOS đã kiểm chạy đúng và cho archive trùng từng byte ([báo cáo](plans/reports/test-261227-0940-pied-piper-arm-macos-report.md)).
+- **Chưa thử trên Windows.** Linux x86-64, ARM Linux và macOS đã kiểm chạy đúng và cho archive trùng từng byte ([báo cáo](plans/reports/test-261227-0940-pied-piper-arm-macos-report.md), [tốc độ](plans/reports/benchmark-261227-1130-pied-piper-arm-macos-speed-report.md)).
 
 > **Archive `ts` tạo từ ngày 26/12/2026 cần `pp` mới để giải.** Riêng cột gốc là float32 nén từ ngày 27/12/2026 cần bản từ ngày đó trở đi ([báo cáo](plans/reports/benchmark-261227-0830-pied-piper-ts-float-report.md)). Bản cũ hơn báo lỗi chứ không cho ra dữ liệu sai. Chiều ngược lại vẫn đọc được.
 
@@ -120,7 +119,7 @@ Chi tiết: [chế độ thường](docs/pied-piper-compressor.md), [chế độ
 ## Bài toán đang mở
 
 1. **Tốc độ** của chế độ tỷ lệ cao.
-2. **Bản gcc trên ARM Linux** nhanh ngang x86-64 mà không cần thêm cờ, và chạy thử trên Windows.
+2. **Chạy thử trên Windows** và trên máy big-endian.
 3. **PNG**: mô hình riêng cho điểm ảnh.
 4. **Dữ liệu thật** cho mọi loại, từ nhiều nguồn hơn.
 

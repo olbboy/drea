@@ -1,27 +1,50 @@
 # Tốc độ của `pp` trên ARM và macOS
 
-Ngày: 2026-12-27. Đo trên máy của GitHub Actions, commit `e264ce1`, [lượt chạy 52099423409](https://github.com/olbboy/pied-piper/actions/runs/52099423409).
+Ngày: 2026-12-27. Đo trên máy thật của GitHub Actions, ba lượt: [trước khi sửa](https://github.com/olbboy/pied-piper/actions/runs/52099423409) (`e264ce1`), [bản sửa đầu](https://github.com/olbboy/pied-piper/actions/runs/52102274346) (`aba2eeb`), [bản sửa cuối](https://github.com/olbboy/pied-piper/actions/runs/52104108585) (`bb5ea50`).
 
 ## Kết quả
 
-**Mac chip Apple nhanh hơn máy Linux x86-64 dùng để so, ở cả chế độ thường và chế độ chậm. ARM Linux cũng ngang hoặc hơn, trừ một trường hợp: dựng bằng gcc với cờ mặc định thì chế độ chậm chỉ đạt khoảng 0,65 lần. Thêm `-O3` là hết.**
+**Dựng bằng gcc trên ARM Linux, các chế độ chậm (`-x`, `mp3`, `jpg`) từng chỉ đạt khoảng 0,65 tốc độ đáng có. Đã sửa: nay nhanh hơn 1,62 lần khi nén và 1,52 lần khi giải, ngang bản `-O3`, không cần thêm cờ. Mac chip Apple không gặp vấn đề này.**
 
-So với Linux x86-64 gcc (Xeon 8370C) = 1,00, một luồng, trung bình nhân; lớn hơn là nhanh hơn:
+Cùng một máy ARM (Neoverse N2), cùng lượt chạy, MB/s nén / giải, một luồng:
 
-| Máy và bản dựng | Chế độ chậm, nén | Chế độ chậm, giải | Chế độ thường, nén | Chế độ thường, giải |
+| Trường hợp | Trước | Sau | Cả chương trình ở `-O3` | clang |
 |---|---:|---:|---:|---:|
-| Mac chip Apple (M1), clang | 1,37 | 1,21 | 1,20 | 1,24 |
-| Mac Intel (i7-8700B), clang | 0,90 | 0,81 | 0,82 | 0,90 |
-| Linux ARM64 (Neoverse N2), gcc `-O2` (mặc định) | **0,67** | **0,62** | 0,99 | 1,24 |
-| Linux ARM64, gcc `-O3` | 1,07 | 0,97 | 1,07 | 1,33 |
-| Linux ARM64, clang `-O2` | 1,05 | 0,93 | 1,13 | 1,33 |
-| Linux x86-64, gcc, tắt AVX2 | 0,53 | 0,49 | 0,88 | 0,99 |
-| Linux x86-64, clang | 0,91 | 0,82 | 1,01 | 1,06 |
+| `-x`, mã nguồn | 0,15 / 0,17 | 0,26 / 0,27 | 0,26 / 0,27 | 0,28 / 0,30 |
+| `-x`, bảng số | 0,42 / 4,2 | 0,74 / 6,6 | 0,74 / 6,6 | 0,64 / 5,2 |
+| `-x`, bảng số, 4 luồng | 1,46 / 8,1 | 2,43 / 11,4 | 2,42 / 11,4 | 2,08 / 9,6 |
+| `-x`, CSV | 0,70 / 0,78 | 0,98 / 1,05 | 0,98 / 1,03 | 1,05 / 1,12 |
+| `-x`, video | 0,65 / 0,66 | 0,95 / 0,96 | 0,95 / 0,98 | 0,84 / 0,87 |
+| `mp3` | 0,11 / 0,11 | 0,18 / 0,17 | 0,17 / 0,17 | 0,19 / 0,19 |
+| `jpg` | 0,19 / 0,20 | 0,33 / 0,33 | 0,32 / 0,33 | 0,32 / 0,32 |
+| `vid` | 38 / 67 | 46 / 82 | 45 / 79 | 43 / 81 |
+| `ts`, bảng 102 MB | 45 / 132 | 48 / 133 | 48 / 135 | 61 / 133 |
+| `ts`, một cột | 76 / 198 | 80 / 198 | 81 / 199 | 86 / 198 |
+| `lz` | 1,25 / 61 | 1,24 / 62 | 1,26 / 62 | 1,22 / 65 |
 
-- **Chế độ chậm:** `-x` trên chữ, bảng số, CSV, video, và `mp3`, `jpg`. **Chế độ thường:** `lz`, `ts` một cột, `ts` bảng, `vid`.
-- `zip` có đo nhưng không tính vào trung bình: tốc độ chỉ 0,01–0,03 MB/s trên một docx 38 KB, bảng in hai chữ số nên quá thô.
+## Đã sửa thế nào
 
-## Số đo, MB/s (nén / giải, một luồng)
+Trên x86-64, gcc dựng các vòng lặp nóng ở `-O3`; trên ARM phần đó tắt, nên chúng chạy từng số một thay vì nhiều số một lúc. Nay `src/cm.h` bật `-O3` cho mọi tệp dùng nó khi dựng bằng gcc trên ARM.
+
+- **Bản sửa đầu** chỉ đánh dấu các vòng lặp nóng, được khoảng 1,5 lần (đo trên Neoverse V3), nhưng bỏ sót bước giải hệ phương trình của `ts -x` và phần `vid`. Bản cuối bật cho cả tệp.
+- **Archive không đổi.** Bản dựng gcc trên x86-64 giống hệt từng byte trước và sau. Bản ARM không sinh thêm lệnh gộp nhân-cộng số thực nào, thứ từng làm archive khác nhau.
+
+## So giữa các máy
+
+So giữa các máy là so phần cứng, và **kết quả tuỳ máy x86-64 mà GitHub cấp**. Một luồng, trung bình nhân của chế độ chậm (nén / giải), lớn hơn là nhanh hơn, máy x86-64 bản gcc = 1,00:
+
+| Máy | So với Xeon 8370C | So với Xeon 6975P-C (mới hơn) |
+|---|---:|---:|
+| Mac M1, clang | 1,37 / 1,21 | 0,86 / 0,78 |
+| Mac Intel i7-8700B, clang | 0,90 / 0,81 | 0,59 / 0,52 |
+| ARM Neoverse N2, gcc trước khi sửa | 0,67 / 0,62 | 0,48 / 0,46 |
+| ARM Neoverse N2, gcc sau khi sửa | chưa đo cùng lượt | 0,78 / 0,70 |
+
+Vậy M1 nằm giữa hai đời Xeon; không thể nói chung là nhanh hơn hay chậm hơn x86-64.
+
+## Số đo lượt đầu, trước khi sửa, MB/s (nén / giải, một luồng)
+
+x86-64 ở đây là Xeon 8370C, ARM là Neoverse N2.
 
 | Trường hợp | x86-64 gcc | ARM gcc `-O2` | ARM gcc `-O3` | ARM clang | Mac M1 | Mac Intel |
 |---|---:|---:|---:|---:|---:|---:|
@@ -46,27 +69,14 @@ Chạy hết số luồng (Mac M1 có 3 nhân, các máy khác 4):
 
 Các file `lz` và `-x` ở đây chỉ có một hai block, nên số nhiều luồng không nói gì về file lớn.
 
-## Vì sao gcc trên ARM chậm
-
-Trên x86-64, gcc dựng các vòng lặp nóng của chế độ chậm ở mức `-O3` cho AVX2, cộng thêm phần viết tay cho AVX2. Trên ARM cả hai đều tắt, nên gcc chỉ còn `-O2`.
-
-- **`-O3` trên ARM:** chế độ chậm nhanh thêm 1,59 lần khi nén và 1,55 lần khi giải (từng trường hợp 1,33–1,78). Chế độ thường thêm 7–8%.
-- **`-O3` trên Mac chip Apple:** không đổi gì ngoài mức nhiễu (0,99 và 1,01 lần).
-- **AVX2 trên x86-64 gcc:** chế độ chậm nhanh thêm 1,89 và 2,03 lần.
-
 ## Có nên viết tay phần tăng tốc cho ARM (NEON) không
 
-**Chưa nên.** Mac Intel cho thấy phần viết tay cho AVX2 chỉ hơn bản clang tự làm khoảng 1,15 lần. Thanh ghi NEON rộng bằng nửa AVX2, nên phần lợi thêm khó lớn hơn thế. Đây là suy ra, chưa thử.
-
-Việc đáng làm trước là để gcc trên ARM tự dùng `-O3` cho các vòng lặp nóng. Tới lúc đó, người dùng ARM Linux có thể tự thêm cờ:
-
-```bash
-make CFLAGS="-O3 -std=c99 -pthread"
-```
+**Chưa nên.** Trên Mac Intel, phần viết tay cho AVX2 chỉ hơn bản clang tự làm khoảng 1,15 lần. Thanh ghi NEON rộng bằng nửa AVX2, nên phần lợi thêm khó lớn hơn thế. Đây là suy ra, chưa thử.
 
 ## Cách đo
 
 - 14 trường hợp, cùng một bộ file ở mọi máy, tạo một lần rồi chép đi. File thật lấy theo SHA-256, trừ `ts` một cột là dữ liệu mô phỏng.
+- **Chế độ chậm:** `-x` trên mã nguồn, bảng số, CSV, video, và `mp3`, `jpg`. **Chế độ thường:** `lz`, `ts`, `vid`.
 - Mỗi lệnh chạy 5 lần, các bản dựng thay phiên nhau; lấy lần nhanh nhất. Tính cả thời gian mở chương trình, bỏ bước tự kiểm.
 - Mọi archive được giải lại và so với file gốc. Cả 14 archive trùng hash ở mọi máy và mọi bản dựng.
 
@@ -74,6 +84,7 @@ make CFLAGS="-O3 -std=c99 -pthread"
 
 ## Giới hạn
 
-- **Mỗi loại máy chỉ đo một chiếc**, là máy ảo dùng chung. So giữa các máy là so cả phần cứng; `xz` trên cùng file nén nhanh hơn 1,44 lần trên Mac M1, 1,14 lần trên ARM và 1,04 lần trên Mac Intel so với máy x86-64 này.
+- `zip` có đo nhưng không tính vào trung bình: trên một docx 38 KB nó chỉ đạt 0,01–0,03 MB/s, mà nhật ký in hai chữ số, quá thô.
+- Máy ảo dùng chung, mỗi loại chỉ đo vài chiếc.
 - **Hai máy Mac nhiễu hơn:** trung vị lệch lần nhanh nhất thường 5–8%, có trường hợp tới 50%. Trên Linux thường 0–1%, cao nhất 8%. Chênh lệch dưới 10% trên Mac không có ý nghĩa.
 - Mẫu của chế độ chậm nhỏ, 38 KB tới 2,8 MB. Chưa đo trên chip Apple đời mới hơn M1, và chưa đo trên Windows.

@@ -30,9 +30,9 @@ Mỗi mục ghi điều đã đo được và mốc cần vượt, để biết 
 
 ## 5. Kiểm chứng trên máy khác
 
-**Đã biết:** archive của `-x`, `mp3`, `jpg` và `zip` trùng hash giữa gcc và clang ở nhiều mức tối ưu. Từ 27/12/2026, CI chạy bộ test trên Linux ARM64, macOS chip Apple và macOS Intel, và 190 file mẫu cho archive trùng từng byte trên mọi máy ([báo cáo](plans/reports/test-261227-0940-pied-piper-arm-macos-report.md)). Về tốc độ, Mac chip Apple nhanh hơn máy x86-64 đã so, còn gcc `-O2` trên ARM Linux chỉ đạt khoảng 0,65 lần ở chế độ chậm; `-O3` đưa về ngang ([số đo](plans/reports/benchmark-261227-1130-pied-piper-arm-macos-speed-report.md)).
+**Đã biết:** archive của `-x`, `mp3`, `jpg` và `zip` trùng hash giữa gcc và clang ở nhiều mức tối ưu. Từ 27/12/2026, CI chạy bộ test trên Linux ARM64, macOS chip Apple và macOS Intel, và 190 file mẫu cho archive trùng từng byte trên mọi máy ([báo cáo](plans/reports/test-261227-0940-pied-piper-arm-macos-report.md)). Bản gcc trên ARM Linux nay ngang bản `-O3` mà không cần thêm cờ ([số đo](plans/reports/benchmark-261227-1130-pied-piper-arm-macos-speed-report.md)).
 
-**Mốc:** gcc trên ARM Linux đạt tốc độ của `-O3` với cờ mặc định; `make bench-max-check` báo `0 differ` trên ARM64, và thử được trên một máy big-endian.
+**Mốc:** `make bench-max-check` báo `0 differ` trên ARM64, và thử được trên một máy big-endian.
 
 ## 6. Những file còn thua
 
@@ -66,6 +66,7 @@ Hai clip video ảnh trượt đều trong tập phát triển cũng còn thua x
 
 - **`ts` tìm được bước của số đọc thô đã qua float32** (27/12/2026): hai bảng PVDAQ cùng nguồn nhỏ đi 48,8% và 53,9%. Hiếm gặp: trên 23 bảng OpenAQ tải riêng để kiểm chỉ một bảng nhỏ đi (2,5%), 22 bảng không đổi. Định dạng có thêm hai cờ, `pp` cũ báo lỗi khi gặp ([báo cáo](plans/reports/benchmark-261227-0830-pied-piper-ts-float-report.md)).
 - **`ts` nhận đúng số cột khi các cột cùng loại nằm cạnh nhau** (27/12/2026): trên 66 bảng và cột đơn thật, 9 bảng nhỏ đi 3,7–22,7%, không bảng nào to ra. Các bảng đó nén và giải chậm hơn vì nay mới thật sự được nén theo cột ([báo cáo](plans/reports/benchmark-261227-0610-pied-piper-ts-columns-report.md)).
+- **gcc trên ARM Linux nhanh thêm khoảng 1,5 lần ở `-x`, `mp3` và `jpg`** (27/12/2026): 1,62 lần khi nén, 1,52 lần khi giải trên Neoverse N2, archive không đổi một byte ([báo cáo](plans/reports/benchmark-261227-1130-pied-piper-arm-macos-speed-report.md)).
 - **`ts` nén bảng nhiều cột nhanh thêm khoảng 1,2 lần** (27/12/2026): 57 → 69 MB/s một luồng trên 12 bảng gốc, bảng 48–160 cột được 1,4–1,7 lần, cỡ gần như giữ nguyên. Bảng ít cột không được gì ([báo cáo](plans/reports/benchmark-261227-0400-pied-piper-ts-speed-3-report.md)).
 - **`ts` nén bảng nhanh thêm 1,5 lần** (27/12/2026): 30,5 → 47,3 MB/s một luồng trên 12 bảng gốc, archive gần như giống hệt từng byte ([báo cáo](plans/reports/benchmark-261227-0245-pied-piper-ts-speed-2-report.md)).
 - **Giải `-x` của bảng cảm biến nhanh gấp 3** (27/12/2026): 2,4 → 7,1 MB/s với 4 luồng trên 12 bảng gốc, archive không đổi một byte. Với một luồng chỉ khoảng 1,3 lần. Còn mở: một luồng bị chặn bởi thời gian chờ bộ nhớ, muốn nhanh hơn nữa phải đổi định dạng ([báo cáo](plans/reports/benchmark-261227-0030-pied-piper-ts-x-restore-report.md)).

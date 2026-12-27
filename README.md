@@ -14,11 +14,11 @@ Bộ nén chuyên biệt khai thác được cấu trúc đó, nhưng thường 
 
 | Mục tiêu | Hiện trạng |
 |---|---|
-| Khôi phục đúng từng byte | 127 test đạt. 1.440 archive bị cố ý phá: không cái nào cho output sai |
+| Khôi phục đúng từng byte | 129 test đạt. 1.440 archive bị cố ý phá: không cái nào cho output sai |
 | File nhỏ hơn công cụ tốt nhất cho từng loại | Đạt trên tổng của cả 10 nhóm đã đo, bằng chế độ tốt nhất |
 | Nhanh khi cần nhanh | Codec `ts`, file một cột, một luồng: nén 69 MB/s (111 nếu bỏ tự kiểm), giải 160 MB/s; 4 luồng: 195 và 435 MB/s. Bảng cảm biến thật, một luồng, bỏ tự kiểm: nén 61–69, giải 134–160 MB/s (đo sau, lúc máy ảo nhanh hơn khoảng 20%); file vài chục KB nén chậm hơn nhiều |
 | RAM không tăng theo cỡ file | Codec `ts`, 4 luồng: file 2 GB nén hết 14 MB, file 128 MB hết 13 MB. Bảng 39 cột, 1 GB: 139 MB |
-| Ai cũng kiểm lại được | 127 file có SHA-256; Linux x86-64, ARM và macOS cho archive trùng từng byte trên 190 file mẫu |
+| Ai cũng kiểm lại được | 127 file có SHA-256; Linux x86-64, ARM, macOS và Windows cho archive trùng từng byte trên 190 file mẫu |
 
 Dung lượng tiết kiệm được, càng cao càng tốt:
 
@@ -52,7 +52,7 @@ Dung lượng tiết kiệm được, càng cao càng tốt:
 - **Video thường thua ở vài loại cảnh.** Không có `-x` thì x264 lossless vẫn nhỏ hơn ở cảnh tĩnh và ảnh chụp chi tiết.
 - **Trùng lặp tầm xa bị bỏ lỡ** vì mỗi block được nén độc lập. Đây là đánh đổi có chủ ý.
 - **File `.pp` lạ vẫn cần cẩn thận.** Mọi bộ giải đã qua fuzz theo độ phủ và không còn lỗi bộ nhớ nào được biết, nhưng chưa ai bên ngoài kiểm độc lập. File độc vẫn có thể bắt máy chạy rất lâu, nên hãy đặt giới hạn thời gian và RAM.
-- **Chưa thử trên Windows.** Linux x86-64, ARM Linux và macOS đã kiểm chạy đúng và cho archive trùng từng byte ([báo cáo](plans/reports/test-261227-0940-pied-piper-arm-macos-report.md), [tốc độ](plans/reports/benchmark-261227-1130-pied-piper-arm-macos-speed-report.md)).
+- **Đã kiểm trên bốn hệ, chưa phải mọi hệ.** Linux x86-64, ARM Linux, macOS ([báo cáo](plans/reports/test-261227-0940-pied-piper-arm-macos-report.md), [tốc độ](plans/reports/benchmark-261227-1130-pied-piper-arm-macos-speed-report.md)) và Windows x86-64 ([báo cáo](plans/reports/test-261227-1600-pied-piper-windows-report.md)) chạy đúng và cho archive trùng từng byte. Chưa thử máy big-endian, Windows trên ARM và trình dịch MSVC.
 
 > **Archive `ts` tạo từ ngày 26/12/2026 cần `pp` mới để giải.** Riêng cột gốc là float32 nén từ ngày 27/12/2026 cần bản từ ngày đó trở đi ([báo cáo](plans/reports/benchmark-261227-0830-pied-piper-ts-float-report.md)). Bản cũ hơn báo lỗi chứ không cho ra dữ liệu sai. Chiều ngược lại vẫn đọc được.
 
@@ -62,6 +62,16 @@ Dung lượng tiết kiệm được, càng cao càng tốt:
 
 ```bash
 make
+```
+
+Trên Windows, cài [MSYS2](https://www.msys2.org), mở cửa sổ UCRT64 rồi chạy hai lệnh dưới. `pp.exe` tạo ra chạy được từ PowerShell, không cần MSYS2 nữa.
+
+```bash
+pacman -S make mingw-w64-ucrt-x86_64-gcc
+```
+
+```bash
+make CC=gcc
 ```
 
 ```bash
@@ -86,8 +96,8 @@ Y4M, MP3, JPEG, zip, gzip và PNG được nhận ra theo nội dung, `.f64` the
 
 | Lệnh | Việc |
 |---|---|
-| `make test` | 127 test khôi phục, có cả archive bị phá |
-| `make test-san` | chạy lại cả 127 test trên bản dừng ngay ở mọi truy cập sai hay phép tính không xác định |
+| `make test` | 129 test khôi phục, có cả archive bị phá |
+| `make test-san` | chạy lại cả 129 test trên bản dừng ngay ở mọi truy cập sai hay phép tính không xác định |
 | `make test-fuzz` | phá bộ giải dưới ASan và UBSan |
 | `make fuzz` | fuzz theo độ phủ bằng libFuzzer, cần clang |
 | `make test-heavy` | file 4 GB với trần RAM 500 MB |
@@ -119,7 +129,7 @@ Chi tiết: [chế độ thường](docs/pied-piper-compressor.md), [chế độ
 ## Bài toán đang mở
 
 1. **Tốc độ** của chế độ tỷ lệ cao.
-2. **Chạy thử trên Windows** và trên máy big-endian.
+2. **Chạy thử trên máy big-endian.**
 3. **PNG**: mô hình riêng cho điểm ảnh.
 4. **Dữ liệu thật** cho mọi loại, từ nhiều nguồn hơn.
 

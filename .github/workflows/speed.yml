@@ -1,0 +1,53 @@
+name: speed
+# Times pp on every kind of machine there is. By hand, or when the way it is
+# measured changes; the numbers are in the log of the last job.
+on:
+  push:
+    branches-ignore: [main]
+    paths: [bench/bench-speed.py, .github/workflows/speed.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inputs:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -qy ffmpeg
+      - run: make corpus && python3 bench/bench-speed.py make speed
+      - uses: actions/upload-artifact@v4
+        with: {name: speed-inputs, path: speed, retention-days: 5}
+  run:
+    needs: inputs
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-24.04, builds: "gcc:gcc:-O2 noavx:gcc:-O2,-DPP_NO_CLONES clang:clang:-O2"}
+          - {os: ubuntu-24.04-arm, builds: "gcc:gcc:-O2 gcc-O3:gcc:-O3 clang:clang:-O2"}
+          - {os: macos-15, builds: "clang:clang:-O2 clang-O3:clang:-O3"}
+          - {os: macos-15-intel, builds: "clang:clang:-O2 noavx:clang:-O2,-DPP_NO_CLONES"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {name: speed-inputs, path: speed}
+      - run: (lscpu || sysctl machdep.cpu hw.ncpu hw.perflevel0.physicalcpu) 2>/dev/null; true
+      - run: |
+          for b in ${{ matrix.builds }}; do
+            name=${b%%:*}; rest=${b#*:}; cc=${rest%%:*}; flags=$(echo "${rest#*:}" | tr , ' ')
+            make -B CC=$cc BIN=pp-$name CFLAGS="$flags -std=c99 -Wall -Wextra -pthread"
+            echo "$name=./pp-$name" >> builds
+          done
+          python3 bench/bench-speed.py run speed ${{ matrix.os }}.csv $(cat builds)
+      - uses: actions/upload-artifact@v4
+        with: {name: "speed-${{ matrix.os }}", path: "${{ matrix.os }}.csv", retention-days: 30}
+  table:
+    needs: run
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {pattern: "speed-*-*", path: runs, merge-multiple: true}
+      - run: python3 bench/bench-speed.py table runs/*.csv

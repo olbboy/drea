@@ -30,7 +30,7 @@ Mỗi mục ghi điều đã đo được và mốc cần vượt, để biết 
 
 ## 5. Kiểm chứng trên máy khác
 
-**Đã biết:** archive của `-x`, `mp3`, `jpg` và `zip` trùng hash giữa gcc và clang ở nhiều mức tối ưu, nhưng mới chỉ trên Linux x86-64.
+**Đã biết:** archive của `-x`, `mp3`, `jpg` và `zip` trùng hash giữa gcc và clang ở nhiều mức tối ưu. Từ 27/12/2026, CI chạy bộ test trên Linux ARM64, macOS chip Apple và macOS Intel, và 190 file mẫu cho archive trùng từng byte trên mọi máy ([báo cáo](plans/reports/test-261227-0940-pied-piper-arm-macos-report.md)). Tốc độ trên các máy này chưa đo; phần tăng tốc AVX2 chỉ có trên x86-64.
 
 **Mốc:** `make bench-max-check` báo `0 differ` trên ARM64, và thử được trên một máy big-endian.
 

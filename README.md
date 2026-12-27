@@ -18,7 +18,7 @@ Bộ nén chuyên biệt khai thác được cấu trúc đó, nhưng thường 
 | File nhỏ hơn công cụ tốt nhất cho từng loại | Đạt trên tổng của cả 10 nhóm đã đo, bằng chế độ tốt nhất |
 | Nhanh khi cần nhanh | Codec `ts`, file một cột, một luồng: nén 69 MB/s (111 nếu bỏ tự kiểm), giải 160 MB/s; 4 luồng: 195 và 435 MB/s. Bảng cảm biến thật, một luồng, bỏ tự kiểm: nén 61–69, giải 134–160 MB/s (đo sau, lúc máy ảo nhanh hơn khoảng 20%); file vài chục KB nén chậm hơn nhiều |
 | RAM không tăng theo cỡ file | Codec `ts`, 4 luồng: file 2 GB nén hết 14 MB, file 128 MB hết 13 MB. Bảng 39 cột, 1 GB: 139 MB |
-| Ai cũng kiểm lại được | 127 file có SHA-256; gcc và clang cho archive trùng hash |
+| Ai cũng kiểm lại được | 127 file có SHA-256; Linux x86-64, ARM và macOS cho archive trùng từng byte trên 190 file mẫu |
 
 Dung lượng tiết kiệm được, càng cao càng tốt:
 
@@ -52,7 +52,7 @@ Dung lượng tiết kiệm được, càng cao càng tốt:
 - **Video thường thua ở vài loại cảnh.** Không có `-x` thì x264 lossless vẫn nhỏ hơn ở cảnh tĩnh và ảnh chụp chi tiết.
 - **Trùng lặp tầm xa bị bỏ lỡ** vì mỗi block được nén độc lập. Đây là đánh đổi có chủ ý.
 - **File `.pp` lạ vẫn cần cẩn thận.** Mọi bộ giải đã qua fuzz theo độ phủ và không còn lỗi bộ nhớ nào được biết, nhưng chưa ai bên ngoài kiểm độc lập. File độc vẫn có thể bắt máy chạy rất lâu, nên hãy đặt giới hạn thời gian và RAM.
-- **`-x`, `mp3`, `jpg` và `zip` mới chỉ thử trên Linux x86-64.** Chưa kiểm trên ARM hay macOS.
+- **Tốc độ mới chỉ đo trên Linux x86-64.** ARM Linux và macOS (chip Apple, Intel) đã kiểm chạy đúng và cho archive trùng từng byte ([báo cáo](plans/reports/test-261227-0940-pied-piper-arm-macos-report.md)), nhưng chưa đo tốc độ. Chưa thử trên Windows.
 
 > **Archive `ts` tạo từ ngày 26/12/2026 cần `pp` mới để giải.** Riêng cột gốc là float32 nén từ ngày 27/12/2026 cần bản từ ngày đó trở đi ([báo cáo](plans/reports/benchmark-261227-0830-pied-piper-ts-float-report.md)). Bản cũ hơn báo lỗi chứ không cho ra dữ liệu sai. Chiều ngược lại vẫn đọc được.
 
@@ -119,7 +119,7 @@ Chi tiết: [chế độ thường](docs/pied-piper-compressor.md), [chế độ
 ## Bài toán đang mở
 
 1. **Tốc độ** của chế độ tỷ lệ cao.
-2. **Kiểm chứng trên ARM và macOS.**
+2. **Tốc độ trên ARM và macOS**, và chạy thử trên Windows.
 3. **PNG**: mô hình riêng cho điểm ảnh.
 4. **Dữ liệu thật** cho mọi loại, từ nhiều nguồn hơn.
 

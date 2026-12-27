@@ -15,9 +15,11 @@
 #define TST_MAXCOLS 1024
 
 /* How many columns the numbers seem to have, going by up to three stretches of
- * the file; 1 if they are better left alone. */
+ * the file; 1 if they are better left alone. *close, if not NULL, says that it
+ * was a close call, with the help the columns are to each other: what makes more
+ * of a single column than tst_plain does, such as -x, had better see for itself. */
 typedef struct { const double *s; size_t n; } tst_part_t;
-int tst_columns(const tst_part_t *part, int nparts);
+int tst_columns(const tst_part_t *part, int nparts, int *close);
 
 /* What codes one column: c is what tsg_take() says of it, and `out` may hold it
  * already, in len bytes, to be replaced if there is something smaller. `table` is

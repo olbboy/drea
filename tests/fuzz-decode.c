@@ -49,7 +49,7 @@ int main(int argc, char **argv) {
         if (codec == CODEC_VID && vid_scratch_init(&vs, n, fb, 0)) return 2;
         size_t c;
         tst_part_t all = {(const double *)(void *)in, n / 8};
-        int cols = codec == CODEC_TS && strcmp(k, "mixed") ? tst_columns(&all, 1) : 1;
+        int cols = codec == CODEC_TS && strcmp(k, "mixed") ? tst_columns(&all, 1, NULL) : 1;
         if (!strcmp(k, "ts1")) {
             enc[0] = 1;
             c = 1 + ts_encode_rows((const double *)(void *)in, n / 8, cols, enc + 1, n * 2 + 299, 1);

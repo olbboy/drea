@@ -87,6 +87,19 @@ table("table-7", seven, by_itself=True)
 table("table-7-cut", seven, cut=4)
 table("table-300", [[(k * 1000 + x) / (10.0 ** (k % 4)) for x in walk(m // 40, 3 + k % 9, 50 * k)] for k in range(300)])
 
+# Columns that are all alike, so that the next one is as near as the row before:
+# the air pressure at many places. And one with days, but no rows.
+q = random.Random(12)
+def places(n, k, own):
+    a, v, usual = 0, [0] * k, [1015 + q.uniform(-4, 4) for _ in range(k)]
+    for _ in range(n):
+        a = a * 0.8 + q.gauss(0, 4)
+        v = [x * 0.8 + q.gauss(0, own) for x in v]
+        yield [round(u + a + x, 1) for u, x in zip(usual, v)]
+table("alike", list(zip(*places(m // 5, 24, 1))))
+table("alike-less", list(zip(*places(m // 10, 24, 2))))    # and so little that -x does better without
+put("days", [round(20 + 90 * math.sin(i / 48 * math.pi) + x[0] - 1015, 1) for i, x in enumerate(places(m, 1, 0.1))])
+
 # Columns that do have to do with each other: a product, a ratio, the length of
 # a vector, a sum, and three that stir at the same time.
 # Holes and infinities in what the others are made from.

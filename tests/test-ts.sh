@@ -44,10 +44,12 @@ ok "a column of nothing, or of one value, is under 100 bytes"
 # a table is taken apart, and costs no more than its columns in files of their own
 sum=0; for i in 0 1 2 3 4 5 6; do sum=$((sum + $(size "$TD/rt-table-7.$i.pp"))); done
 [ $(($(size "$TD/rt-table-7.pp") * 100)) -le $((sum * 101)) ] || fail "table-7: $(size "$TD/rt-table-7.pp") bytes, columns $sum"
-for f in table-7:7 table-7-cut:7 table-300:300 rows-of-3:3 related:11; do
+for f in table-7:7 table-7-cut:7 table-300:300 rows-of-3:3 related:11 alike:24 alike-less:24; do
     $PP c -t 2 -k ts "$TD/in/${f%:*}.f64" "$TD/a.pp" 2>&1 | grep -q "columns=${f#*:} " || fail "${f%:*}: columns not found"
 done
-$PP c -t 2 -k ts "$TD/in/decimals.f64" "$TD/a.pp" 2>&1 | grep -q "columns=" && fail "columns found in a single one"
+for f in decimals days; do
+    $PP c -t 2 -k ts "$TD/in/$f.f64" "$TD/a.pp" 2>&1 | grep -q "columns=" && fail "$f: columns found in a single one"
+done
 { cat "$TD/in/table-7-cut.f64"; printf 'abc'; } > "$TD/in/table-tail"
 for k in "" "-x"; do
     [ -z "$k" ] && t="table-7-cut.f64 table-tail table-300.f64 related-cut.f64" || t="table-7-cut.f64 related-cut.f64"
@@ -68,7 +70,7 @@ ok "a product, a ratio, a length and a sum of other columns are seen for what th
 # ts_mix.c, on columns -x would keep so and on others
 ${CC:-cc} -O2 -std=c99 -Wall -Wextra -pthread ${MIX_FLAGS} -o "$TD/mix" tests/mix.c $(ls src/*.c | grep -v pp_main) -lm
 for f in $(ls "$TD/in" | grep '\.f64$' | grep -v '\.[0-9]*\.f64$\|^one-\|^short\|-cut\|^noise'); do
-    case $f in table-7.*) c=7 ;; table-300.*) c=300 ;; rows-*) c=3 ;; related-*) c=4 ;; related.*) c=11 ;; turned.*|echo.*) c=2 ;; *) c=1 ;; esac
+    case $f in table-7.*) c=7 ;; table-300.*) c=300 ;; alike*) c=24 ;; rows-*) c=3 ;; related-*) c=4 ;; related.*) c=11 ;; turned.*|echo.*) c=2 ;; *) c=1 ;; esac
     echo "$TD/in/$f:$c"
 done | xargs -P "$JOBS" -n 5 "$TD/mix" > "$TD/mixed" || fail "columns coded under many contexts"
 ok "$(awk '{n += $1} END {print n}' "$TD/mixed") columns coded under many contexts come back, and damage stays within bounds"
@@ -83,6 +85,13 @@ for f in turned turned.1; do
     [ "$(size "$TD/$f.x")" -le $(($(size "$TD/rt-$f.pp") + 8)) ] || fail "$f: $(size "$TD/$f.x") bytes with -x, $(size "$TD/rt-$f.pp") without"
 done
 ok "-x is no larger than doing without, in blocks longer than others have"
+
+# columns that are all alike make a table by helping each other; where that is not
+# much, -x looks which is smaller, and that is one column here
+$PP c -t 2 -x -k ts "$TD/in/alike-less.f64" "$TD/a.pp" 2>&1 | grep -q "columns=" && fail "alike-less: a table with -x"
+$PP d -q "$TD/a.pp" "$TD/o" && cmp -s "$TD/in/alike-less.f64" "$TD/o" || fail "alike-less with -x"
+[ $(($(size "$TD/a.pp") * 100)) -le $(($(size "$TD/rt-alike-less.pp") * 99)) ] || fail "alike-less: $(size "$TD/a.pp") bytes with -x, $(size "$TD/rt-alike-less.pp") without"
+ok "columns that are all alike are taken apart, and with -x only where that is smaller"
 
 # the columns of a table are read side by side, each a few thousand rows behind
 # those it needs; and a processor without AVX2 comes to the same numbers

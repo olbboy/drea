@@ -28,6 +28,7 @@ Trên x86-64, gcc dựng các vòng lặp nóng ở `-O3`; trên ARM phần đó
 
 - **Bản sửa đầu** chỉ đánh dấu các vòng lặp nóng, được khoảng 1,5 lần (đo trên Neoverse V3), nhưng bỏ sót bước giải hệ phương trình của `ts -x` và phần `vid`. Bản cuối bật cho cả tệp.
 - **Archive không đổi.** Bản dựng gcc trên x86-64 giống hệt từng byte trước và sau. Bản ARM không sinh thêm lệnh gộp nhân-cộng số thực nào, thứ từng làm archive khác nhau.
+- **Đã kiểm** bản cuối dưới giả lập ARM (qemu): 127/127 test đạt, 380/380 archive trùng từng byte với x86-64. Trên máy ARM thật mới kiểm 14 archive của bài đo này; bộ test đầy đủ ở đó chạy khi có pull request.
 
 ## So giữa các máy
 

@@ -8,6 +8,10 @@
  *                                               that is what they were)
  *   v moved by u representable doubles
  *
+ * Where the numbers were floats, v is made one and moved by u floats. Often they
+ * were written out on the way here, in as few digits as tell one float from the
+ * next, or in six at most, as C does; then v is what was written.
+ *
  * n is coded as the difference from a prediction. c and u are mostly nothing,
  * and a block that never needs one of them does not mention it. NaN, infinities
  * and numbers that have no place on the grid at all are holes in it, and travel
@@ -39,6 +43,7 @@ static const uint8_t strides[NSTRIDE] = {1, 2, 3, 4, 5, 6, 8, 10, 12, 16};
 
 typedef struct {
     int form, pred, uses, shift, stride;
+    int fine, brief, digits;                     /* v is a float; and written out; in so many digits */
     int64_t mul, add, zero;                      /* zero: the usual n, or step (P_STEP) */
     double div;
 } grid_t;
@@ -78,6 +83,56 @@ static inline double value(const grid_t *g, int64_t q) {
     case F_MUL:  return (double)q * g->div;
     default:     return (double)(float)((double)q / g->div);
     }
+}
+
+/* The same for floats. */
+static inline int64_t order_of_float(float f) {
+    uint32_t u;
+    memcpy(&u, &f, 4);
+    return u >> 31 ? -1 - (int64_t)(u & 0x7FFFFFFF) : (int64_t)u;
+}
+static inline float float_of(int64_t o) {
+    uint32_t u = o < 0 ? (uint32_t)(-1 - o) | 0x80000000u : (uint32_t)o;
+    float f;
+    memcpy(&f, &u, 4);
+    return f;
+}
+
+static const double P10[23] = {1, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10, 1e11, 1e12, 1e13,
+                               1e14, 1e15, 1e16, 1e17, 1e18, 1e19, 1e20, 1e21, 1e22};
+
+/* What is left of a float in a table of numbers: the nearest decimal of so many
+ * digits, or for 0 the one of fewest digits that is nearer to it than to any
+ * other float. Then six digits are tried first, as fewer are the same with zeros
+ * behind. All of it is plain arithmetic on doubles, so that it is the same
+ * everywhere, and good enough: who writes finds out where it is not what was read. */
+static inline double written(float f, int digits) {
+    const double v = fabs((double)f);
+    if (!(v >= 1e-12 && v < 1e22)) return (double)f;
+    int e;                                       /* digits before the point */
+    if (v >= 1) { for (e = 1; e < 22 && v >= P10[e]; e++) ; }
+    else for (e = 0; v * P10[1 - e] < 1; e--) ;
+    double w = v;
+    for (int d = digits ? digits : 6; d <= 9; d++) {
+        const int k = d - e;
+        if (k > 22) break;
+        const double ten = P10[k < 0 ? -k : k];
+        const double x = k < 0 ? v / ten : v * ten;     /* apart, so that no compiler joins it with the sum */
+        const double q = (double)(int64_t)(x + 0.5);
+        w = k < 0 ? q * ten : q / ten;
+        if (digits || (float)w == (float)v) break;
+        w = v;
+    }
+    return f < 0 ? -w : w;
+}
+
+/* q units, and then u, as the sample they stand for. */
+static inline double sample_of(const grid_t *g, int64_t q, int64_t u) {
+    const double v = value(g, q);
+    if (!g->fine) return u ? of_order(add(order_of(v), u)) : v;
+    float f = (float)v;
+    if (u) f = float_of(add(order_of_float(f), u));
+    return g->brief ? written(f, g->digits) : (double)f;
 }
 
 static inline int64_t guess(int pred, int64_t zero, int64_t a, int64_t b, int64_t c) {
@@ -410,10 +465,7 @@ FORCE int code_all(coder_t *const kp, const int enc, const grid_t *g, const list
         past[at++ & (PAST - 1)] = x;
         int64_t dc = g->uses & H_C ? code_int(k, enc, m, &m->c, NULL, 0, enc ? cc[i] : 0) : 0;
         int64_t du = g->uses & H_U ? code_int(k, enc, m, &m->u, NULL, 0, enc ? uu[i] : 0) : 0;
-        if (!enc) {
-            double v = value(g, add(units(g, x), dc));
-            out[i] = du ? of_order(add(order_of(v), du)) : v;
-        }
+        if (!enc) out[i] = sample_of(g, add(units(g, x), dc), du);
         if (mix) tsm_next(mix, x, enc ? s[i] : out[i]);
         if (r && r->kind == TSJ_SUM)
             own_next(&own, r->bits ? tsj_fixed(enc ? s[i] : out[i], r->fix, TSJ_WIDE, own.last) : x);
@@ -451,8 +503,6 @@ CM_BITS static int write_misses(coder_t *const kp, int uses, const list_t *l, co
 
 /* ---------------- finding the grid (encoder only) ---------------- */
 
-static const double P10[17] = {1, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10,
-                               1e11, 1e12, 1e13, 1e14, 1e15, 1e16};
 #define SAMPLE 4096                              /* looked at closely, in runs */
 #define RUN    512
 #define REACH  4.0e15                            /* q stays exact as a double */
@@ -680,6 +730,17 @@ static inline int64_t count_of(const grid_t *g, double inv, int64_t q) {
 static inline int take_apart(const grid_t *g, double inv, double v, int64_t *n, int64_t *c, int64_t *u) {
     int64_t q;
     if (!(v - v == 0)) return H_HOLES;
+    if (g->fine) {                               /* what is off is off by floats, and c is not used */
+        const float f = (float)v;
+        if (order_of(g->brief ? written(f, g->digits) : (double)f) != order_of(v)) return H_HOLES;
+        const double x = (double)f * g->div;
+        if (g->form == F_FLOAT && !(x > -REACH && x < REACH)) return H_HOLES;
+        *n = count_of(g, inv, g->form == F_BITS ? order_of((double)f) : (int64_t)floor(x + 0.5));
+        *c = 0;
+        const float is = (float)value(g, units(g, *n));
+        *u = g->digits && order_of(written(is, g->digits)) == order_of(v) ? 0 : sub(order_of_float(f), order_of_float(is));
+        return (*u != 0) * H_U;
+    }
     if (g->form == F_BITS) q = order_of(v);
     else {
         double x = g->form == F_MUL ? v / g->div : v * g->div;
@@ -742,15 +803,82 @@ static void try_multiple(search_t *S, grid_t *g) {
     try_grid(S, g);
 }
 
-CM_HOT static void find_form(search_t *S) {
-    grid_t g = {F_BITS, 0, 0, 0, 1, 1, 0, 0, 1.0};
+/* The largest there is, but for a few that are out of all proportion. */
+static double top_of(const search_t *S) {
+    double top = 0, most = 0;
+    size_t far = 0;
+    for (size_t i = 0; i < S->k; i++) {
+        const double v = fabs(S->v[i]);
+        if (v > most) most = v;
+        if (v >= 1e15) far++; else if (v > top) top = v;
+    }
+    return far * 33 > S->k ? most : top;
+}
+
+/* Steps between floats, once they are known for such. */
+static void find_steps(search_t *S, grid_t *g) {
+    const double top = top_of(S);
+    double step, phase, noise = top * 1.2e-7, *xs = malloc(S->k * sizeof *xs);
+    const size_t k = S->k;
+    if (!xs) return;
+    for (size_t i = 0; i < k; i++) xs[i] = S->v[i];
+    if (g->digits && top < 1e22) {               /* the last digit */
+        int e = 0;
+        while (P10[e] <= top) e++;
+        noise = e >= g->digits ? P10[e - g->digits] : 1 / P10[g->digits - e];
+    }
+    if (top > 0 && find_grid(S, xs, noise, &step, &phase) && step > 3 * noise && step <= top) {
+        const double most = top / step;
+        g->form = F_FLOAT; g->uses = g->shift = 0;
+        if (phase < step * 0.05 || phase > step * 0.95) {
+            /* from nothing, then: this step, a short fraction, or a float next to it */
+            double nx = 0, nn = 0;
+            for (size_t i = 0; i < k; i++) {
+                double n = floor(xs[i] / step + 0.5);
+                if (fabs(xs[i]) <= top && fabs(xs[i] / step - n) < 0.25) { nx += n * xs[i]; nn += n * n; }
+            }
+            if (nn > 0) step = nx / nn;
+            g->mul = 1; g->add = 0;
+            g->div = 1 / step;
+            const double was = S->bits;
+            try_grid(S, g);
+            if (!(S->bits < was)) { free(xs); return; }
+            double p0 = 0, q0 = 1, p1 = 1, q1 = 0, y = step;
+            for (int i = 0, tries = 0; i < 24 && tries < 3; i++) {
+                double a = floor(y), p2 = a * p1 + p0, q2 = a * q1 + q0;
+                if (p2 * most >= REACH || q2 >= REACH) break;
+                p0 = p1; q0 = q1; p1 = p2; q1 = q2;
+                if (p1 > 0 && fabs(p1 / q1 - step) * most < 0.5 * noise) {
+                    g->mul = (int64_t)p1; g->div = q1; tries++;
+                    try_grid(S, g);
+                    if (S->best.div == g->div && !(S->best.uses & H_U)) break;
+                }
+                if (y - a < 1e-9) break;
+                y = 1 / (y - a);
+            }
+            if (S->best.uses & H_U) {
+                const int64_t o = order_of_float((float)step);
+                g->mul = 1;
+                for (int d = -1; d <= 1; d++) { g->div = 1 / (double)float_of(o + d); try_grid(S, g); }
+            }
+        } else {
+            int e = 0;
+            while (e < 15 && top * P10[e + 1] < 1e13) e++;
+            g->div = P10[e];
+            if (set_step(g, step * g->div, phase * g->div)) try_grid(S, g);
+        }
+    }
+    free(xs);
+}
+
+CM_HOT static void find_units(search_t *S) {
+    grid_t g = {.form = F_BITS, .stride = 1, .mul = 1, .div = 1};
     S->bits = 1e9; S->tries = 0;
     try_grid(S, &g);
 
-    double top = 0;
+    const double top = top_of(S);
     size_t flt = 0;
     for (size_t i = 0; i < S->k; i++) {
-        if (fabs(S->v[i]) > top) top = fabs(S->v[i]);
         S->q[i] = order_of(S->v[i]);
         flt += (S->q[i] & 0x1FFFFFFF) == 0;
     }
@@ -771,7 +899,10 @@ CM_HOT static void find_form(search_t *S) {
     if (dec >= 0) {
         g.form = isflt ? F_FLOAT : F_DIV; g.div = P10[dec]; g.mul = 1; g.add = 0;
         try_grid(S, &g);
-        for (size_t i = 0; i < S->k; i++) S->q[i] = (int64_t)floor(S->v[i] * g.div + 0.5);
+        for (size_t i = 0; i < S->k; i++) {      /* what is out of all proportion counts as the one before */
+            const double x = S->v[i] * g.div;
+            S->q[i] = x > -REACH && x < REACH ? (int64_t)floor(x + 0.5) : i ? S->q[i - 1] : 0;
+        }
         try_multiple(S, &g);
         /* or nearly so, or in steps that are no whole number */
         double *xs = (double *)malloc(S->k * sizeof *xs);
@@ -784,11 +915,11 @@ CM_HOT static void find_form(search_t *S) {
     /* steps that no number of decimals can write: 1/600, or 110/273 */
     if (isflt || (dec >= 0 && dec < 6) || !find_grid(S, S->v, top * 1e-14, &step, &phase)) return;
     double most = top / step;
-    if (most >= REACH || (phase > step * 0.05 && phase < step * 0.95)) return;
+    if (!(most >= 1 && most < REACH) || (phase > step * 0.05 && phase < step * 0.95)) return;
     double nx = 0, nn = 0;                       /* they start from nothing, then */
     for (size_t i = 0; i < S->k; i++) {
         double n = floor(S->v[i] / step + 0.5);
-        if (fabs(S->v[i] / step - n) < 0.25) { nx += n * S->v[i]; nn += n * n; }
+        if (fabs(S->v[i]) <= top && fabs(S->v[i] / step - n) < 0.25) { nx += n * S->v[i]; nn += n * n; }
     }
     if (nn > 0) step = nx / nn;
     g.shift = 0; g.add = 0; g.form = F_MUL; g.mul = 1; g.div = step;
@@ -807,6 +938,35 @@ CM_HOT static void find_form(search_t *S) {
         if (y - a < 1e-9) break;
         y = 1 / (y - a);
     }
+}
+
+/* And were they floats? That is asked where something was left over, or where it
+ * takes many decimals. */
+static void find_form(search_t *S) {
+    enum { FEWEST = 3, MOST = 6, SOME = 509 };   /* digits; of more than six a float is not sure */
+    find_units(S);
+    const grid_t *b = &S->best;
+    if (b->form != F_BITS && !(b->uses & (H_C | H_U)) && b->div < 1e6) return;
+    size_t flt = 0, few = 0, k = 0, at[MOST + 1] = {0};
+    const size_t step = S->k / SOME + 1;
+    for (size_t i = 0; i < S->k; i += step) {
+        const double v = S->v[i];
+        const float f = (float)v;
+        k++;
+        flt += (double)f == v;
+        if (written(f, 0) == v) {
+            few++;
+            for (int d = MOST; d >= FEWEST && written(f, d) == v; d--) at[d]++;
+        }
+        if ((k - flt) * 33 > SOME && (k - few) * 33 > SOME) return;
+    }
+    if ((k - flt) * 33 > k && (k - few) * 33 > k) return;
+    grid_t g = {.form = F_BITS, .stride = 1, .fine = 1, .brief = few >= flt, .mul = 1 << 29, .div = 1};
+    if (g.brief && b->form == F_BITS) try_grid(S, &g);
+    int d = FEWEST;
+    while (d <= MOST && (k - at[d]) * 33 > k) d++;
+    if (d <= MOST) { g.brief = 1; g.digits = d; }
+    find_steps(S, &g);
 }
 
 /* ---------------- the list (encoder only) ---------------- */
@@ -996,7 +1156,7 @@ CM_HOT static int column_take(column_t *c, const double *s, size_t n) {
         if (gap && S->m % RUN == 0) next = S->m / RUN * gap;
     }
     if (S->k) find_form(S);
-    else { grid_t g = {F_BITS, P_LAST, 0, 0, 1, 1, 0, 0, 1.0}; S->best = g; }
+    else { grid_t g = {.form = F_BITS, .pred = P_LAST, .stride = 1, .mul = 1, .div = 1}; S->best = g; }
 
     c->g = S->best;
     int64_t held = 0;
@@ -1017,13 +1177,14 @@ static size_t put_grid(uint8_t *head, const grid_t *g, int listed) {
     int whole = g->div >= 1 && g->div < REACH && g->div == floor(g->div);
     head[0] = TSG_GRID;
     head[1] = (uint8_t)(g->form | g->pred << 2 | g->uses << 5);
-    head[2] = (uint8_t)(g->shift | whole << 7);
-    head[3] = (uint8_t)(g->stride | (listed ? 128 : 0));
+    head[2] = (uint8_t)(g->shift | g->fine << 6 | whole << 7);
+    head[3] = (uint8_t)(g->stride | g->brief << 6 | (listed ? 128 : 0));
     h += put_num(head + h, (uint64_t)g->mul);
     h += put_num(head + h, zig(g->add));
     h += put_num(head + h, zig(g->zero));
     memcpy(&u, &g->div, 8);
     if (whole) h += put_num(head + h, (uint64_t)g->div); else { put64(head + h, u); h += 8; }
+    if (g->brief) head[h++] = (uint8_t)g->digits;
     return h;
 }
 
@@ -1339,8 +1500,9 @@ int tsg_decode(const uint8_t *in, size_t inlen, double *out, size_t n) { return 
 static int get_grid(const uint8_t *in, size_t inlen, size_t *at, grid_t *g) {
     if (inlen < 4 || in[0] != TSG_GRID) return -1;
     g->form = in[1] & 3; g->pred = in[1] >> 2 & 7; g->uses = in[1] >> 5;
-    g->shift = in[2] & 127; g->stride = in[3] & 127;
-    if (g->shift > 40 || g->stride < 1 || g->stride > 16) return -1;
+    g->shift = in[2] & 63; g->stride = in[3] & 63;
+    g->fine = in[2] >> 6 & 1; g->brief = in[3] >> 6 & 1;
+    if (g->shift > 40 || g->stride < 1 || g->stride > 16 || g->brief > g->fine) return -1;
     size_t h = 4;
     uint64_t mul, first, zero, u;
     if (get_num(in, inlen, &h, &mul) || get_num(in, inlen, &h, &first) || get_num(in, inlen, &h, &zero)) return -1;
@@ -1353,6 +1515,8 @@ static int get_grid(const uint8_t *in, size_t inlen, size_t *at, grid_t *g) {
         u = get64(in + h); h += 8;
         memcpy(&g->div, &u, 8);
     }
+    g->digits = 0;
+    if (g->brief && (h >= inlen || (g->digits = in[h++]) > 9)) return -1;
     *at = h;
     return 0;
 }

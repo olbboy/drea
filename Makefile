@@ -21,17 +21,17 @@ test: $(BIN)
 # The same tests on a build that stops at any out-of-bounds access and any
 # undefined operation. The exit code sets that apart from a refused archive.
 test-san: $(SRC) $(wildcard src/*.h)
-	$(CC) -g -O2 -std=c99 -Wall -Wextra -pthread -fsanitize=address,undefined \
+	$(CC) -g -O2 -std=c99 -Wall -Wextra -pthread -fsanitize=address,undefined,float-cast-overflow \
 	    -fno-sanitize-recover=all -o pp-san $(SRC) $(LDLIBS)
 	export PP=./pp-san ASAN_OPTIONS=exitcode=99 UBSAN_OPTIONS=exitcode=99; \
 	    sh tests/test-roundtrip.sh && sh tests/test-max.sh && sh tests/test-pack.sh && sh tests/test-csv.sh && \
-	    MIX_FLAGS="-g -fsanitize=address,undefined -fno-sanitize-recover=all" sh tests/test-ts.sh
+	    MIX_FLAGS="-g -fsanitize=address,undefined,float-cast-overflow -fno-sanitize-recover=all" sh tests/test-ts.sh
 
 # Damaged blocks against the decoder, with every out-of-bounds access and every
 # undefined operation turned into a failure.
 FUZZ_ROUNDS ?= 40
 test-fuzz: tests/fuzz-decode.c $(SRC) $(wildcard src/*.h)
-	$(CC) -g -O2 -std=c99 -Wall -Wextra -fsanitize=address,undefined \
+	$(CC) -g -O2 -std=c99 -Wall -Wextra -fsanitize=address,undefined,float-cast-overflow \
 	    -fno-sanitize-recover=all -o fuzz-decode tests/fuzz-decode.c \
 	    $(filter-out src/pp_main.c,$(SRC)) $(LDLIBS)
 	sh tests/test-fuzz.sh $(FUZZ_ROUNDS)

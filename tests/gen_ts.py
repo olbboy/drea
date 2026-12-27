@@ -146,3 +146,23 @@ for _ in range(m):
     echo[0].append(a / 100)
     echo[1].append(b / 100)
 table("echo", echo, by_itself=True)
+
+# Counts times a factor in float32, and that as text: the fewest digits that still
+# tell one float from the next, or six at most.
+def written(x, digits=0):
+    f = f32(x)
+    for d in (digits,) if digits else range(6, 10):
+        t = float("%.*g" % (d, f))
+        if digits or f32(t) == f:
+            return t
+
+
+put("written", [written(x * 500 / 4095) for x in w])
+put("written-6", [written(x * 500 / 4095, 6) for x in w])
+put("written-shifted", [written(x * 0.0489 - 146.3) for x in w])       # below zero, too
+odd = (NAN, float("inf"), 0.0, -0.0, 1e-13, 5e-324, 3.4e38, 1.7e308, 1e22, written(1e21), 0.1 + 0.2, 1 / 3, f32(1 / 3))
+put("written-odd", [r.choice(odd) if r.random() < 0.01 else
+                    written(x * 500 / 4095 * (1 + r.choice((-1, 1)) * 1.2e-7)) if r.random() < 0.01 else
+                    written(x * 500 / 4095) for x in w])
+five = [[written(x * 500 / 4095) for x in walk(m, 6 + 3 * k, 500 + 300 * k)] for k in range(5)]
+table("table-written", five, by_itself=True)

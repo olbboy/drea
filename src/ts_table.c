@@ -584,7 +584,7 @@ int tst_columns(const tst_part_t *part, int nparts, int *close) {
     for (int p = 1; p <= maxp; p++) if (near[p] < low) low = near[p];
     if (near[1] < low + APART) {
         p = row_length(near, maxp);
-        if (!p || near[p] > near[1] + 1) goto done;
+        if (!p) goto done;
         /* Or it is a day of a single column. Taken apart, that is far worse. */
         one = try_cols(&l, 1, 1, NONE);
         if (try_cols(&l, p, p, one * 1.15) == NONE) goto done;

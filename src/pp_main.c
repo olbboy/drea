@@ -34,6 +34,7 @@
 #include <pthread.h>
 
 #include "os.h"
+#include "bytes.h"
 #include "crc32.h"
 #include "codec_ts.h"
 #include "ts_table.h"
@@ -159,7 +160,7 @@ typedef struct { wave_t *w; int tid; } warg_t;
 static void *wave_compress(void *p) {
     warg_t *a = p; wave_t *w = a->w;
     for (int s = a->tid; s < w->nslots; s += w->nthreads) {
-        const uint8_t *src = slot_plain(w, s);
+        uint8_t *src = slot_plain(w, s);
         uint64_t len = w->plain_len[s];
         size_t r;
         if (w->max) {
@@ -169,6 +170,7 @@ static void *wave_compress(void *p) {
                           w->cols, slot_coded(w, s), w->slot_cap, w->inner);
         } else if (w->codec == CODEC_TS) {
             w->crc[s] = pp_crc32(0, src, len);
+            le_doubles(src, len / 8);
             r = ts_encode_rows((const double *)src, len / 8, w->cols, slot_coded(w, s), w->slot_cap, w->inner);
         } else if (w->codec == CODEC_LZ) {
             w->crc[s] = pp_crc32(0, src, len);
@@ -192,9 +194,10 @@ static void *wave_decompress(void *p) {
         int rc;
         if (w->max)
             rc = bm_decode(w->codec, slot_coded(w, s), w->coded_len[s], dst, len, &w->geom, w->inner);
-        else if (w->codec == CODEC_TS)
+        else if (w->codec == CODEC_TS) {
             rc = ts_decode_rows(slot_coded(w, s), w->coded_len[s], (double *)dst, len / 8, w->inner);
-        else if (w->codec == CODEC_LZ)
+            le_doubles(dst, len / 8);
+        } else if (w->codec == CODEC_LZ)
             rc = lz_decode(slot_coded(w, s), w->coded_len[s], dst, len);
         else
             rc = vid_decode(slot_coded(w, s), w->coded_len[s], dst, len, &w->geom);
@@ -277,13 +280,6 @@ static void wave_free(wave_t *w) {
 
 /* ---------------- small helpers ---------------- */
 
-static void put_u16(uint8_t *p, uint16_t v) { memcpy(p, &v, 2); }
-static void put_u32(uint8_t *p, uint32_t v) { memcpy(p, &v, 4); }
-static void put_u64(uint8_t *p, uint64_t v) { memcpy(p, &v, 8); }
-static uint16_t get_u16(const uint8_t *p) { uint16_t v; memcpy(&v, p, 2); return v; }
-static uint32_t get_u32(const uint8_t *p) { uint32_t v; memcpy(&v, p, 4); return v; }
-static uint64_t get_u64(const uint8_t *p) { uint64_t v; memcpy(&v, p, 8); return v; }
-
 static void report(const char *what, const char *inp, const char *outp,
                    uint64_t in_bytes, uint64_t out_bytes, double ms,
                    const char *extra) {
@@ -342,6 +338,7 @@ static int count_columns(FILE *f, uint64_t bytes, int max, int threads) {
         uint64_t at = parts == 1 ? 0 : (n - len) / 2 * (uint64_t)i;
         part[i].s = b + (size_t)i * len; part[i].n = len;
         ok = os_seek(f, at * 8) == 0 && fread(b + (size_t)i * len, 8, len, f) == len;
+        if (ok) le_doubles(b + (size_t)i * len, len);
     }
     int close = 0;
     if (ok) cols = tst_columns(part, parts, &close);
@@ -614,6 +611,7 @@ static int cmd_compress(const char *inp, const char *outp, const opts_t *o) {
     if (os_seek(fo, HDR_SIZE + 4 + (uint64_t)meta_len) != 0) {
         fprintf(stderr, "pp: output not seekable\n"); goto fail_table;
     }
+    le_words(table, nblocks);
     if (nblocks && fwrite(table, sizeof(uint32_t), nblocks, fo) != nblocks) {
         fprintf(stderr, "pp: write failed on %s\n", outp); goto fail_table;
     }
@@ -771,6 +769,7 @@ static int read_archive(const char *inp, const char *outp, const char *refp,
         fprintf(stderr, "pp: truncated size table in %s\n", inp);
         free(table); fclose(fi); return 1;
     }
+    le_words(table, nblocks);
 
     wave_t w;
     if (wave_alloc(&w, codec, max, nthreads, block_bytes) != 0) {

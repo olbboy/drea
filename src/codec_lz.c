@@ -16,6 +16,7 @@
  *   type 1: one range-coded token stream
  */
 #include "codec_lz.h"
+#include "bytes.h"
 #include "rangecoder.h"
 #include <math.h>
 #include <stdlib.h>
@@ -124,9 +125,7 @@ void lz_scratch_free(lz_scratch_t *s) {
 /* ---------------- LZSS tokenization ---------------- */
 
 static inline uint32_t hash4(const uint8_t *p) {
-    uint32_t v;
-    memcpy(&v, p, 4);
-    return (v * 2654435761u) >> (32 - HASH_BITS);
+    return (get_u32(p) * 2654435761u) >> (32 - HASH_BITS);
 }
 
 /* Long distances get their low four bits modelled rather than sent raw: strides

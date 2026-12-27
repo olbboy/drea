@@ -72,7 +72,7 @@ ok "a product, a ratio, a length and a sum of other columns are seen for what th
 # ts_mix.c, on columns -x would keep so and on others
 ${CC:-cc} -O2 -std=c99 -Wall -Wextra -pthread ${MIX_FLAGS} -o "$TD/mix" tests/mix.c $(ls src/*.c | grep -v pp_main) -lm
 for f in $(ls "$TD/in" | grep '\.f64$' | grep -v '\.[0-9]*\.f64$\|^one-\|^short\|-cut\|^noise'); do
-    case $f in table-7.*) c=7 ;; table-300.*) c=300 ;; alike*) c=24 ;; rows-*) c=3 ;; table-written.*) c=5 ;; related-*) c=4 ;; related.*) c=11 ;; turned.*|echo.*) c=2 ;; *) c=1 ;; esac
+    case $f in table-7.*) c=7 ;; table-300.*) c=300 ;; alike*) c=24 ;; rows-*) c=3 ;; table-written.*) c=5 ;; related-*) c=4 ;; related.*) c=11 ;; bytes-first.*) c=3 ;; turned.*|echo.*) c=2 ;; *) c=1 ;; esac
     echo "$f:$c"                # without a directory, or MSYS2 takes it for a list of them
 done | (cd "$TD/in" && xargs -P "$JOBS" -n 5 "$TD/mix") > "$TD/mixed" || fail "columns coded under many contexts"
 ok "$(awk '{n += $1} END {print n}' "$TD/mixed") columns coded under many contexts come back, and damage stays within bounds"
@@ -98,7 +98,7 @@ ok "columns that are all alike are taken apart, and with -x only where that is s
 # the columns of a table are read side by side, each a few thousand rows behind
 # those it needs; and a processor without AVX2 comes to the same numbers
 LIMIT="timeout 120"; command -v timeout >/dev/null || LIMIT=""
-for f in related table-7 table-300 rows-with-holes turned echo; do
+for f in related table-7 table-300 rows-with-holes turned echo bytes-first; do
     $PP c -q -t 4 -x -k ts "$TD/in/$f.f64" "$TD/$f.y"
     for t in 1 2 3 8; do
         $LIMIT $PP d -q -t $t "$TD/$f.y" "$TD/o" && cmp -s "$TD/in/$f.f64" "$TD/o" || fail "$f with -x, read by $t threads"

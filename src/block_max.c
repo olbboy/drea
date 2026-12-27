@@ -1,5 +1,6 @@
 /* block_max.c — see block_max.h. */
 #include "block_max.h"
+#include "bytes.h"
 #include "cm.h"
 #include "codec_cm.h"
 #include "codec_csv.h"
@@ -29,17 +30,18 @@ static void offer(race_t *r, int method, size_t len) {
 
 /* One column of a table goes through here again, by itself: 0 columns. */
 static size_t col_room(size_t n) { return bm_max_size(n * 8); }
-static size_t col_encode(const double *s, size_t n, tsg_column_t *c, size_t len, uint8_t *out, size_t cap) {
-    (void)c; (void)len;
-    return bm_encode(CODEC_TS, (const uint8_t *)s, n * 8, NULL, NULL, 0, out, cap, 1);
-}
+static size_t col_encode(const double *s, size_t n, tsg_column_t *c, size_t len, uint8_t *out, size_t cap);
+static int decode_turned(const uint8_t *in, size_t inlen, double *out, size_t n, tsj_from_t *from);
 static void tell_bytes(void *arg, size_t done) { tsj_from_t *from = arg; from->tell(from, done / 8); }
 static void tell_numbers(void *arg, size_t done) { tsj_from_t *from = arg; from->tell(from, done); }
 static int col_decode(const uint8_t *in, size_t inlen, double *out, size_t n, tsj_from_t *from) {
     /* the slow ones, if someone may be waiting for them */
+    if (PP_BIG_ENDIAN && from && from->tell && inlen && in[0] == M_CM) return decode_turned(in + 1, inlen - 1, out, n, from);
     if (from && from->tell && inlen && in[0] == M_CM) return cmc_decode_told(in + 1, inlen - 1, (uint8_t *)out, n * 8, tell_bytes, from);
     if (from && from->tell && inlen && in[0] == M_TSX) return tsx_decode_told(in + 1, inlen - 1, out, n, tell_numbers, from);
-    return bm_decode(CODEC_TS, in, inlen, (uint8_t *)out, n * 8, NULL, 1);
+    int rc = bm_decode(CODEC_TS, in, inlen, (uint8_t *)out, n * 8, NULL, 1);
+    le_doubles(out, n);
+    return rc;
 }
 /* One that is all there is. */
 static size_t mix_encode(const double *s, size_t n, uint8_t *out, size_t cap) {
@@ -50,8 +52,9 @@ static size_t mix_encode(const double *s, size_t n, uint8_t *out, size_t cap) {
 }
 static const tst_coder_t one_column = {col_room, col_encode, col_decode, M_TABLE, M_JOINED, M_PARTS, M_MIXED};
 
-size_t bm_encode(int codec, const uint8_t *in, size_t n, const vid_geom_t *g,
-                 vid_scratch_t *vs, int cols, uint8_t *out, size_t cap, int threads) {
+/* `num` is the same as `in`, for CODEC_TS: see bytes.h. */
+static size_t encode(int codec, const uint8_t *in, const double *num, size_t n, const vid_geom_t *g,
+                     vid_scratch_t *vs, int cols, uint8_t *out, size_t cap, int threads) {
     if (cap < n + 1) return 0;
     /* A codec's own fallback may need a few bytes more than the block. */
     size_t room = n + 64;
@@ -63,13 +66,13 @@ size_t bm_encode(int codec, const uint8_t *in, size_t n, const vid_geom_t *g,
         offer(&r, method, (call)); if (r.len < was) stored = 0; } while (0)
     switch (codec) {
     case CODEC_TS:
-        if (cols > 1) TRY(M_TABLE, tst_encode(&one_column, (const double *)(const void *)in, n / 8, cols, to, room, threads));
+        if (cols > 1) TRY(M_TABLE, tst_encode(&one_column, num, n / 8, cols, to, room, threads));
         if (cols > 1 && !stored) break;
-        TRY(M_TS, ts_encode_f64((const double *)(const void *)in, n / 8, to, room));
-        TRY(M_TS, ts_encode_v1((const double *)(const void *)in, n / 8, to, room));
-        TRY(M_TSX, tsx_encode_f64((const double *)(const void *)in, n / 8, to, room));
-        if (cols) TRY(M_PARTS, tst_encode_parts((const double *)(const void *)in, n / 8, NULL, to, room));
-        if (cols) TRY(M_MIXED, mix_encode((const double *)(const void *)in, n / 8, to, room));
+        TRY(M_TS, ts_encode_f64(num, n / 8, to, room));
+        TRY(M_TS, ts_encode_v1(num, n / 8, to, room));
+        TRY(M_TSX, tsx_encode_f64(num, n / 8, to, room));
+        if (cols) TRY(M_PARTS, tst_encode_parts(num, n / 8, NULL, to, room));
+        if (cols) TRY(M_MIXED, mix_encode(num, n / 8, to, room));
         /* not decimal underneath: bytes with a period of eight, then */
         if (stored || r.best[0] != M_TSX) TRY(M_CM, cmc_encode(in, n, to, room));
         break;
@@ -100,12 +103,68 @@ size_t bm_encode(int codec, const uint8_t *in, size_t n, const vid_geom_t *g,
     return r.len;
 }
 
+/* n bytes from the file as doubles, or the other way round, in memory of its own. */
+static void *turned(const void *p, size_t n) {
+    void *t = malloc(n + 1);
+    if (t) { memcpy(t, p, n); le_doubles(t, n / 8); }
+    return t;
+}
+size_t bm_encode(int codec, const uint8_t *in, size_t n, const vid_geom_t *g,
+                 vid_scratch_t *vs, int cols, uint8_t *out, size_t cap, int threads) {
+    void *t = PP_BIG_ENDIAN && codec == CODEC_TS ? turned(in, n) : NULL;
+    if (PP_BIG_ENDIAN && codec == CODEC_TS && !t) return 0;
+    size_t r = encode(codec, in, t ? t : (const void *)in, n, g, vs, cols, out, cap, threads);
+    free(t);
+    return r;
+}
+static size_t col_encode(const double *s, size_t n, tsg_column_t *c, size_t len, uint8_t *out, size_t cap) {
+    (void)c; (void)len;
+    void *t = PP_BIG_ENDIAN ? turned(s, n * 8) : NULL;
+    if (PP_BIG_ENDIAN && !t) return 0;
+    size_t r = encode(CODEC_TS, t ? t : (const void *)s, s, n * 8, NULL, NULL, 0, out, cap, 1);
+    free(t);
+    return r;
+}
+
+/* The numbers so far, for a model that goes on looking at the bytes. */
+typedef struct { const uint8_t *bytes; double *out; size_t done; tsj_from_t *from; } turn_t;
+static void tell_turned(void *arg, size_t done) {
+    turn_t *t = arg;
+    memcpy(t->out + t->done, t->bytes + t->done * 8, (done / 8 - t->done) * 8);
+    le_doubles(t->out + t->done, done / 8 - t->done);
+    t->done = done / 8;
+    t->from->tell(t->from, t->done);
+}
+static int decode_turned(const uint8_t *in, size_t inlen, double *out, size_t n, tsj_from_t *from) {
+    uint8_t *b = malloc(n * 8 + 1);
+    turn_t t = {b, out, 0, from};
+    int rc = b ? cmc_decode_told(in, inlen, b, n * 8, tell_turned, &t) : -1;
+    if (!rc) tell_turned(&t, n * 8);
+    free(b);
+    return rc;
+}
+
+static int decode_numbers(int method, const uint8_t *in, size_t inlen, double *out, size_t n, int threads) {
+    switch (method) {
+    case M_TS:    return ts_decode_f64(in, inlen, out, n);
+    case M_TABLE: return tst_decode(&one_column, in, inlen, out, n, threads);
+    case M_PARTS: return tst_decode_parts(in, inlen, out, n, NULL);
+    case M_MIXED: return tsg_decode_mixed(in, inlen, out, n, NULL);
+    case M_TSX:   return tsx_decode_f64(in, inlen, out, n);
+    }
+    return -1;
+}
 int bm_decode(int codec, const uint8_t *in, size_t inlen, uint8_t *out, size_t n,
               const vid_geom_t *g, int threads) {
     if (inlen < 1) return n == 0 ? 0 : -1;
     int method = in[0];
     in++; inlen--;
     if (codec == CODEC_TS && n % 8) return -1;
+    if (codec == CODEC_TS && method != M_RAW && method != M_CM && method != M_PACK && method != M_CSV) {
+        int rc = decode_numbers(method, in, inlen, (double *)(void *)out, n / 8, threads);
+        le_doubles(out, n / 8);
+        return rc;
+    }
     switch (method) {
     case M_RAW:
         if (inlen != n) return -1;
@@ -114,11 +173,6 @@ int bm_decode(int codec, const uint8_t *in, size_t inlen, uint8_t *out, size_t n
     case M_CM:   return cmc_decode(in, inlen, out, n);
     case M_PACK: return pack_decode(in, inlen, out, n);
     case M_CSV:  return csv_decode(in, inlen, out, n);
-    case M_TS:   return codec == CODEC_TS ? ts_decode_f64(in, inlen, (double *)(void *)out, n / 8) : -1;
-    case M_TABLE: return codec == CODEC_TS ? tst_decode(&one_column, in, inlen, (double *)(void *)out, n / 8, threads) : -1;
-    case M_PARTS: return codec == CODEC_TS ? tst_decode_parts(in, inlen, (double *)(void *)out, n / 8, NULL) : -1;
-    case M_MIXED: return codec == CODEC_TS ? tsg_decode_mixed(in, inlen, (double *)(void *)out, n / 8, NULL) : -1;
-    case M_TSX:  return codec == CODEC_TS ? tsx_decode_f64(in, inlen, (double *)(void *)out, n / 8) : -1;
     case M_VID:  return codec == CODEC_VID ? vid_decode(in, inlen, out, n, g) : -1;
     case M_VIDX: return codec == CODEC_VID ? vidx_decode(in, inlen, out, n, g) : -1;
     case M_MP3:  return codec == CODEC_MP3 ? mp3c_decode(in, inlen, out, n) : -1;

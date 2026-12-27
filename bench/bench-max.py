@@ -284,7 +284,7 @@ def main():
     ap.add_argument("path", nargs="?")
     ap.add_argument("-g", "--group")
     ap.add_argument("-j", "--jobs", type=int, default=os.cpu_count())
-    args = ap.parse_args()
+    args = ap.parse_intermixed_args()       # or -g before the path is an error up to Python 3.12
     return {"fetch": cmd_fetch, "run": cmd_run, "check": cmd_check}[args.command](args)
 
 

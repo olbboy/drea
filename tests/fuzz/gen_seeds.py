@@ -46,7 +46,7 @@ for n in ("tidy", "ragged", "quotes", "odd-numbers", "odd-times", "products", "u
     if os.path.exists(p):
         cases.append((n, open(p, "rb").read()[:1000], None, 4))
 for n in ("step-600", "step-rounded", "few-levels", "float32", "holes", "rows-of-3", "rows-with-holes", "bad-values",
-          "one-same", "clock-uneven", "changes",
+          "one-same", "clock-uneven", "changes", "written", "written-odd", "table-written",
           "table-7", "table-300", "related-few", "related-loud"):
     cases.append((n, open(os.path.join(fx, n + ".f64"), "rb").read()[:{"table-300": 9600, "related-few": 4800, "related-loud": 4800}.get(n, 4000)], 0,
                   {"table-7": 3, "related-few": 3}.get(n)))

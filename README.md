@@ -14,7 +14,7 @@ Bộ nén chuyên biệt khai thác được cấu trúc đó, nhưng thường 
 
 | Mục tiêu | Hiện trạng |
 |---|---|
-| Khôi phục đúng từng byte | 126 test đạt. 1.296 archive bị cố ý phá: không cái nào cho output sai |
+| Khôi phục đúng từng byte | 127 test đạt. 1.440 archive bị cố ý phá: không cái nào cho output sai |
 | File nhỏ hơn công cụ tốt nhất cho từng loại | Đạt trên tổng của cả 10 nhóm đã đo, bằng chế độ tốt nhất |
 | Nhanh khi cần nhanh | Codec `ts`, file một cột, một luồng: nén 69 MB/s (111 nếu bỏ tự kiểm), giải 160 MB/s; 4 luồng: 195 và 435 MB/s. Bảng cảm biến thật, một luồng, bỏ tự kiểm: nén 61–69, giải 134–160 MB/s (đo sau, lúc máy ảo nhanh hơn khoảng 20%); file vài chục KB nén chậm hơn nhiều |
 | RAM không tăng theo cỡ file | Codec `ts`, 4 luồng: file 2 GB nén hết 14 MB, file 128 MB hết 13 MB. Bảng 39 cột, 1 GB: 139 MB |
@@ -54,7 +54,7 @@ Dung lượng tiết kiệm được, càng cao càng tốt:
 - **File `.pp` lạ vẫn cần cẩn thận.** Mọi bộ giải đã qua fuzz theo độ phủ và không còn lỗi bộ nhớ nào được biết, nhưng chưa ai bên ngoài kiểm độc lập. File độc vẫn có thể bắt máy chạy rất lâu, nên hãy đặt giới hạn thời gian và RAM.
 - **`-x`, `mp3`, `jpg` và `zip` mới chỉ thử trên Linux x86-64.** Chưa kiểm trên ARM hay macOS.
 
-> **Archive `ts` tạo từ ngày 26/12/2026 cần `pp` mới để giải.** Bản cũ báo block hỏng. Chiều ngược lại vẫn đọc được.
+> **Archive `ts` tạo từ ngày 26/12/2026 cần `pp` mới để giải.** Riêng cột gốc là float32 nén từ ngày 27/12/2026 cần bản từ ngày đó trở đi ([báo cáo](plans/reports/benchmark-261227-0830-pied-piper-ts-float-report.md)). Bản cũ hơn báo lỗi chứ không cho ra dữ liệu sai. Chiều ngược lại vẫn đọc được.
 
 > Nếu có archive `ts` tạo bằng bản cũ hơn bản này, hãy kiểm bằng `pp t` khi còn giữ file gốc. Hai lỗi đã sửa ngày 25/12/2026 từng khiến archive không giải được: cột timestamp micro giây bị ngắt từ 6 giờ trở lên, và cột số thập phân có giá trị −0,0 (tìm ra trên dữ liệu cảm biến thật).
 
@@ -86,8 +86,8 @@ Y4M, MP3, JPEG, zip, gzip và PNG được nhận ra theo nội dung, `.f64` the
 
 | Lệnh | Việc |
 |---|---|
-| `make test` | 126 test khôi phục, có cả archive bị phá |
-| `make test-san` | chạy lại cả 126 test trên bản dừng ngay ở mọi truy cập sai hay phép tính không xác định |
+| `make test` | 127 test khôi phục, có cả archive bị phá |
+| `make test-san` | chạy lại cả 127 test trên bản dừng ngay ở mọi truy cập sai hay phép tính không xác định |
 | `make test-fuzz` | phá bộ giải dưới ASan và UBSan |
 | `make fuzz` | fuzz theo độ phủ bằng libFuzzer, cần clang |
 | `make test-heavy` | file 4 GB với trần RAM 500 MB |

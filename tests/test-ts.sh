@@ -27,11 +27,13 @@ ok "$(ls "$TD/in" | wc -l | tr -d ' ') columns come back bit for bit"
 
 # the same counts under every kind of step cost what they cost as plain decimals
 base=$(size "$TD/rt-decimals.pp")
-for f in step-600 step-ratio step-rounded step-shifted float32; do
+for f in step-600 step-ratio step-rounded step-shifted float32 written written-6 written-shifted; do
     n=$(size "$TD/rt-$f.pp")
     [ $((n * 100)) -le $((base * 103)) ] || fail "$f: $n bytes, $base as decimals"
 done
 ok "a hidden step is found: 1/600, 110/273, rounded, shifted, or in float32"
+[ $(($(size "$TD/rt-written-odd.pp") * 100)) -le $((base * 110)) ] || fail "written-odd: $(size "$TD/rt-written-odd.pp") bytes, $base as decimals"
+ok "so it is where the floats were written out as text, with others among them"
 [ "$(size "$TD/rt-few-levels.pp")" -le 40000 ] || fail "few-levels: $(size "$TD/rt-few-levels.pp") bytes"
 [ "$(size "$TD/rt-holes.pp")" -le $((base * 90 / 100)) ] || fail "holes: $(size "$TD/rt-holes.pp") bytes"
 ok "few different steps are listed, and holes cost less than numbers"
@@ -44,7 +46,7 @@ ok "a column of nothing, or of one value, is under 100 bytes"
 # a table is taken apart, and costs no more than its columns in files of their own
 sum=0; for i in 0 1 2 3 4 5 6; do sum=$((sum + $(size "$TD/rt-table-7.$i.pp"))); done
 [ $(($(size "$TD/rt-table-7.pp") * 100)) -le $((sum * 101)) ] || fail "table-7: $(size "$TD/rt-table-7.pp") bytes, columns $sum"
-for f in table-7:7 table-7-cut:7 table-300:300 rows-of-3:3 related:11 alike:24 alike-less:24; do
+for f in table-7:7 table-7-cut:7 table-300:300 table-written:5 rows-of-3:3 related:11 alike:24 alike-less:24; do
     $PP c -t 2 -k ts "$TD/in/${f%:*}.f64" "$TD/a.pp" 2>&1 | grep -q "columns=${f#*:} " || fail "${f%:*}: columns not found"
 done
 for f in decimals days; do
@@ -70,7 +72,7 @@ ok "a product, a ratio, a length and a sum of other columns are seen for what th
 # ts_mix.c, on columns -x would keep so and on others
 ${CC:-cc} -O2 -std=c99 -Wall -Wextra -pthread ${MIX_FLAGS} -o "$TD/mix" tests/mix.c $(ls src/*.c | grep -v pp_main) -lm
 for f in $(ls "$TD/in" | grep '\.f64$' | grep -v '\.[0-9]*\.f64$\|^one-\|^short\|-cut\|^noise'); do
-    case $f in table-7.*) c=7 ;; table-300.*) c=300 ;; alike*) c=24 ;; rows-*) c=3 ;; related-*) c=4 ;; related.*) c=11 ;; turned.*|echo.*) c=2 ;; *) c=1 ;; esac
+    case $f in table-7.*) c=7 ;; table-300.*) c=300 ;; alike*) c=24 ;; rows-*) c=3 ;; table-written.*) c=5 ;; related-*) c=4 ;; related.*) c=11 ;; turned.*|echo.*) c=2 ;; *) c=1 ;; esac
     echo "$TD/in/$f:$c"
 done | xargs -P "$JOBS" -n 5 "$TD/mix" > "$TD/mixed" || fail "columns coded under many contexts"
 ok "$(awk '{n += $1} END {print n}' "$TD/mixed") columns coded under many contexts come back, and damage stays within bounds"
@@ -137,7 +139,7 @@ from concurrent.futures import ThreadPoolExecutor
 pp, td = sys.argv[1:]
 r = random.Random(3)
 jobs = []
-for name in ("echo", "step-600", "step-rounded", "few-levels", "float32", "bad-values", "rows-with-holes", "one-same", "table-7", "table-300", "related", "turned"):
+for name in ("echo", "step-600", "step-rounded", "few-levels", "float32", "bad-values", "rows-with-holes", "one-same", "written", "written-6", "table-written", "table-7", "table-300", "related", "turned"):
     arc, src = td + "/x.pp", td + ("/in/" if name in ("turned", "echo") else "/small/") + name + ".f64"
     orig = open(src, "rb").read()
     if name in ("turned", "echo"):

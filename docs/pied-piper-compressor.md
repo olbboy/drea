@@ -24,6 +24,8 @@ v = q / div   hoặc   q * div                  một lần làm tròn IEEE (th�
 v dời đi u số double liền kề
 ```
 
+Nếu các số từng là float32, `v` được đưa về float32 và `u` đếm theo số float32 liền kề. Dữ liệu loại này hay được in ra chữ trên đường tới file, bằng ít chữ số nhất mà vẫn phân biệt được hai float32, hoặc tối đa 3–6 chữ số như `%g` của C. Khi đó `v` là số đã in ra. Phép in lại chỉ dùng cộng, nhân, chia trên double; số nào in ra không khớp thì bộ nén ghi riêng. Hai cờ ở bit 6 của byte thứ ba và thứ tư trong đầu cột báo cách này, thêm một byte số chữ số.
+
 | Phần | Cách làm |
 |---|---|
 | Tìm bước | lấy mẫu 4.096 giá trị, thử số thập phân, ước chung, bước thực khớp bình phương tối thiểu, rồi phân số gần nhất (liên phân số); chọn theo số bit ước lượng |

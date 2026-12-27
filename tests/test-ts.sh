@@ -97,10 +97,11 @@ ok "columns that are all alike are taken apart, and with -x only where that is s
 
 # the columns of a table are read side by side, each a few thousand rows behind
 # those it needs; and a processor without AVX2 comes to the same numbers
+LIMIT="timeout 120"; command -v timeout >/dev/null || LIMIT=""
 for f in related table-7 table-300 rows-with-holes turned echo; do
     $PP c -q -t 4 -x -k ts "$TD/in/$f.f64" "$TD/$f.y"
     for t in 1 2 3 8; do
-        timeout 120 $PP d -q -t $t "$TD/$f.y" "$TD/o" && cmp -s "$TD/in/$f.f64" "$TD/o" || fail "$f with -x, read by $t threads"
+        $LIMIT $PP d -q -t $t "$TD/$f.y" "$TD/o" && cmp -s "$TD/in/$f.f64" "$TD/o" || fail "$f with -x, read by $t threads"
     done
     PP_PLAIN=1 $PP d -q "$TD/$f.y" "$TD/o" && cmp -s "$TD/in/$f.f64" "$TD/o" || fail "$f with -x, read without AVX2"
     PP_PLAIN=1 $PP c -q -t 1 -x -k ts "$TD/in/$f.f64" "$TD/o" && cmp -s "$TD/$f.y" "$TD/o" || fail "$f with -x, another archive without AVX2"

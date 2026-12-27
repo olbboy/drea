@@ -5,6 +5,7 @@
  * otherwise and what ts_grid.c makes of it given the columns to the left. */
 #include "ts_table.h"
 #include "codec_ts.h"
+#include <math.h>
 #include <pthread.h>
 #include <stdlib.h>
 #include <string.h>
@@ -425,12 +426,22 @@ done:
  * columns come in threes, a divisor. So the second look codes a few columns of
  * each candidate and compares sizes. A single column hardly ever gets that far:
  * its neighbours are as near as anything (0.06 bits on a daily cycle, against 7
- * and more in every real table tried). */
+ * and more in every real table tried). So if a single one is what comes out, it is
+ * most likely a table of columns that are all alike, as of 25 strings of solar
+ * panels: next to each other they help as much as a column does itself, and a
+ * table makes up for that only where columns help each other. That takes longer to
+ * see, and so there is a third look, but only then.
+ *
+ * The air pressure at 38 airports does not even get to the second look: the next
+ * airport is as near as the same one a day before. But 38 numbers back is nearer
+ * than 37 or 39, and so it is with 76 and 114. */
 #define PROBES 3072                 /* numbers looked at in the first look */
 #define NCAND 6
 #define STREAMS 12                  /* columns coded in the second */
 #define STREAM 2048                 /* and rows of each, if there are that many */
 #define APART 0.25                  /* bits by which neighbours must be further apart */
+#define SIDE 8                      /* distances to each side that one is compared with */
+#define CLEAR 9                     /* times the usual by which a row's length stands out */
 
 static inline int64_t order_of(double v) {
     int64_t i;
@@ -443,7 +454,22 @@ static inline int64_t order_of(double v) {
  * multiple of q, and the columns are those that q alone would have picked. More
  * than `most` is NONE: whether it is enough more does not take all of them. */
 #define NONE 1e9
-static double try_cols(const tst_part_t *part, int nparts, int p, int q, double most, double *col, uint8_t *buf, size_t room) {
+typedef struct {
+    const tst_part_t *part;
+    int nparts, joined;             /* joined: with the help of the columns to the left */
+    double *col;
+    uint8_t *buf;                   /* twice room */
+    size_t room;
+} look_t;
+typedef struct { tsj_from_t from; const double *s; int cols; } there_t;     /* s: where this column starts */
+static tsj_col_t left_there(tsj_from_t *from, int back) {
+    there_t *f = (there_t *)from;
+    tsj_col_t r = {f->s - back, (size_t)f->cols};
+    return r;
+}
+static double try_cols(const look_t *l, int p, int q, double most) {
+    const tst_part_t *part = l->part;
+    const int nparts = l->nparts;
     size_t bytes = 0, got = 0, all = 0;
     for (int i = 0; i < nparts; i++) {
         size_t rows = part[i].n / (size_t)p;
@@ -458,8 +484,10 @@ static double try_cols(const tst_part_t *part, int nparts, int p, int q, double 
         for (int j = 0; j < k; j++) {
             int c = (j * q / k + i) % q + q * (j % (p / q));
             const double *s = part[i].s + c + (rows - take) / (size_t)k * (size_t)j * (size_t)p;
-            for (size_t r = 0; r < take; r++) col[r] = s[r * (size_t)p];
-            bytes += ts_encode_f64(col, take, buf, room);
+            for (size_t r = 0; r < take; r++) l->col[r] = s[r * (size_t)p];
+            there_t f = {{c, left_there, NULL, NULL, NULL, NULL}, s, p};
+            bytes += l->joined && c ? encode_column(&tst_plain, 0, l->col, take, &f.from, l->buf + l->room, l->buf, l->room)
+                                    : ts_encode_f64(l->col, take, l->buf, l->room);
             got += take;
             if (8.0 * (double)bytes > most * (double)all) return NONE;
         }
@@ -467,8 +495,52 @@ static double try_cols(const tst_part_t *part, int nparts, int p, int q, double 
     return got ? 8.0 * (double)bytes / (double)got : 64;
 }
 
-int tst_columns(const tst_part_t *part, int nparts) {
+/* The distance that stands out most from those around it, along with its
+ * multiples, or 0 if none does. */
+static int row_length(const double *near, int maxp) {
+    double *out = calloc((size_t)maxp + 1, sizeof *out), usual = 0, most = 0;
+    int best = 0;
+    if (!out) return 0;
+    for (int p = SIDE + 1; p + SIDE <= maxp; p++) {
+        double sum = 0;
+        for (int d = 1; d <= SIDE; d++) sum += near[p - d] + near[p + d];
+        out[p] = sum / (2 * SIDE) - near[p];
+        usual += fabs(out[p]) / (maxp - 2 * SIDE);
+    }
+    for (int p = 2; p <= maxp / 3; p++) {
+        double sum = 0;
+        int k = 0;
+        for (int m = p; m + SIDE <= maxp; m += p) if (m > SIDE) { sum += out[m]; k++; }
+        if (k >= 3 && sum / sqrt(k) > most) { most = sum / sqrt(k); best = p; }
+    }
+    free(out);
+    return most > CLEAR * usual ? best : 0;
+}
+
+/* The best of nc candidates, most columns first, or 1. *one is what 1 takes, once
+ * that is known; 0 before. *it is what the best takes, about. */
+static int choose(const look_t *l, const int *cand, int nc, double *one, double *it) {
+    /* No table at all is mostly far worse than the first of them. */
+    int best = 1, own = 1;                           /* own: bits are of columns picked for `best` */
+    double b = try_cols(l, cand[nc - 1], cand[nc - 1], *one > 0 ? *one * 0.97 : NONE);
+    if (!(*one > 0)) *one = try_cols(l, 1, 1, b / 0.96);
+    double bits = *one * 0.97;
+    if (b < bits * 0.995) { bits = b; best = cand[nc - 1]; }
+    for (int c = nc - 2; c >= 0; c--) {              /* fewest columns first */
+        int again = best > 1 && cand[c] % best == 0;       /* the same table, two rows as one? */
+        if (again && !own) bits = try_cols(l, best, best, NONE);
+        const double most = bits * (again ? 0.98 : 0.995);
+        b = try_cols(l, cand[c], again ? best : cand[c], most);
+        if (b < most) { bits = b; best = cand[c]; own = !again; }
+        else if (again) own = 1;
+    }
+    *it = bits;
+    return best;
+}
+
+int tst_columns(const tst_part_t *part, int nparts, int *close) {
     size_t least = (size_t)-1;
+    if (close) *close = 0;
     for (int i = 0; i < nparts; i++) if (part[i].n < least) least = part[i].n;
     if (nparts < 1 || least < 32) return 1;
     int maxp = least / 8 < TST_MAXCOLS ? (int)(least / 8) : TST_MAXCOLS;
@@ -478,8 +550,10 @@ int tst_columns(const tst_part_t *part, int nparts) {
     uint32_t *apart = calloc((size_t)maxp + 1, sizeof *apart);     /* 64 times PROBES at most */
     double *col = malloc(STREAM * sizeof *col);
     size_t room = ts_max_comp_size(STREAM);
-    uint8_t *buf = malloc(room);
-    int best = 1;
+    uint8_t *buf = malloc(2 * room);
+    int best = 1, p;
+    double one = 0, it = 0;                          /* bits a number for a single column, and for the best */
+    look_t l = {part, nparts, 0, col, buf, room};
     if (!near || !order || !apart || !col || !buf) goto done;
 
     for (int i = 0; i < nparts; i++) {
@@ -508,7 +582,16 @@ int tst_columns(const tst_part_t *part, int nparts) {
     int cand[NCAND], nc = 0;
     double low = 64;
     for (int p = 1; p <= maxp; p++) if (near[p] < low) low = near[p];
-    if (near[1] < low + APART) goto done;
+    if (near[1] < low + APART) {
+        p = row_length(near, maxp);
+        if (!p || near[p] > near[1] + 1) goto done;
+        /* Or it is a day of a single column. Taken apart, that is far worse. */
+        one = try_cols(&l, 1, 1, NONE);
+        if (try_cols(&l, p, p, one * 1.15) == NONE) goto done;
+        l.joined = 1;
+        if ((it = try_cols(&l, p, p, one * 0.99)) != NONE) best = p;
+        goto done;
+    }
     for (int c = 0; c < NCAND; c++) {
         int p = 1;
         while (near[p] > low + slack[c]) p++;
@@ -517,20 +600,14 @@ int tst_columns(const tst_part_t *part, int nparts) {
         if (!seen) cand[nc++] = p;
     }
     if (!nc) goto done;
-    /* No table at all is mostly far worse than the first of them. */
-    double b = try_cols(part, nparts, cand[nc - 1], cand[nc - 1], NONE, col, buf, room);
-    double bits = try_cols(part, nparts, 1, 1, b / 0.96, col, buf, room) * 0.97;
-    int own = 1;                                     /* bits are of columns picked for `best` */
-    if (b < bits * 0.995) { bits = b; best = cand[nc - 1]; }
-    for (int c = nc - 2; c >= 0; c--) {              /* fewest columns first */
-        int again = best > 1 && cand[c] % best == 0;       /* the same table, two rows as one? */
-        if (again && !own) bits = try_cols(part, nparts, best, best, NONE, col, buf, room);
-        const double most = bits * (again ? 0.98 : 0.995);
-        b = try_cols(part, nparts, cand[c], again ? best : cand[c], most, col, buf, room);
-        if (b < most) { bits = b; best = cand[c]; own = !again; }
-        else if (again) own = 1;
-    }
+    best = choose(&l, cand, nc, &one, &it);
+    if (best > 1) goto done;
+    l.joined = 1;
+    p = row_length(near, maxp);
+    if (p && (it = try_cols(&l, p, p, one * 0.965)) != NONE) best = p;
+    else if (nc > 1 || cand[0] != p) best = choose(&l, cand, nc, &one, &it);
 done:
+    if (close) *close = best > 1 && l.joined && it > one * 0.9;
     free(near); free(order); free(apart); free(col); free(buf);
     return best;
 }

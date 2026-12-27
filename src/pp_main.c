@@ -350,12 +350,12 @@ static int vid_meta_read(const uint8_t *buf, uint32_t len, y4m_info_t *y) {
 
 /* Columns in the first `bytes` of a file of doubles, from its start, middle and
  * end. 1 also when it cannot be read; whoever reads it next will notice. */
-static int count_columns(FILE *f, uint64_t bytes) {
-    enum { PART = 327680 };                /* numbers; 320 rows of the widest table */
+static int count_columns(FILE *f, uint64_t bytes, int max, int threads) {
+    enum { PART = 327680, TRIAL = 65536 };     /* numbers; 320 rows of the widest table */
     uint64_t n = bytes / 8;
     int parts = n <= 65536 ? 1 : 3, cols = 1;
     size_t len = (size_t)(parts == 1 ? n : n / 3 < PART ? n / 3 : PART);
-    double *b = malloc((size_t)parts * len * 8 + 8);
+    double *b = malloc((size_t)parts * len * 8 + 24);            /* all n where that is few */
     tst_part_t part[3];
     int ok = b != NULL;
     for (int i = 0; ok && i < parts; i++) {
@@ -363,7 +363,20 @@ static int count_columns(FILE *f, uint64_t bytes) {
         part[i].s = b + (size_t)i * len; part[i].n = len;
         ok = fseek(f, (long)(at * 8), SEEK_SET) == 0 && fread(b + (size_t)i * len, 8, len, f) == len;
     }
-    if (ok) cols = tst_columns(part, parts);
+    int close = 0;
+    if (ok) cols = tst_columns(part, parts, &close);
+    if (max && close) {                        /* in doubt, -x tries both on some of it, or all if it is little */
+        const uint64_t row = (uint64_t)cols, rows = n / row, some = n <= 2 * TRIAL ? rows : TRIAL / row + 1;
+        const size_t k = (size_t)((rows < some ? rows : some) * row), room = k * 8 + 1;     /* b has room */
+        uint8_t *to = malloc(room), *in = (uint8_t *)b;
+        if (to && fseek(f, (long)((rows - k / row) / 2 * row * 8), SEEK_SET) == 0 && fread(in, 8, k, f) == k) {
+            const size_t apart = bm_encode(CODEC_TS, in, k * 8, NULL, NULL, cols, to, room, threads);
+            const size_t whole = bm_encode(CODEC_TS, in, k * 8, NULL, NULL, 1, to, room, 1);
+            /* Columns take longer to learn: 5% for that, less the more of the file this was. */
+            if ((double)apart > (double)whole * (1 + 0.05 * (1 - (double)k / (double)n))) cols = 1;
+        }
+        free(to);
+    }
     free(b);
     rewind(f);
     return cols;
@@ -489,7 +502,7 @@ static int cmd_compress(const char *inp, const char *outp, const opts_t *o) {
         block_bytes = o->block_bytes ? o->block_bytes : IS_PACK(codec) ? BLOCK_BYTES_LIMIT
                     : max ? MAX_BLOCK_BYTES
                     : codec == CODEC_TS ? TS_BLOCK_BYTES : LZ_BLOCK_BYTES;
-        if (codec == CODEC_TS && (cols = count_columns(fi, orig)) > 1) {
+        if (codec == CODEC_TS && (cols = count_columns(fi, orig, max, o->nthreads)) > 1) {
             uint32_t row = (uint32_t)cols * 8, most = max ? 2 * TS_TABLE_BYTES : TS_TABLE_BYTES;
             if (!o->block_bytes) block_bytes = block_bytes < most / (uint32_t)cols ? block_bytes * (uint32_t)cols : most;
             block_bytes = block_bytes < row ? row : block_bytes / row * row;

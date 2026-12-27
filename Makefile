@@ -1,14 +1,24 @@
 CC      ?= cc
 CFLAGS  ?= -O2 -std=c99 -Wall -Wextra -pthread
 LDLIBS  ?= -lm
-SRC      = src/pp_main.c src/codec_ts.c src/ts_grid.c src/ts_table.c src/ts_join.c src/ts_mix.c src/codec_lz.c src/codec_vid.c \
+SRC      = src/pp_main.c src/os.c src/codec_ts.c src/ts_grid.c src/ts_table.c src/ts_join.c src/ts_mix.c src/codec_lz.c src/codec_vid.c \
            src/block_max.c src/cm.c src/codec_cm.c src/codec_csv.c src/codec_tsx.c src/codec_vidx.c \
            src/codec_mp3.c src/mp3_parse.c src/mp3_predict.c \
            src/codec_pack.c src/codec_jpg.c src/jpg_parse.c src/codec_dfl.c src/dfl_path.c src/deflate.c
 BIN      = pp
 
+# Windows, with gcc or clang of MinGW-w64 (MSYS2): one file that needs no DLLs. For
+# the second line see cm_avx2.h. From Linux: make OS=Windows_NT CC=x86_64-w64-mingw32-gcc
+ifeq ($(OS),Windows_NT)
+BIN      = pp.exe
+OSFLAGS  = -static
+ifeq (,$(findstring clang,$(shell $(CC) --version)))
+OSFLAGS += -Wa,-muse-unaligned-vector-move -DPP_ANY_ALIGNMENT
+endif
+endif
+
 $(BIN): $(SRC) $(wildcard src/*.h)
-	$(CC) $(CFLAGS) -o $(BIN) $(SRC) $(LDLIBS)
+	$(CC) $(CFLAGS) $(OSFLAGS) -o $(BIN) $(SRC) $(LDLIBS)
 
 .PHONY: test test-san test-fuzz fuzz test-heavy corpus demo demo-video bench-max bench-max-check clean
 test: $(BIN)

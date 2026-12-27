@@ -42,8 +42,26 @@ jobs:
           python3 bench/bench-speed.py run speed ${{ matrix.os }}.csv $(cat builds)
       - uses: actions/upload-artifact@v4
         with: {name: "speed-${{ matrix.os }}", path: "${{ matrix.os }}.csv", retention-days: 30}
+  windows:
+    needs: inputs
+    runs-on: windows-2025
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with: {msystem: UCRT64, install: "make mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-clang"}
+      - uses: actions/download-artifact@v4
+        with: {name: speed-inputs, path: speed}
+      - shell: msys2 {0}
+        run: make CC=gcc BIN=pp-gcc.exe && make CC=clang BIN=pp-clang.exe
+      - run: powershell -c "(Get-CimInstance Win32_Processor).Name"
+      # not from MSYS2, where starting a program takes long
+      - run: python bench/bench-speed.py run speed windows-2025.csv gcc=$PWD\pp-gcc.exe clang=$PWD\pp-clang.exe
+        env: {PYTHONUTF8: 1}
+      - uses: actions/upload-artifact@v4
+        with: {name: speed-windows-2025, path: windows-2025.csv, retention-days: 30}
   table:
-    needs: run
+    needs: [run, windows]
     if: always()
     runs-on: ubuntu-24.04
     steps:

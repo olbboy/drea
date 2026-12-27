@@ -15,3 +15,4 @@ timeout-*
 oom-*
 fuzz-corpus/
 __pycache__/
+*.exe

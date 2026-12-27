@@ -169,6 +169,15 @@ done
 [ $BAD -eq 0 ] || exit 1
 PASS=$((PASS+1)); echo "ok: corruption never yields wrong output (swept $SZ bytes)"
 
+# --- names of files are not only ASCII, and an output may be there already ---
+cp "$TD/repeat.txt" "$TD/số đo – 測定 1.txt"
+$PP c -q "$TD/số đo – 測定 1.txt" "$TD/nén.pp" && $PP d -q "$TD/nén.pp" "$TD/giải nén.txt" &&
+    cmp -s "$TD/repeat.txt" "$TD/giải nén.txt" || { echo "FAIL: names that are not ASCII"; exit 1; }
+PASS=$((PASS+1)); echo "ok: names that are not ASCII"
+$PP c -q "$TD/sensor.f64" "$TD/nén.pp" && $PP d -q "$TD/nén.pp" "$TD/giải nén.txt" &&
+    cmp -s "$TD/sensor.f64" "$TD/giải nén.txt" || { echo "FAIL: writing over files that are there"; exit 1; }
+PASS=$((PASS+1)); echo "ok: writing over files that are there"
+
 # --- raw fallback never expands beyond bound ---
 insz=$(wc -c < "$TD/random.bin")
 $PP c -q -k lz "$TD/random.bin" "$TD/rand.pp"

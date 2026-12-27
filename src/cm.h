@@ -20,6 +20,13 @@
 #include <stddef.h>
 #include <string.h>
 
+/* A product and a sum are two roundings, on every machine: where the processor can
+ * do both in one, as on ARM, clang would, and choose other ways to code than
+ * elsewhere. gcc does not, with -std=c99. */
+#ifdef __clang__
+#pragma STDC FP_CONTRACT OFF
+#endif
+
 /* The mixer's inner loops are plain C over int32 arrays. Where the toolchain
  * supports it, the coders are also compiled for AVX2 and picked at load time.
  * Integer code gives the same answer either way, so this is speed only. */

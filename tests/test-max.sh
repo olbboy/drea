@@ -37,10 +37,11 @@ rt "max vid, luma as mono"  "$TD/clip-70x45.yuv" -x -g 70x1:mono
 
 # --- clips that once took the video codecs out of bounds. The hashes are those of
 # the archives made before that was fixed, which have to stay readable ---
+sha() { if command -v sha256sum >/dev/null; then sha256sum; else shasum -a 256; fi | cut -c1-64; }
 vidhash() { # vidhash <clip> <geometry> <pp c options> <sha256 of the archive>
     python3 tests/gen_video.py "$1" > "$TD/v-$1"
     rt "clip $1${3:+, $3}" "$TD/v-$1" -t 1 -g "$2" $3
-    [ "$(sha256sum < "$TD/c.pp" | cut -c1-64)" = "$4" ] || fail "clip $1 $3: the archive has changed"
+    [ "$(sha < "$TD/c.pp")" = "$4" ] || fail "clip $1 $3: the archive has changed"
 }
 vidhash loud 48x32 "-x" e1b7179aa87b7247aa6d4d2762e312e97bf0ee7d4af696859337f29d0192e227
 vidhash loud 48x32 ""   35ffd3d6d7e22c872144d65c848fe624bdc810e82e53a30dc33df95ab20da5f6

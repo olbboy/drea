@@ -31,7 +31,7 @@
 #define GEN_BITS  18
 #define NLMS      25           /* neighbours in the magnitude estimate */
 #define REC_MAX   16384        /* granules remembered per channel */
-#define NSIG      32           /* bands in the outline of a granule */
+#define NSIGNS      32           /* bands in the outline of a granule */
 
 #define LINES (576 + 32)       /* guard lines on both sides */
 #define PAD 16
@@ -139,7 +139,7 @@ static model_t *model_new(size_t n) {
         m->mbuf[c] = calloc((size_t)1 << MBUF_BITS, 1);
         m->mtab[c] = calloc((size_t)1 << MTAB_BITS, sizeof(uint32_t));
         m->rlev[c] = malloc((size_t)m->rcap * 576);
-        m->rsig[c] = malloc((size_t)m->rcap * NSIG);
+        m->rsig[c] = malloc((size_t)m->rcap * NSIGNS);
         m->rcls[c] = malloc((size_t)m->rcap);
         m->rdis[0][c] = malloc((size_t)m->rcap * sizeof(uint16_t));
         m->rdis[1][c] = malloc((size_t)m->rcap * sizeof(uint16_t));
@@ -422,13 +422,13 @@ static int rec_find(const model_t *m, int far, int ch, int cls, int *dist) {
 
 CM_HOT
 static void rec_add(model_t *m, int ch, int cls, const int32_t *x) {
-    static const uint16_t edge[NSIG + 1] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 14, 16, 19, 22, 26, 30,
+    static const uint16_t edge[NSIGNS + 1] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 14, 16, 19, 22, 26, 30,
         35, 41, 48, 56, 65, 76, 88, 102, 119, 138, 161, 187, 217, 252, 310, 400};
     int n = m->rn[ch];
     if (n >= m->rcap) return;
-    uint8_t *lev = m->rlev[ch] + (size_t)n * 576, *sg = m->rsig[ch] + (size_t)n * NSIG;
+    uint8_t *lev = m->rlev[ch] + (size_t)n * 576, *sg = m->rsig[ch] + (size_t)n * NSIGNS;
     for (int j = 0; j < 576; j++) lev[j] = rec_level(x[j]);
-    for (int b = 0; b < NSIG; b++) {
+    for (int b = 0; b < NSIGNS; b++) {
         int64_t e = 0;
         for (int j = edge[b]; j < edge[b + 1]; j++) e += x[j] < 0 ? -(int64_t)x[j] : x[j];
         e /= edge[b + 1] - edge[b];
@@ -436,9 +436,9 @@ static void rec_add(model_t *m, int ch, int cls, const int32_t *x) {
     }
     uint16_t *d = m->rdis[0][ch], *f = m->rdis[1][ch];
     for (int i = n - 1; i >= 0; i--) {
-        const uint8_t *o = m->rsig[ch] + (size_t)i * NSIG;
+        const uint8_t *o = m->rsig[ch] + (size_t)i * NSIGNS;
         int t = 0;
-        for (int b = 0; b < NSIG; b++) t += o[b] > sg[b] ? o[b] - sg[b] : sg[b] - o[b];
+        for (int b = 0; b < NSIGNS; b++) t += o[b] > sg[b] ? o[b] - sg[b] : sg[b] - o[b];
         d[i] = (uint16_t)(t + (i ? d[i - 1] / 2 : 1000));
         f[i] = (uint16_t)(t + (i ? f[i - 1] * 7 / 8 : 6000));
     }

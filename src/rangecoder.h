@@ -20,6 +20,10 @@
 #include <stdint.h>
 #include <stddef.h>
 
+#ifdef __clang__
+#pragma STDC FP_CONTRACT OFF              /* see cm.h */
+#endif
+
 #define RC_TOP          (1u << 24)
 #define RC_MODEL_BITS   11
 #define RC_MODEL_TOTAL  (1u << RC_MODEL_BITS)

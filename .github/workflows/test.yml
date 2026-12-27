@@ -6,16 +6,52 @@ permissions:
   contents: read
 jobs:
   test:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
         cc: [gcc, clang]
+        include:
+          - {os: macos-15, cc: clang}
+          - {os: macos-15-intel, cc: clang}
+    steps:
+      - uses: actions/checkout@v4
+      # brew takes longer to install it than everything else together; what it is
+      # for, sound and video, comes to macOS ready made in same-archives
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -qy ffmpeg
+      - run: make CC=${{ matrix.cc }} CFLAGS="-O2 -std=c99 -Wall -Wextra -Werror -pthread"
+      - run: make CC=${{ matrix.cc }} test
+  # The same files on every machine: the archives have to be the same, too.
+  reference:
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update -q && sudo apt-get install -qy ffmpeg
-      - run: make CC=${{ matrix.cc }} CFLAGS="-O2 -std=c99 -Wall -Wextra -Werror -pthread"
-      - run: make CC=${{ matrix.cc }} test
+      - run: make && python3 tests/cross.py make cross/in && python3 tests/cross.py run cross/in cross/reference
+      - uses: actions/upload-artifact@v4
+        with: {name: cross, path: cross, retention-days: 5}
+  same-archives:
+    needs: reference
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04-arm]
+        cc: [gcc, clang]
+        include:
+          - {os: ubuntu-24.04, cc: clang}
+          - {os: macos-15, cc: clang}
+          - {os: macos-15-intel, cc: clang}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {name: cross, path: cross}
+      - run: make CC=${{ matrix.cc }}
+      - run: python3 tests/cross.py read cross/in cross/reference
+      - run: python3 tests/cross.py run cross/in cross/here
+      - run: python3 tests/cross.py same cross/reference cross/here
   damage:
     runs-on: ubuntu-24.04
     steps:

@@ -114,8 +114,8 @@ def obtain(e, dest, cache):
     root = open_source(src, cache)
     if "path" in src:
         path = os.path.join(root, "x", src["path"])
-    elif "pypi" in src:                              # the package itself
-        path = os.path.join(root, os.listdir(root)[0])
+    elif "pypi" in src:                              # the package itself, not what another entry took out
+        path = os.path.join(root, next(n for n in os.listdir(root) if n != "x"))
     else:
         path = os.path.join(root, "download")
     if "frames" in src:

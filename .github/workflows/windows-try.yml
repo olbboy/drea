@@ -1,0 +1,42 @@
+name: windows-try
+on:
+  push:
+    branches: [claude/epic-bardeen-xu2i2w]
+permissions:
+  contents: read
+jobs:
+  reference:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -qy ffmpeg
+      - run: make && python3 tests/cross.py make cross/in && python3 tests/cross.py run cross/in cross/reference
+      - uses: actions/upload-artifact@v4
+        with: {name: cross, path: cross, retention-days: 5}
+  windows:
+    needs: reference
+    runs-on: windows-2025
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {msystem: UCRT64, cc: gcc, package: mingw-w64-ucrt-x86_64-gcc}
+          - {msystem: CLANG64, cc: clang, package: mingw-w64-clang-x86_64-clang}
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - run: git config --global core.autocrlf false
+        shell: bash
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with: {msystem: "${{ matrix.msystem }}", install: "make python ${{ matrix.package }}"}
+      - uses: actions/download-artifact@v4
+        with: {name: cross, path: cross}
+      - run: make CC=${{ matrix.cc }} CFLAGS="-O2 -std=c99 -Wall -Wextra -Werror -pthread" && ls -la pp* && ${{ matrix.cc }} --version
+      - if: always()
+        run: python3 tests/cross.py read cross/in cross/reference
+      - if: always()
+        run: python3 tests/cross.py run cross/in cross/here && python3 tests/cross.py same cross/reference cross/here
+      - if: always()
+        run: make CC=${{ matrix.cc }} test

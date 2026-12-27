@@ -32,10 +32,8 @@
 #include <string.h>
 #include <stdint.h>
 #include <pthread.h>
-#include <unistd.h>
-#include <sys/time.h>
-#include <sys/stat.h>
 
+#include "os.h"
 #include "crc32.h"
 #include "codec_ts.h"
 #include "ts_table.h"
@@ -279,30 +277,12 @@ static void wave_free(wave_t *w) {
 
 /* ---------------- small helpers ---------------- */
 
-static double now_ms(void) {
-    struct timeval tv;
-    gettimeofday(&tv, NULL);
-    return tv.tv_sec * 1000.0 + tv.tv_usec / 1000.0;
-}
-
 static void put_u16(uint8_t *p, uint16_t v) { memcpy(p, &v, 2); }
 static void put_u32(uint8_t *p, uint32_t v) { memcpy(p, &v, 4); }
 static void put_u64(uint8_t *p, uint64_t v) { memcpy(p, &v, 8); }
 static uint16_t get_u16(const uint8_t *p) { uint16_t v; memcpy(&v, p, 2); return v; }
 static uint32_t get_u32(const uint8_t *p) { uint32_t v; memcpy(&v, p, 4); return v; }
 static uint64_t get_u64(const uint8_t *p) { uint64_t v; memcpy(&v, p, 8); return v; }
-
-static int file_size(const char *path, uint64_t *out) {
-    struct stat st;
-    if (stat(path, &st) != 0) return -1;
-    *out = (uint64_t)st.st_size;
-    return 0;
-}
-
-static int same_file(const char *a, const char *b) {
-    struct stat x, y;
-    return stat(a, &x) == 0 && stat(b, &y) == 0 && x.st_dev == y.st_dev && x.st_ino == y.st_ino;
-}
 
 static void report(const char *what, const char *inp, const char *outp,
                    uint64_t in_bytes, uint64_t out_bytes, double ms,
@@ -361,7 +341,7 @@ static int count_columns(FILE *f, uint64_t bytes, int max, int threads) {
     for (int i = 0; ok && i < parts; i++) {
         uint64_t at = parts == 1 ? 0 : (n - len) / 2 * (uint64_t)i;
         part[i].s = b + (size_t)i * len; part[i].n = len;
-        ok = fseek(f, (long)(at * 8), SEEK_SET) == 0 && fread(b + (size_t)i * len, 8, len, f) == len;
+        ok = os_seek(f, at * 8) == 0 && fread(b + (size_t)i * len, 8, len, f) == len;
     }
     int close = 0;
     if (ok) cols = tst_columns(part, parts, &close);
@@ -369,7 +349,7 @@ static int count_columns(FILE *f, uint64_t bytes, int max, int threads) {
         const uint64_t row = (uint64_t)cols, rows = n / row, some = n <= 2 * TRIAL ? rows : TRIAL / row + 1;
         const size_t k = (size_t)((rows < some ? rows : some) * row), room = k * 8 + 1;     /* b has room */
         uint8_t *to = malloc(room), *in = (uint8_t *)b;
-        if (to && fseek(f, (long)((rows - k / row) / 2 * row * 8), SEEK_SET) == 0 && fread(in, 8, k, f) == k) {
+        if (to && os_seek(f, (rows - k / row) / 2 * row * 8) == 0 && fread(in, 8, k, f) == k) {
             const size_t apart = bm_encode(CODEC_TS, in, k * 8, NULL, NULL, cols, to, room, threads);
             const size_t whole = bm_encode(CODEC_TS, in, k * 8, NULL, NULL, 1, to, room, 1);
             /* Columns take longer to learn: 5% for that, less the more of the file this was. */
@@ -402,7 +382,7 @@ static int detect_codec(FILE *f, const char *path, int quiet) {
     rewind(f);
     if (n >= 9 && !memcmp(b, "YUV4MPEG2", 9)) {
         uint64_t size = 0;
-        if (y4m_parse(f, &y) == 0 && vid_storable(&y.geom) && file_size(path, &size) == 0) {
+        if (y4m_parse(f, &y) == 0 && vid_storable(&y.geom) && os_size(path, &size) == 0) {
             uint64_t stride = vid_frame_bytes(&y.geom) + y.marker_len;
             uint64_t body = size - y.hdr_len;
             /* anything the vid codec would refuse stays with lz */
@@ -415,7 +395,7 @@ static int detect_codec(FILE *f, const char *path, int quiet) {
     } else if (pack_probe(b, n)) {
         uint64_t size = 0;
         int k = pack_probe(b, n) == PACK_JPG ? CODEC_JPG : CODEC_ZIP;
-        if (file_size(path, &size) == 0 && size <= PACK_AUTO_LIMIT) codec = k;
+        if (os_size(path, &size) == 0 && size <= PACK_AUTO_LIMIT) codec = k;
         else if (!quiet) fprintf(stderr, "pp: -k %s would make this smaller, but take long; using lz\n", codec_name(k));
     } else {
         const char *dot = strrchr(path, '.');
@@ -441,9 +421,9 @@ static int cmd_compress(const char *inp, const char *outp, const opts_t *o) {
     int codec = o->codec, max = o->max, nthreads = o->nthreads;
     const char *geom_spec = o->geom_spec;
     uint64_t orig = 0;
-    if (file_size(inp, &orig) != 0) { fprintf(stderr, "pp: cannot stat %s\n", inp); return 1; }
+    if (os_size(inp, &orig) != 0) { fprintf(stderr, "pp: cannot stat %s\n", inp); return 1; }
 
-    FILE *fi = fopen(inp, "rb");
+    FILE *fi = os_open(inp, "rb");
     if (!fi) { fprintf(stderr, "pp: cannot open %s\n", inp); return 1; }
 
     if (codec == CODEC_AUTO) codec = detect_codec(fi, inp, o->quiet);
@@ -524,17 +504,17 @@ static int cmd_compress(const char *inp, const char *outp, const opts_t *o) {
     uint32_t nblocks = (uint32_t)nblocks64;
 
     uint64_t probe;
-    if (file_size(outp, &probe) == 0 && same_file(inp, outp)) {
+    if (os_size(outp, &probe) == 0 && os_same(inp, outp)) {
         fprintf(stderr, "pp: input and output are the same file\n");
         fclose(fi); return 1;
     }
-    FILE *fo = fopen(outp, "wb+");
+    FILE *fo = os_open(outp, "wb+");
     if (!fo) { fprintf(stderr, "pp: cannot write %s\n", outp); fclose(fi); return 1; }
 
     wave_t w;
     if (wave_alloc(&w, codec, max, nthreads, block_bytes) != 0) {
         fprintf(stderr, "pp: out of memory for wave buffers\n");
-        fclose(fi); fclose(fo); remove(outp); return 1;
+        fclose(fi); fclose(fo); os_remove(outp); return 1;
     }
     w.cols = cols; w.share = codec == CODEC_TS ? o->nthreads : 1;
     if (codec == CODEC_VID) {
@@ -544,7 +524,7 @@ static int cmd_compress(const char *inp, const char *outp, const opts_t *o) {
     }
     if (wave_alloc_scratch(&w) != 0) {
         fprintf(stderr, "pp: out of memory for codec buffers\n");
-        wave_free(&w); fclose(fi); fclose(fo); remove(outp); return 1;
+        wave_free(&w); fclose(fi); fclose(fo); os_remove(outp); return 1;
     }
 
     uint8_t hdr[HDR_SIZE] = {0};
@@ -563,7 +543,7 @@ static int cmd_compress(const char *inp, const char *outp, const opts_t *o) {
     if (!table) { fprintf(stderr, "pp: out of memory\n"); goto fail; }
     if (nblocks) fwrite(table, sizeof(uint32_t), nblocks, fo);
 
-    double t0 = now_ms();
+    double t0 = os_ms();
     uint32_t crc = (codec == CODEC_VID && y4m.hdr_len)
                  ? pp_crc32(0, y4m.hdr, y4m.hdr_len) : 0;
     uint64_t written = HDR_SIZE + 4 + meta_len + 4ull * nblocks;
@@ -627,17 +607,17 @@ static int cmd_compress(const char *inp, const char *outp, const opts_t *o) {
 
     /* patch the CRC and the placeholder size table now that both are known */
     put_u32(hdr + 16, crc);
-    if (fseek(fo, 0, SEEK_SET) != 0) {
+    if (os_seek(fo, 0) != 0) {
         fprintf(stderr, "pp: output not seekable\n"); goto fail_table;
     }
     fwrite(hdr, 1, HDR_SIZE, fo);
-    if (fseek(fo, (long)(HDR_SIZE + 4 + meta_len), SEEK_SET) != 0) {
+    if (os_seek(fo, HDR_SIZE + 4 + (uint64_t)meta_len) != 0) {
         fprintf(stderr, "pp: output not seekable\n"); goto fail_table;
     }
     if (nblocks && fwrite(table, sizeof(uint32_t), nblocks, fo) != nblocks) {
         fprintf(stderr, "pp: write failed on %s\n", outp); goto fail_table;
     }
-    double t1 = now_ms();
+    double t1 = os_ms();
 
     if (fclose(fo) != 0) {
         fprintf(stderr, "pp: write error on %s\n", outp);
@@ -651,11 +631,11 @@ static int cmd_compress(const char *inp, const char *outp, const opts_t *o) {
     if (verify && read_archive(outp, NULL, inp, o->nthreads, 1, "v") != 0) {
         fprintf(stderr, "pp: %s did not read back as %s, removed. Please report this.\n",
                 outp, inp);
-        remove(outp);
+        os_remove(outp);
         return 1;
     }
 
-    t1 = now_ms();                     /* reading back is part of the cost */
+    t1 = os_ms();                     /* reading back is part of the cost */
     if (!o->quiet) {
         char extra[200];
         if (codec == CODEC_VID)
@@ -679,7 +659,7 @@ fail_table:
 fail:
     wave_free(&w);
     fclose(fi); fclose(fo);
-    remove(outp);
+    os_remove(outp);
     return 1;
 }
 
@@ -708,7 +688,7 @@ static int sink_put(const sink_t *k, const uint8_t *p, size_t n) {
 
 static int read_archive(const char *inp, const char *outp, const char *refp,
                         int nthreads, int quiet, const char *what) {
-    FILE *fi = fopen(inp, "rb");
+    FILE *fi = os_open(inp, "rb");
     if (!fi) { fprintf(stderr, "pp: cannot open %s\n", inp); return 1; }
 
     uint8_t hdr[HDR_SIZE];
@@ -780,7 +760,7 @@ static int read_archive(const char *inp, const char *outp, const char *refp,
         fclose(fi); return 1;
     }
     uint64_t have = 0;             /* before reserving a table for four billion */
-    if (file_size(inp, &have) != 0 || (uint64_t)nblocks * 4 > have) {
+    if (os_size(inp, &have) != 0 || (uint64_t)nblocks * 4 > have) {
         fprintf(stderr, "pp: truncated size table in %s\n", inp);
         fclose(fi); return 1;
     }
@@ -811,18 +791,18 @@ static int read_archive(const char *inp, const char *outp, const char *refp,
     }
 
     sink_t sink = {NULL, NULL, outp ? outp : refp};
-    if (outp && same_file(inp, outp)) {
+    if (outp && os_same(inp, outp)) {
         fprintf(stderr, "pp: input and output are the same file\n");
         wave_free(&w); free(table); fclose(fi); return 1;
     }
-    if (outp) sink.out = fopen(outp, "wb");
-    if (refp) sink.ref = fopen(refp, "rb");
+    if (outp) sink.out = os_open(outp, "wb");
+    if (refp) sink.ref = os_open(refp, "rb");
     if ((outp && !sink.out) || (refp && !sink.ref)) {
         fprintf(stderr, "pp: cannot open %s\n", sink.name);
         wave_free(&w); free(table); fclose(fi); return 1;
     }
 
-    double t0 = now_ms();
+    double t0 = os_ms();
     uint32_t crc = 0;
     uint32_t bi = 0;
     int failed = 0;
@@ -878,7 +858,7 @@ static int read_archive(const char *inp, const char *outp, const char *refp,
             if (sink_put(&sink, tbuf, tail)) failed = 1;
         }
     }
-    double t1 = now_ms();
+    double t1 = os_ms();
 
     if (!failed && crc != crc_expect) {
         fprintf(stderr, outp ? "pp: CRC mismatch, output discarded\n" : "pp: CRC mismatch\n");
@@ -901,7 +881,7 @@ static int read_archive(const char *inp, const char *outp, const char *refp,
     wave_free(&w);
     free(table);
 
-    if (failed) { if (outp) remove(outp); return 1; }
+    if (failed) { if (outp) os_remove(outp); return 1; }
 
     if (!quiet) {
         char extra[64];
@@ -951,6 +931,7 @@ static void usage(void) {
 }
 
 int main(int argc, char **argv) {
+    os_start(&argc, &argv);
     pp_crc32_init_table(); /* before worker threads (avoid racy lazy init) */
     lz_init();
     vid_init();
@@ -959,7 +940,7 @@ int main(int argc, char **argv) {
     const char *mode = argv[1];
     opts_t o = {0};
     o.verify = -1;
-    o.nthreads = (int)sysconf(_SC_NPROCESSORS_ONLN);
+    o.nthreads = os_cpus();
     if (o.nthreads < 1) o.nthreads = 1;
     if (o.nthreads > MAX_THREADS) o.nthreads = MAX_THREADS;
 

@@ -8,7 +8,11 @@
 
 #include "cm.h"
 
-#if defined(__x86_64__) && defined(__GNUC__) && !defined(PP_NO_CLONES)
+/* gcc for Windows spills vectors to a stack that is not aligned for them, and some
+ * builds of it do so with instructions that crash then. The Makefile has the
+ * assembler write others, and says so. */
+#if defined(__x86_64__) && defined(__GNUC__) && !defined(PP_NO_CLONES) && \
+    (!defined(_WIN32) || defined(__clang__) || defined(PP_ANY_ALIGNMENT))
 #define CM_AVX2 1
 #include <immintrin.h>
 #define CM_V static __attribute__((noinline, unused, target("avx2")))

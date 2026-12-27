@@ -101,6 +101,7 @@ typedef struct {
     double by;
     tsj_col_t a, b;
     int32_t past[PAST];             /* its last numbers, the latest last */
+    const tsj_ready_t *ready;       /* encoder: all of them, or NULL */
     int64_t w[NTERM];
 } feed_t;
 struct tsj_work {
@@ -111,6 +112,9 @@ struct tsj_work {
     feed_t lively[MAXLEAN], src[NSRC];
     int32_t x[PAST + TSJ_PACE], live[TSJ_PACE];
 };
+
+/* n numbers after PAST zeros, how lively they are, and what they are times. */
+struct tsj_ready { double by, live_by; int16_t *live; int32_t x[]; };
 
 void tsj_free(tsj_rule_t *r) {
     free(r->known); free(r->lean); free(r->live); free(r->work);
@@ -130,10 +134,11 @@ static int get_source(const uint8_t *in, size_t len, size_t *at, tsj_from_t *fro
     s->b = from->get(from, (int)d);
     return s->b.v ? 0 : -1;
 }
-static int get_by(const uint8_t *in, size_t len, size_t *at, feed_t *s) {
+static int get_by(const uint8_t *in, size_t len, size_t *at, tsj_from_t *from, size_t n, feed_t *s) {
     int scale;
     if (get_scale(in, len, at, &scale)) return -1;
     s->by = ldexp(1, scale);
+    s->ready = s->op == OP_ONE && from->ready ? from->ready(from, s->back, n) : NULL;
     return 0;
 }
 static int wait_for(const struct tsj_work *k, const feed_t *s, size_t upto) {
@@ -206,6 +211,10 @@ CM_BITS static void add_lively(int32_t *sum, const int32_t *x, int *was, size_t 
     *was = size;
 }
 
+CM_HOT static void add_live(int32_t *sum, const int16_t *live, size_t m) {
+    for (size_t k = 0; k < m; k++) sum[k] += live[k];
+}
+
 CM_HOT static void weigh(int16_t *lean, const int32_t *live, int by, int k, size_t n) {
     switch (k) {                                   /* a constant divides quicker */
     case 1:  for (size_t i = 0; i < n; i++) lean[i] = (int16_t)(live[i] * by / 8); break;
@@ -226,6 +235,8 @@ int tsj_more(tsj_rule_t *r, size_t upto) {
         if (k->nlively) {
             memset(k->live, 0, m * sizeof *k->live);
             for (int j = 0; j < k->nlively; j++) {
+                const tsj_ready_t *y = k->lively[j].ready;
+                if (y && y->live_by == k->lively[j].by) { add_live(k->live, y->live + i, m); continue; }
                 narrow(x, &k->lively[j], i, m);
                 add_lively(k->live, x, &k->lively[j].size, i, m);
             }
@@ -243,8 +254,11 @@ int tsj_more(tsj_rule_t *r, size_t upto) {
         if (r->kind == TSJ_SUM) {
             for (size_t t = i; t < i + m; t++) r->known[t] = k->one;
             for (int j = 0; j < k->nsrc; j++) {
-                narrow(x, &k->src[j], i, m);
-                for (int t = 0; t < NTERM; t++) if (k->src[j].terms >> t & 1) add_term(r->known + i, x, t, k->src[j].w[t], i, m);
+                const tsj_ready_t *y = k->src[j].ready;
+                const int32_t *z = x;
+                if (y && y->by == k->src[j].by) z = y->x + PAST + i;
+                else narrow(x, &k->src[j], i, m);
+                for (int t = 0; t < NTERM; t++) if (k->src[j].terms >> t & 1) add_term(r->known + i, z, t, k->src[j].w[t], i, m);
             }
         }
     }
@@ -271,7 +285,7 @@ static int load_lean(tsj_rule_t *r, const uint8_t *in, size_t inlen, size_t *at)
     if (k->by < 1 || k->by > 16 || k->nlively < 1 || k->nlively > MAXLEAN) { k->nlively = 0; return -1; }
     if (!(r->lean = malloc((k->n + 1) * sizeof *r->lean))) return -1;
     for (int j = 0; j < k->nlively; j++)
-        if (get_source(in, inlen, at, k->from, OP_ONE, &k->lively[j]) || get_by(in, inlen, at, &k->lively[j])) return -1;
+        if (get_source(in, inlen, at, k->from, OP_ONE, &k->lively[j]) || get_by(in, inlen, at, k->from, k->n, &k->lively[j])) return -1;
     return 0;
 }
 
@@ -331,7 +345,7 @@ int tsj_load(tsj_rule_t *r, const uint8_t *in, size_t inlen, size_t *at, int bit
         feed_t *s = &k->src[k->nsrc];
         if (*at >= inlen || in[*at] >= NOP) goto bad;
         int op = in[(*at)++];
-        if (get_source(in, inlen, at, from, op, s) || get_by(in, inlen, at, s)) goto bad;
+        if (get_source(in, inlen, at, from, op, s) || get_by(in, inlen, at, from, n, s)) goto bad;
         if (*at >= inlen || in[*at] >> NTERM) goto bad;
         s->terms = in[(*at)++];
         for (int t = 0; t < NTERM; t++) if (s->terms >> t & 1 && get_weight(in, inlen, at, &s->w[t])) goto bad;
@@ -361,8 +375,9 @@ typedef struct { int op, a, b; } src_t;
 typedef struct {
     size_t m, row[ROWS];
     int all, at[ROWS];              /* which of the rows that a tsj_seen_t has; all of them */
-    double y[ROWS], res[ROWS], wt[ROWS], vw[ROWS];
-    double near[NEAR + 1][ROWS];    /* difference of each column near by, if not all */
+    double u, y[ROWS], res[ROWS], wt[ROWS], vw[ROWS];
+    float  fw[ROWS], vf[NREG][ROWS];            /* v once more, to choose by */
+    float  near[NEAR + 1][ROWS];    /* difference of each column near by, if not all */
     double v[NREG][ROWS], unit[NREG], top[NREG];
     double g[NREG][NREG], b[NREG], q[MOST][NREG];
     double w[NREG];
@@ -393,12 +408,13 @@ static void choose_rows(fit_t *f, const tsj_job_t *j) {
 #define REACH 4                     /* rows back that a term goes */
 struct tsj_seen {
     size_t n;
-    double gap[ROWS];               /* the difference, at each of the rows */
+    float gap[ROWS];                /* the difference, at each of the rows, in units of the usual one */
     double win[ROWS + ROWS / RUN * REACH];     /* the runs, and what comes before them */
     double probe[PROBE];
     int32_t lively[ROWS];           /* rows from the middle */
     double size;                    /* of lively, squared; 0: it is no use */
-    int scale;
+    int scale;                      /* for lively */
+    int most;                       /* and for a sum: twice the largest still fits */
 };
 static size_t place(plan_t p, size_t i) { return i + REACH * (i / p.len + 1); }     /* of a row in win */
 static size_t probe_row(size_t i, size_t n) { return (size_t)(((double)i + 0.5) * (double)n / PROBE); }
@@ -436,22 +452,43 @@ CM_HOT static void step_and_top(const double *v, size_t n, double *step, double 
     *top = high[0];
 }
 
+CM_HOT static double average(const double *x, size_t m) {
+    double s[4] = {0};
+    v4_t t = {0, 0, 0, 0};
+    size_t i = 0;
+    for (; i + 4 <= m; i += 4) { v4_t v = V4(x + i), a; for (int k = 0; k < 4; k++) a[k] = fabs(v[k]); t += a; }
+    for (int k = 0; k < 4; k++) s[k] = t[k];
+    for (; i < m; i++) s[0] += fabs(x[i]);
+    return m ? (s[0] + s[1] + s[2] + s[3]) / (double)m : 0;
+}
+CM_HOT static void in_units(float *to, const double *x, double by, size_t m) {
+    for (size_t i = 0; i < m; i++) to[i] = (float)(x[i] * by);
+}
+
 tsj_seen_t *tsj_look(tsj_col_t c, size_t n) {
     if (n < 128 || !c.v) return NULL;
     struct tsj_seen *s = malloc(sizeof *s);
     if (!s) return NULL;
     const plan_t p = plan_for(n);
+    double d[ROWS];
     s->n = n;
     for (size_t r = 0; r < p.runs; r++) {
         double *w = s->win + r * (p.len + REACH);
         const double *v = c.v + (TSJ_LAGS + 1 - REACH + r * p.skip) * c.step;
         for (size_t i = 0; i < p.len + REACH; i++) w[i] = v[i * c.step];
-        all_gaps(s->gap + r * p.len, w + REACH, p.len);
+        all_gaps(d + r * p.len, w + REACH, p.len);
     }
+    double large = 0, unit = average(d, p.runs * p.len);
+    in_units(s->gap, d, unit > 0 ? 1 / unit : 0, p.runs * p.len);
+    for (size_t r = 0; r < p.runs; r++) for (size_t i = 0; i < p.len; i++) {
+        const double x = fabs(s->win[r * (p.len + REACH) + REACH + i]);
+        if (x > large && x - x == 0) large = x;
+    }
+    s->most = scale_for(large, 29);
     for (size_t i = 0; i < PROBE; i++) s->probe[i] = c.v[probe_row(i, n) * c.step];
 
     size_t m = n < ROWS ? n : ROWS;
-    double d[ROWS], step, top;
+    double step, top;
     int32_t room[PAST + ROWS];
     feed_t f;
     memset(&f, 0, sizeof f);
@@ -473,6 +510,31 @@ tsj_seen_t *tsj_look(tsj_col_t c, size_t n) {
 }
 void tsj_forget(tsj_seen_t *s) { free(s); }
 
+tsj_ready_t *tsj_prepare(const tsj_seen_t *s, tsj_col_t c, size_t n) {
+    if (!s || s->size == 0) return NULL;           /* always the same */
+    tsj_ready_t *y = malloc(sizeof *y + (n + PAST) * (sizeof *y->x + sizeof *y->live));
+    int32_t room[PAST + TSJ_PACE], live[TSJ_PACE];
+    feed_t sum, lean;
+    if (!y) return NULL;
+    memset(&sum, 0, sizeof sum);
+    sum.a = sum.b = c;
+    lean = sum;
+    y->by = sum.by = ldexp(1, s->most);
+    y->live_by = lean.by = ldexp(1, s->scale);
+    y->live = (int16_t *)(y->x + PAST + n);
+    memset(y->x, 0, PAST * sizeof *y->x);
+    for (size_t i = 0, m; i < n; i += m) {
+        m = n - i < TSJ_PACE ? n - i : TSJ_PACE;
+        narrow(room + PAST, &sum, i, m);
+        memcpy(y->x + PAST + i, room + PAST, m * sizeof *y->x);
+        narrow(room + PAST, &lean, i, m);
+        memset(live, 0, m * sizeof *live);
+        add_lively(live, room + PAST, &lean.size, i, m);
+        for (size_t t = 0; t < m; t++) y->live[i + t] = (int16_t)live[t];
+    }
+    return y;
+}
+
 static const struct tsj_seen *see(tsj_job_t *j, tsj_from_t *from, int back) {
     const struct tsj_seen *s = from->seen ? from->seen(from, back, j->n) : NULL;
     if (s) return s;
@@ -483,20 +545,14 @@ void tsj_done(tsj_job_t *j) {
     for (int c = 0; c <= NEAR; c++) { free(j->mine[c]); j->mine[c] = NULL; }
 }
 
-CM_HOT static double average(const double *x, size_t m) {
-    double s[4] = {0};
-    v4_t t = {0, 0, 0, 0};
-    size_t i = 0;
-    for (; i + 4 <= m; i += 4) { v4_t v = V4(x + i), a; for (int k = 0; k < 4; k++) a[k] = fabs(v[k]); t += a; }
-    for (int k = 0; k < 4; k++) s[k] = t[k];
-    for (; i < m; i++) s[0] += fabs(x[i]);
-    return m ? (s[0] + s[1] + s[2] + s[3]) / (double)m : 0;
-}
 /* Far misses count by their size, not its square: bits go with the logarithm. */
 CM_HOT static void weights(double *wt, const double *res, double u, size_t m) {
     for (size_t i = 0; i < m; i++) wt[i] = 1 / (u + fabs(res[i]));
 }
-static void reweigh(fit_t *f, double least) { weights(f->wt, f->res, average(f->res, f->m) + least, f->m); }
+static void reweigh(fit_t *f, double least) {
+    f->u = average(f->res, f->m) + least;          /* the largest weight is 1 / u */
+    weights(f->wt, f->res, f->u, f->m);
+}
 
 /* a with each of k others */
 CM_HOT static void dots(double *out, const double *a, const double *const *b, int k, size_t m) {
@@ -514,6 +570,41 @@ CM_HOT static void dots(double *out, const double *a, const double *const *b, in
         if (j + 2 < k) out[j + 2] = all_of(&u);
         if (j + 3 < k) out[j + 3] = all_of(&v);
     }
+}
+/* The same in halves, eight at a time. They are to choose by, or are looked at
+ * again. Sums of a few hundred stay in halves. */
+typedef float v8_t __attribute__((vector_size(32), aligned(4), may_alias));
+#define V8(p) (*(const v8_t *)(p))
+CM_HOT static void quick_dots(double *out, const float *a, const float *const *b, int k, size_t m) {
+    enum { SOME = 256 };
+    const size_t whole = m & ~(size_t)7;
+    for (int j = 0; j < k; j += 4) {
+        const float *const c[4] = {b[j], b[j + 1 < k ? j + 1 : j], b[j + 2 < k ? j + 2 : j], b[j + 3 < k ? j + 3 : j]};
+        double all[4] = {0, 0, 0, 0};
+        for (size_t i = 0; i < whole; ) {
+            const size_t end = i + SOME < whole ? i + SOME : whole;
+            v8_t s = {0}, t = {0}, u = {0}, v = {0};
+            for (; i < end; i += 8) {
+                const v8_t x = V8(a + i);
+                s += x * V8(c[0] + i); t += x * V8(c[1] + i); u += x * V8(c[2] + i); v += x * V8(c[3] + i);
+            }
+            for (int l = 0; l < 8; l++) { all[0] += s[l]; all[1] += t[l]; all[2] += u[l]; all[3] += v[l]; }
+        }
+        for (int l = 0; l < 4 && j + l < k; l++) {
+            for (size_t i = whole; i < m; i++) all[l] += (double)a[i] * c[l][i];
+            out[j + l] = all[l];
+        }
+    }
+}
+/* Their squares, under the weights */
+CM_HOT static double quick_size(const float *a, const float *w, size_t m) {
+    const size_t whole = m & ~(size_t)7;
+    v8_t s = {0};
+    double all = 0;
+    for (size_t i = 0; i < whole; i += 8) s += V8(a + i) * V8(a + i) * V8(w + i);
+    for (int l = 0; l < 8; l++) all += s[l];
+    for (size_t i = whole; i < m; i++) all += a[i] * a[i] * w[i];
+    return all;
 }
 /* a with itself and with y, under the weights */
 CM_HOT static void two_dots(double *aa, double *ay, const double *a, const double *y, const double *wt, size_t m) {
@@ -533,6 +624,12 @@ CM_HOT static void times(double *z, const double *a, const double *wt, size_t m)
 static const double *weighed(fit_t *f, const double *a) {
     times(f->vw, a, f->wt, f->m);
     return f->vw;
+}
+CM_HOT static void product(float *z, const double *a, const double *b, double by, size_t m) {
+    for (size_t i = 0; i < m; i++) z[i] = (float)(a[i] * b[i] * by);
+}
+CM_HOT static void take_off_gap(double *res, const float *v, double w, size_t m) {
+    for (size_t i = 0; i < m; i++) res[i] -= w * v[i];
 }
 CM_HOT static void take_off(double *res, const double *v, double w, size_t m) {
     for (size_t i = 0; i < m; i++) res[i] -= w * v[i];
@@ -554,6 +651,7 @@ static void add_reg(fit_t *f, int r) {
     double u = average(f->v[r], f->m);
     f->unit[r] = u > 0 ? 1 / u : 0;
     f->top[r] = scale_all(f->v[r], f->unit[r], f->m);
+    in_units(f->vf[r], f->v[r], 1, f->m);
 }
 
 /* The least squares for the picks so far, f->w in units of the regressors. */
@@ -585,6 +683,27 @@ static void residual(fit_t *f) {
     for (int k = 0; k < f->np; k++) take_off(f->res, f->v[f->pick[k]], f->w[f->pick[k]], f->m);
 }
 
+/* All products of one with others. Differences are taken in halves. Where the
+ * number itself is one of the two, little may be left once the constant is taken
+ * from it, and that needs every digit. */
+static int is_level(int r) { return r < 2 || (r >= NOWN && (r - NOWN) % NTERM == 1); }
+static void products(fit_t *f, int r, const char *in, int nreg) {
+    const double *v[NREG];
+    const float *q[NREG];
+    int exact[NREG], quick[NREG], k = 0, l = 0;
+    double got[NREG];
+    for (int i = 0; i < nreg; i++) if (!in[i]) {
+        if (is_level(i) || is_level(r)) { exact[k] = i; v[k++] = f->v[i]; }
+        else { quick[l] = i; q[l++] = f->vf[i]; }
+    }
+    if (k) dots(got, weighed(f, f->v[r]), v, k, f->m);
+    while (k--) f->g[r][exact[k]] = f->g[exact[k]][r] = got[k];
+    if (!l) return;
+    product(f->fw, f->v[r], f->wt, f->u, f->m);
+    quick_dots(got, f->fw, q, l, f->m);
+    while (l--) f->g[r][quick[l]] = f->g[quick[l]][r] = got[l] / f->u;
+}
+
 /* Takes the regressors one by one, each time the one that helps most, for as
  * long as that pays for its weight in a column of n. */
 static int fit_sum(fit_t *f, int nreg, size_t n, double least) {
@@ -605,12 +724,7 @@ static int fit_sum(fit_t *f, int nreg, size_t n, double least) {
         double bits = best < 0 ? 0 : most < e ? log2(e / (e - most)) / 2 : 9;
         if (bits * (double)n < 40 || bits * (double)f->m < 6) break;
         in[best] = 1;
-        int other[NREG], k = 0;                        /* the row that is needed, not all of them */
-        const double *with[NREG];
-        double got[NREG];
-        for (int i = 0; i < nreg; i++) if (!in[i]) { other[k] = i; with[k++] = f->v[i]; }
-        dots(got, weighed(f, f->v[best]), with, k, f->m);
-        while (k--) f->g[best][other[k]] = f->g[other[k]][best] = got[k];
+        products(f, best, in, nreg);                   /* the row that is needed, not all of them */
         double d = sqrt(g[best]), *q = f->q[f->np], c = b[best] / d;
         for (int i = 0; i < nreg; i++) {
             q[i] = f->g[best][i];
@@ -744,39 +858,40 @@ int tsj_find_sum(tsj_job_t *j, tsj_from_t *from, tsj_head_t *h) {
     f->nsrc = 0;
     for (int p = 0; p < np; p++) f->src[f->nsrc++] = (src_t){j->pair[p].op, j->pair[p].a, j->pair[p].b};
     double left[ROWS], size[NEAR + 1];
-    const double *gaps[NEAR + 1];                      /* [0]: what is left itself */
+    const float *gaps[NEAR + 1];
+    float *weight = f->near[0];
     memcpy(left, f->res, m * sizeof *left);
-    gaps[0] = left;
+    in_units(weight, f->wt, f->u, m);
     for (int c = 1; c <= near; c++) {
         const struct tsj_seen *col = see(j, from, c);
-        double unused;
         if (!col) goto done;
         gaps[c] = col->gap;
         if (!f->all) {
             for (size_t i = 0; i < m; i++) f->near[c][i] = col->gap[f->at[i]];
             gaps[c] = f->near[c];
         }
-        two_dots(&size[c], &unused, gaps[c], gaps[c], f->wt, m);
+        size[c] = quick_size(gaps[c], weight, m);
     }
     char used[NEAR + 1] = {0};
     for (int k = 0; k < NPEER; k++) {
-        double most = 0, by = 0, with[NEAR + 1];
+        double most = 0, by = 0, with[NEAR + 1], all, unused;
         int best = 0;
-        dots(with, weighed(f, left), gaps, near + 1, m);
+        two_dots(&all, &unused, left, left, f->wt, m);
+        product(f->fw, left, f->wt, 1, m);
+        quick_dots(with + 1, f->fw, gaps + 1, near, m);
         for (int c = 1; c <= near; c++) if (!used[c]) {
-            double xx = size[c], xy = with[c];
+            double xx = size[c] / f->u, xy = with[c];
             if (xx > 0 && xy * xy / xx > most) { most = xy * xy / xx; by = xy / xx; best = c; }
         }
-        if (!best || most * (double)m < 8 * with[0]) break;
+        if (!best || most * (double)m < 8 * all) break;
         used[best] = 1;
-        take_off(left, gaps[best], by, m);
+        take_off_gap(left, gaps[best], by, m);
         f->src[f->nsrc].op = OP_ONE; f->src[f->nsrc].a = f->src[f->nsrc].b = best; f->nsrc++;
     }
     int scale[NPEER + NPAIR];
     for (int k = 0; k < f->nsrc; k++) {
         const src_t s = f->src[k];
         const struct tsj_seen *a = see(j, from, s.a), *b = see(j, from, s.b);
-        double top = 0;
         if (!a || !b) goto done;
         combine_all(z, s.op, a->win, b->win, plan.runs * (plan.len + REACH));
         for (int t = 0; t < NTERM; t++) {
@@ -788,11 +903,15 @@ int tsj_find_sum(tsj_job_t *j, tsj_from_t *from, tsj_head_t *h) {
             }
             if (!f->all) for (size_t i = 0; i < m; i++) v[i] = all[f->at[i]];
         }
-        for (size_t i = 0; i < m; i++) {
-            const double x = fabs(z[place(plan, (size_t)f->at[i])]);
-            if (x > top && x - x == 0) top = x;
+        scale[k] = a->most;                            /* twice the largest seen still fits */
+        if (s.op != OP_ONE) {
+            double top = 0;
+            for (size_t i = 0; i < m; i++) {
+                const double x = fabs(z[place(plan, (size_t)f->at[i])]);
+                if (x > top && x - x == 0) top = x;
+            }
+            scale[k] = scale_for(top, 29);
         }
-        scale[k] = scale_for(top, 29);                 /* twice the largest seen still fits */
         const double u = ldexp(1, scale[k]);
         for (int t = 0; t < NTERM; t++) {
             for (size_t i = 0; i < m; i++) f->v[nreg + t][i] *= u;

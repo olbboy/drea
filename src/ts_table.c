@@ -54,8 +54,9 @@ typedef struct {
     const uint8_t **at;             /* decode: where each column is */
     size_t *len;                    /* of each column */
     tsj_seen_t **seen;              /* encode: what is known of each column, */
+    tsj_ready_t **ready;            /* and the whole of it, */
     uint8_t *over;                  /* the groups that are done, */
-    int low, kept;                  /* the first that is not, and the first column still kept */
+    int low, kept, close;           /* the first that is not, and the first column of each still kept */
 } job_t;
 
 static int take(job_t *j) {
@@ -135,6 +136,26 @@ static const tsj_seen_t *seen_of(tsj_from_t *from, int back, size_t n) {
     tsj_forget(mine);
     return s;
 }
+/* All of a column, once whoever has it has seen to that. */
+static const tsj_ready_t *ready_of(tsj_from_t *from, int back, size_t n) {
+    left_t *f = (left_t *)from;
+    job_t *j = f->j;
+    int c = f->from.left - back;
+    if (c < f->first - TSJ_CLOSE || rows_of(j->n, j->cols, c) != n) return NULL;
+    pthread_mutex_lock(&j->lock);
+    const tsj_ready_t *y = j->ready[c];
+    pthread_mutex_unlock(&j->lock);
+    return y;
+}
+static void prepare(left_t *f, size_t n) {
+    job_t *j = f->j;
+    int c = f->from.left;
+    if (c + 1 == j->cols) return;
+    tsj_ready_t *y = tsj_prepare(seen_of(&f->from, 0, n), left_of(&f->from, 0), n);
+    pthread_mutex_lock(&j->lock);
+    j->ready[c] = y;
+    pthread_mutex_unlock(&j->lock);
+}
 /* A group is done. Groups are taken in order, so once all up to one are, nobody
  * asks for columns that are far enough to the left of the next. */
 static void forget_up_to(job_t *j, int group) {
@@ -144,6 +165,10 @@ static void forget_up_to(job_t *j, int group) {
     for (; j->kept < j->cols && j->kept < j->low * j->width - TSJ_NEAR; j->kept++) {
         tsj_forget(j->seen[j->kept]);
         j->seen[j->kept] = NULL;
+    }
+    for (; j->close < j->cols && j->close < j->low * j->width - TSJ_CLOSE; j->close++) {
+        free(j->ready[j->close]);
+        j->ready[j->close] = NULL;
     }
     pthread_mutex_unlock(&j->lock);
 }
@@ -224,7 +249,7 @@ size_t tst_encode_parts(const double *s, size_t n, tsj_from_t *from, uint8_t *ou
     size_t room = tst_plain.room(TST_PART), at = 0;
     uint8_t *a = malloc(room), *b = malloc(room);
     for (size_t i = 0; a && b && i < n; i += TST_PART) {
-        later_t f = {{from ? from->left : 0, left_later, NULL, NULL, NULL}, from, i};
+        later_t f = {{from ? from->left : 0, left_later, NULL, NULL, NULL, NULL}, from, i};
         size_t len = encode_column(&tst_plain, 1, s + i, n - i < TST_PART ? n - i : TST_PART, from ? &f.from : NULL, b, a, room);
         if (!len || cap < 5 || at > cap - 5 || len > cap - 5 - at) { at = 0; break; }
         at += put_num(out + at, len);
@@ -239,7 +264,7 @@ int tst_decode_parts(const uint8_t *in, size_t inlen, double *out, size_t n, tsj
     size_t at = 0;
     for (size_t i = 0; i < n; i += TST_PART) {
         uint64_t len;
-        later_t f = {{from ? from->left : 0, left_later, from && from->wait ? later_wait : NULL, from && from->tell ? later_tell : NULL, NULL}, from, i};
+        later_t f = {{from ? from->left : 0, left_later, from && from->wait ? later_wait : NULL, from && from->tell ? later_tell : NULL, NULL, NULL}, from, i};
         if (get_num(in, inlen, &at, &len) || len > inlen - at) return -1;
         if (decode_column(&tst_plain, in + at, (size_t)len, out + i, n - i < TST_PART ? n - i : TST_PART, from ? &f.from : NULL)) return -1;
         at += (size_t)len;
@@ -264,7 +289,8 @@ static void *encode_groups(void *arg) {
         }
         size_t used = 0;
         for (int c = 0; c < k; c++) {
-            left_t f = {{first + c, left_of, NULL, NULL, seen_of}, j, col, rows, 0, first};
+            left_t f = {{first + c, left_of, NULL, NULL, seen_of, ready_of}, j, col, rows, 0, first};
+            if (!j->by->parts) prepare(&f, rows_of(j->n, j->cols, first + c));
             size_t len = encode_column(j->by, j->by->parts != 0, col + (size_t)c * rows, rows_of(j->n, j->cols, first + c), &f.from, other, buf + used, room);
             if (!len) { spoil(j); break; }
             j->len[first + c] = len;
@@ -286,7 +312,7 @@ static void *decode_groups(void *arg) {
     for (int g; (g = take(j)) >= 0; ) {
         int first = g * j->width, k = j->cols - first < j->width ? j->cols - first : j->width;
         for (int c = 0; c < k; c++) {
-            left_t f = {{first + c, left_of, j->abreast ? left_wait : NULL, j->abreast ? left_tell : NULL, NULL}, j, col, rows, 0, first};
+            left_t f = {{first + c, left_of, j->abreast ? left_wait : NULL, j->abreast ? left_tell : NULL, NULL, NULL}, j, col, rows, 0, first};
             if (decode_column(j->by, j->at[first + c], j->len[first + c], col + (size_t)c * rows,
                               rows_of(j->n, j->cols, first + c), &f.from)) {
                 spoil(j); goto done;
@@ -335,8 +361,9 @@ size_t tst_encode(const tst_coder_t *by, const double *s, size_t n, int cols,
     j.len = calloc((size_t)cols, sizeof *j.len);
     j.part = calloc((size_t)j.ngroups, sizeof *j.part);
     j.seen = calloc((size_t)cols, sizeof *j.seen);
+    j.ready = calloc((size_t)cols, sizeof *j.ready);
     j.over = calloc((size_t)j.ngroups, 1);
-    if (head && j.len && j.part && j.seen && j.over && run(&j, encode_groups, threads) == 0) {
+    if (head && j.len && j.part && j.seen && j.ready && j.over && run(&j, encode_groups, threads) == 0) {
         size_t h = 0, all = 0;
         h += put_num(head + h, (uint64_t)cols);
         for (int c = 0; c < cols; c++) { h += put_num(head + h, j.len[c]); all += j.len[c]; }
@@ -353,7 +380,8 @@ size_t tst_encode(const tst_coder_t *by, const double *s, size_t n, int cols,
     }
     if (j.part) for (int g = 0; g < j.ngroups; g++) free(j.part[g]);
     if (j.seen) for (int c = 0; c < cols; c++) tsj_forget(j.seen[c]);
-    free(j.seen); free(j.over); free(j.part); free(j.len); free(head);
+    if (j.ready) for (int c = 0; c < cols; c++) free(j.ready[c]);
+    free(j.seen); free(j.ready); free(j.over); free(j.part); free(j.len); free(head);
     return r;
 }
 

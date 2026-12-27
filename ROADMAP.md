@@ -30,9 +30,9 @@ Mỗi mục ghi điều đã đo được và mốc cần vượt, để biết 
 
 ## 5. Kiểm chứng trên máy khác
 
-**Đã biết:** archive của `-x`, `mp3`, `jpg` và `zip` trùng hash giữa gcc và clang ở nhiều mức tối ưu. Từ 27/12/2026, CI chạy bộ test trên Linux ARM64, macOS chip Apple và macOS Intel, và 190 file mẫu cho archive trùng từng byte trên mọi máy ([báo cáo](plans/reports/test-261227-0940-pied-piper-arm-macos-report.md)). Tốc độ trên các máy này chưa đo; phần tăng tốc AVX2 chỉ có trên x86-64.
+**Đã biết:** archive của `-x`, `mp3`, `jpg` và `zip` trùng hash giữa gcc và clang ở nhiều mức tối ưu. Từ 27/12/2026, CI chạy bộ test trên Linux ARM64, macOS chip Apple và macOS Intel, và 190 file mẫu cho archive trùng từng byte trên mọi máy ([báo cáo](plans/reports/test-261227-0940-pied-piper-arm-macos-report.md)). Về tốc độ, Mac chip Apple nhanh hơn máy x86-64 đã so, còn gcc `-O2` trên ARM Linux chỉ đạt khoảng 0,65 lần ở chế độ chậm; `-O3` đưa về ngang ([số đo](plans/reports/benchmark-261227-1130-pied-piper-arm-macos-speed-report.md)).
 
-**Mốc:** `make bench-max-check` báo `0 differ` trên ARM64, và thử được trên một máy big-endian.
+**Mốc:** gcc trên ARM Linux đạt tốc độ của `-O3` với cờ mặc định; `make bench-max-check` báo `0 differ` trên ARM64, và thử được trên một máy big-endian.
 
 ## 6. Những file còn thua
 

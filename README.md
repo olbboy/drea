@@ -18,7 +18,7 @@ Bộ nén chuyên biệt khai thác được cấu trúc đó, nhưng thường 
 | File nhỏ hơn công cụ tốt nhất cho từng loại | Đạt trên tổng của cả 10 nhóm đã đo, bằng chế độ tốt nhất |
 | Nhanh khi cần nhanh | Codec `ts`, file một cột, một luồng: nén 69 MB/s (111 nếu bỏ tự kiểm), giải 160 MB/s; 4 luồng: 195 và 435 MB/s. Bảng cảm biến thật, một luồng, bỏ tự kiểm: nén 61–69, giải 134–160 MB/s (đo sau, lúc máy ảo nhanh hơn khoảng 20%); file vài chục KB nén chậm hơn nhiều |
 | RAM không tăng theo cỡ file | Codec `ts`, 4 luồng: file 2 GB nén hết 14 MB, file 128 MB hết 13 MB. Bảng 39 cột, 1 GB: 139 MB |
-| Ai cũng kiểm lại được | 127 file có SHA-256; Linux x86-64, ARM, macOS và Windows cho archive trùng từng byte trên 190 file mẫu |
+| Ai cũng kiểm lại được | 127 file có SHA-256, và [ARM64 cho 254 archive trùng](plans/reports/benchmark-261227-2030-pied-piper-arm64-max-check-report.md) bản công bố trên x86-64; Linux x86-64, ARM, macOS và Windows cho archive trùng từng byte trên 190 file mẫu |
 
 Dung lượng tiết kiệm được, càng cao càng tốt:
 

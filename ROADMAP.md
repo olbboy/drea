@@ -32,7 +32,7 @@ Mỗi mục ghi điều đã đo được và mốc cần vượt, để biết 
 
 **Đã biết:** archive của `-x`, `mp3`, `jpg` và `zip` trùng hash giữa gcc và clang ở nhiều mức tối ưu. Từ 27/12/2026, CI chạy bộ test trên Linux ARM64, macOS chip Apple và macOS Intel, và 190 file mẫu cho archive trùng từng byte trên mọi máy ([báo cáo](plans/reports/test-261227-0940-pied-piper-arm-macos-report.md)). Bản gcc trên ARM Linux nay ngang bản `-O3` mà không cần thêm cờ ([số đo](plans/reports/benchmark-261227-1130-pied-piper-arm-macos-speed-report.md)). Windows x86-64 cũng đã kiểm, với gcc và clang ([báo cáo](plans/reports/test-261227-1600-pied-piper-windows-report.md)). Máy big-endian (IBM Z) giả lập bằng QEMU đạt cả bộ test và cho archive trùng từng byte ([báo cáo](plans/reports/test-261227-1930-pied-piper-big-endian-report.md)).
 
-**Mốc:** `make bench-max-check` báo `0 differ` trên ARM64, và bộ test đạt trên một máy big-endian thật.
+**Mốc:** ~~`make bench-max-check` báo `0 differ` trên ARM64~~ (đạt ngày 27/12/2026, 254 archive, [báo cáo](plans/reports/benchmark-261227-2030-pied-piper-arm64-max-check-report.md)); bộ test đạt trên một máy big-endian thật.
 
 ## 6. Những file còn thua
 
@@ -64,6 +64,7 @@ Hai clip video ảnh trượt đều trong tập phát triển cũng còn thua x
 
 ## Đã xong
 
+- **`make bench-max-check` đạt trên ARM64** (27/12/2026): 254 archive trùng hash với bản công bố, với gcc và clang ([báo cáo](plans/reports/benchmark-261227-2030-pied-piper-arm64-max-check-report.md)).
 - **Archive trao đổi được với máy big-endian** (27/12/2026): trước đây hai bên từ chối archive của nhau. Nay trùng từng byte trên 191 file mẫu, đo trên IBM Z giả lập ([báo cáo](plans/reports/test-261227-1930-pied-piper-big-endian-report.md)).
 - **Chạy được trên Windows** (27/12/2026): gcc và clang của MSYS2 cho archive trùng từng byte với Linux trên 190 file mẫu; tên có dấu, ghi đè và file 3 GB đều đúng ([báo cáo](plans/reports/test-261227-1600-pied-piper-windows-report.md)).
 - **`ts` tìm được bước của số đọc thô đã qua float32** (27/12/2026): hai bảng PVDAQ cùng nguồn nhỏ đi 48,8% và 53,9%. Hiếm gặp: trên 23 bảng OpenAQ tải riêng để kiểm chỉ một bảng nhỏ đi (2,5%), 22 bảng không đổi. Định dạng có thêm hai cờ, `pp` cũ báo lỗi khi gặp ([báo cáo](plans/reports/benchmark-261227-0830-pied-piper-ts-float-report.md)).

@@ -31,7 +31,7 @@ Dung lượng tiết kiệm được, càng cao càng tốt:
 | MP3 của dx-audio, 10 file | 10,29% | **28,24%** | 26,78% (dx-audio V2) |
 | Byte tổng quát, 6 file | 73,03% | **81,80%** | 80,98% (`zpaq -m5`) |
 | Video quay thật, 2 clip | 85,49% | **90,87%** | 89,64% (x264 veryslow, lossless) |
-| Telemetry **tổng hợp**, 8 file | 90,35% | **90,64%** | 86,51% (`xz -9e`) |
+| Telemetry **tổng hợp**, 8 file | 90,35% | **90,71%** | 86,51% (`xz -9e`) |
 | CSV cảm biến **thật**, 6 file | 86,60% | **95,43%** | 93,90% (OpenZL có huấn luyện) |
 | Cảm biến **thật**, 12 bảng, để cả bảng trong một file | 93,33% | **94,05%** | 90,93% (Pcodec mức 12) ¹ |
 

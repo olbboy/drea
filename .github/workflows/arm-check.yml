@@ -5,18 +5,7 @@ on:
 permissions:
   contents: read
 jobs:
-  x86:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - run: sudo apt-get update -q && sudo apt-get install -qy ffmpeg
-      - run: make && make corpus && python3 bench/bench-max.py fetch
-      - run: python3 bench/bench-max.py run x86.csv
-      - uses: actions/upload-artifact@v4
-        with: {name: x86, path: x86.csv, retention-days: 5}
-      - run: grep ",pp " x86.csv
   arm64:
-    needs: x86
     runs-on: ubuntu-24.04-arm
     strategy:
       fail-fast: false
@@ -24,10 +13,6 @@ jobs:
         cc: [gcc, clang]
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: {name: x86}
       - run: sudo apt-get update -q && sudo apt-get install -qy ffmpeg
       - run: uname -m && lscpu | grep "Model name" && ${{ matrix.cc }} --version | head -1
       - run: make CC=${{ matrix.cc }} bench-max-check
-      - if: always()
-        run: sha256sum bench/corpus/*.f64; ls bench/corpus/max | wc -l; python3 bench/bench-max.py check x86.csv

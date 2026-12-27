@@ -36,7 +36,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update -q && sudo apt-get install -qy ffmpeg
-      - run: make && python3 tests/cross.py make cross/in && python3 tests/cross.py run cross/in cross/reference
+      # the part of `make bench-max-check` that takes a minute: is what was published
+      # still what comes out?
+      - run: |
+          make && python3 bench/gen_corpus.py && python3 bench/bench-max.py fetch -g telemetry
+          python3 bench/bench-max.py check -g telemetry plans/reports/benchmark-261225-max-results.csv
+      - run: python3 tests/cross.py make cross/in && python3 tests/cross.py run cross/in cross/reference
       - uses: actions/upload-artifact@v4
         with: {name: cross, path: cross, retention-days: 5}
   same-archives:

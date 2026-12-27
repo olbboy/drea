@@ -18,7 +18,7 @@ Bộ nén chuyên biệt khai thác được cấu trúc đó, nhưng thường 
 | File nhỏ hơn công cụ tốt nhất cho từng loại | Đạt trên tổng của cả 10 nhóm đã đo, bằng chế độ tốt nhất |
 | Nhanh khi cần nhanh | Codec `ts`, file một cột, một luồng: nén 69 MB/s (111 nếu bỏ tự kiểm), giải 160 MB/s; 4 luồng: 195 và 435 MB/s. Bảng cảm biến thật, một luồng, bỏ tự kiểm: nén 61–69, giải 134–160 MB/s (đo sau, lúc máy ảo nhanh hơn khoảng 20%); file vài chục KB nén chậm hơn nhiều |
 | RAM không tăng theo cỡ file | Codec `ts`, 4 luồng: file 2 GB nén hết 14 MB, file 128 MB hết 13 MB. Bảng 39 cột, 1 GB: 139 MB |
-| Ai cũng kiểm lại được | 127 file có SHA-256; Linux x86-64, ARM, macOS và Windows cho archive trùng từng byte trên 190 file mẫu |
+| Ai cũng kiểm lại được | 127 file có SHA-256, và [ARM64 cho 254 archive trùng](plans/reports/benchmark-261227-2030-pied-piper-arm64-max-check-report.md) bản công bố trên x86-64; Linux x86-64, ARM, macOS và Windows cho archive trùng từng byte trên 190 file mẫu |
 
 Dung lượng tiết kiệm được, càng cao càng tốt:
 
@@ -31,7 +31,7 @@ Dung lượng tiết kiệm được, càng cao càng tốt:
 | MP3 của dx-audio, 10 file | 10,29% | **28,24%** | 26,78% (dx-audio V2) |
 | Byte tổng quát, 6 file | 73,03% | **81,80%** | 80,98% (`zpaq -m5`) |
 | Video quay thật, 2 clip | 85,49% | **90,87%** | 89,64% (x264 veryslow, lossless) |
-| Telemetry **tổng hợp**, 8 file | 90,35% | **90,64%** | 86,51% (`xz -9e`) |
+| Telemetry **tổng hợp**, 8 file | 90,35% | **90,71%** | 86,51% (`xz -9e`) |
 | CSV cảm biến **thật**, 6 file | 86,60% | **95,43%** | 93,90% (OpenZL có huấn luyện) |
 | Cảm biến **thật**, 12 bảng, để cả bảng trong một file | 93,33% | **94,05%** | 90,93% (Pcodec mức 12) ¹ |
 

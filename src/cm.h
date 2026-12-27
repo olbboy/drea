@@ -34,11 +34,14 @@
     !defined(__clang__) && !defined(__SANITIZE_ADDRESS__) && !defined(PP_NO_CLONES)
 #define CM_CLONES 1
 #define CM_HOT __attribute__((target_clones("avx2", "default"), optimize("O3")))
-#elif defined(__aarch64__) && defined(__GNUC__) && !defined(__clang__) && \
-    !defined(__SANITIZE_ADDRESS__) && !defined(PP_NO_CLONES)
-#define CM_HOT __attribute__((optimize("O3")))      /* clang gets there with -O2 */
 #else
 #define CM_HOT
+#endif
+/* On ARM there is nothing to pick, but gcc makes vectors of the loops with -O3
+ * only, in whatever comes after this. clang does with -O2. */
+#if defined(__aarch64__) && defined(__GNUC__) && !defined(__clang__) && \
+    defined(__OPTIMIZE__) && !defined(__SANITIZE_ADDRESS__) && !defined(PP_NO_CLONES)
+#pragma GCC optimize("O3")
 #endif
 /* For shifts by all sorts of amounts and for counting bits, later processors have
  * better instructions. Whole numbers only: they can also multiply and add

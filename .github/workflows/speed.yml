@@ -1,10 +1,10 @@
 name: speed
 # Times pp on every kind of machine there is. By hand, or when the way it is
-# measured changes; the numbers are in the log of the last job.
+# measured or what cm.h asks of the compiler changes; the numbers are in the log of the last job.
 on:
   push:
     branches-ignore: [main]
-    paths: [bench/bench-speed.py, .github/workflows/speed.yml]
+    paths: [bench/bench-speed.py, src/cm.h, .github/workflows/speed.yml]
   workflow_dispatch:
 permissions:
   contents: read

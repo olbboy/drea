@@ -17,10 +17,10 @@ jobs:
           - {os: macos-15-intel, cc: clang}
     steps:
       - uses: actions/checkout@v4
+      # brew takes longer to install it than everything else together; what it is
+      # for, sound and video, comes to macOS ready made in same-archives
       - if: runner.os == 'Linux'
         run: sudo apt-get update -q && sudo apt-get install -qy ffmpeg
-      - if: runner.os == 'macOS'
-        run: brew install -q ffmpeg
       - run: make CC=${{ matrix.cc }} CFLAGS="-O2 -std=c99 -Wall -Wextra -Werror -pthread"
       - run: make CC=${{ matrix.cc }} test
   # The same files on every machine: the archives have to be the same, too.

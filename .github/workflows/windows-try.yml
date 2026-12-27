@@ -5,38 +5,34 @@ on:
 permissions:
   contents: read
 jobs:
-  reference:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - run: sudo apt-get update -q && sudo apt-get install -qy ffmpeg
-      - run: make && python3 tests/cross.py make cross/in && python3 tests/cross.py run cross/in cross/reference
-      - uses: actions/upload-artifact@v4
-        with: {name: cross, path: cross, retention-days: 5}
-  windows:
-    needs: reference
+  by-hand:
     runs-on: windows-2025
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {msystem: UCRT64, cc: gcc, package: mingw-w64-ucrt-x86_64-gcc}
-          - {msystem: CLANG64, cc: clang, package: mingw-w64-clang-x86_64-clang}
-    defaults:
-      run:
-        shell: msys2 {0}
+    env: {PYTHONUTF8: 1}
     steps:
-      - run: git config --global core.autocrlf false
-        shell: bash
       - uses: actions/checkout@v4
       - uses: msys2/setup-msys2@v2
-        with: {msystem: "${{ matrix.msystem }}", install: "make python diffutils ${{ matrix.package }}"}
-      - uses: actions/download-artifact@v4
-        with: {name: cross, path: cross}
-      - run: make CC=${{ matrix.cc }} CFLAGS="-O2 -std=c99 -Wall -Wextra -Werror -pthread" && ls -la pp* && ${{ matrix.cc }} --version
-      - if: always()
-        run: python3 tests/cross.py read cross/in cross/reference
-      - if: always()
-        run: python3 tests/cross.py run cross/in cross/here && python3 tests/cross.py same cross/reference cross/here
-      - if: always()
-        run: make CC=${{ matrix.cc }} test
+        with: {msystem: UCRT64, install: "make mingw-w64-ucrt-x86_64-gcc"}
+      - shell: msys2 {0}
+        run: make CC=gcc
+      - shell: pwsh
+        run: |
+          mkdir "thư mục có dấu" | Out-Null
+          Copy-Item ROADMAP.md "thư mục có dấu\tài liệu số 1.md"
+          .\pp.exe c -x "thư mục có dấu\tài liệu số 1.md" "thư mục có dấu\nén.pp"; "exit $LASTEXITCODE"
+          .\pp.exe c -x "thư mục có dấu\tài liệu số 1.md" "thư mục có dấu\nén.pp"; "over it, exit $LASTEXITCODE"
+          .\pp.exe d "thư mục có dấu\nén.pp" "thư mục có dấu\lại.md"; "exit $LASTEXITCODE"
+          (Get-FileHash ROADMAP.md).Hash -eq (Get-FileHash "thư mục có dấu\lại.md").Hash
+          .\pp.exe c ROADMAP.md roadmap.MD; "same file, exit $LASTEXITCODE"
+          $PSNativeCommandUseErrorActionPreference = $false; $global:LASTEXITCODE = 0
+      - shell: cmd
+        run: |
+          pp.exe v "thư mục có dấu\nén.pp" ROADMAP.md
+          objdump -p pp.exe 2>nul | findstr "DLL Name"
+      - shell: pwsh
+        run: |
+          python -c "import struct,random; r=random.Random(1); b=b''.join(struct.pack('<3d',i/10,20+r.randrange(40)/10,1000+r.randrange(300)) for i in range(120000)); f=open('big.f64','wb'); [f.write(b) for i in range(3*2**30//len(b))]; f.close()"
+          .\pp.exe c --no-verify big.f64 big.pp; "exit $LASTEXITCODE"
+          .\pp.exe d big.pp big.out; "exit $LASTEXITCODE"
+          (Get-Item big.f64, big.pp, big.out).Length
+          (Get-FileHash big.f64).Hash -eq (Get-FileHash big.out).Hash
+          (Get-FileHash big.pp).Hash

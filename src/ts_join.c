@@ -181,6 +181,7 @@ static const double *in_a_row(double *d, tsj_col_t c, size_t i, size_t m) {
 /* A source in 30 bits, for m rows from row i on; x[-1] is the one before. */
 static void narrow(int32_t *x, feed_t *s, size_t i, size_t m) {
     double a[TSJ_PACE], b[TSJ_PACE];
+    a[0] = b[0] = 0;                            /* gcc 16 does not see that m is never 0 */
     const double *v = in_a_row(a, s->a, i, m);
     memcpy(x - PAST, s->past, sizeof s->past);
     if (s->op != OP_ONE) { combine_all(a, s->op, v, in_a_row(b, s->b, i, m), m); v = a; }

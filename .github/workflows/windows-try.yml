@@ -13,6 +13,36 @@ jobs:
       - run: make && python3 tests/cross.py make cross/in && python3 tests/cross.py run cross/in cross/reference
       - uses: actions/upload-artifact@v4
         with: {name: cross, path: cross, retention-days: 5}
+  speed-inputs:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -qy ffmpeg
+      - run: make corpus && python3 bench/bench-speed.py make speed
+      - uses: actions/upload-artifact@v4
+        with: {name: speed-inputs, path: speed, retention-days: 5}
+  speed:
+    needs: speed-inputs
+    runs-on: windows-2025
+    steps:
+      - run: git config --global core.autocrlf false
+        shell: bash
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with: {msystem: UCRT64, install: "make mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-clang"}
+      - uses: actions/download-artifact@v4
+        with: {name: speed-inputs, path: speed}
+      - shell: msys2 {0}
+        run: |
+          make -B CC=gcc BIN=pp-gcc.exe
+          make -B CC=gcc BIN=pp-gcc-O3.exe CFLAGS="-O3 -std=c99 -pthread"
+          make -B CC=clang BIN=pp-clang.exe
+      - shell: bash
+        run: |
+          python -c "import platform; print(platform.processor())"
+          powershell -c "(Get-CimInstance Win32_Processor).Name"
+          D=$(cygpath -w "$PWD")
+          PYTHONUTF8=1 python bench/bench-speed.py run speed windows.csv "gcc=$D\\pp-gcc.exe" "gcc-O3=$D\\pp-gcc-O3.exe" "clang=$D\\pp-clang.exe"
   windows:
     needs: reference
     runs-on: windows-2025
@@ -30,7 +60,7 @@ jobs:
         shell: bash
       - uses: actions/checkout@v4
       - uses: msys2/setup-msys2@v2
-        with: {msystem: "${{ matrix.msystem }}", install: "make python ${{ matrix.package }}"}
+        with: {msystem: "${{ matrix.msystem }}", install: "make python diffutils ${{ matrix.package }}"}
       - uses: actions/download-artifact@v4
         with: {name: cross, path: cross}
       - run: make CC=${{ matrix.cc }} CFLAGS="-O2 -std=c99 -Wall -Wextra -Werror -pthread" && ls -la pp* && ${{ matrix.cc }} --version

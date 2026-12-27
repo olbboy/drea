@@ -37,6 +37,12 @@
 #else
 #define CM_HOT
 #endif
+/* On ARM there is nothing to pick, but gcc makes vectors of the loops with -O3
+ * only, in whatever comes after this. clang does with -O2. */
+#if defined(__aarch64__) && defined(__GNUC__) && !defined(__clang__) && \
+    defined(__OPTIMIZE__) && !defined(__SANITIZE_ADDRESS__) && !defined(PP_NO_CLONES)
+#pragma GCC optimize("O3")
+#endif
 /* For shifts by all sorts of amounts and for counting bits, later processors have
  * better instructions. Whole numbers only: they can also multiply and add
  * doubles in one go, which does not give the same. */

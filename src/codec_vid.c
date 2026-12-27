@@ -43,6 +43,7 @@
  *           motion vectors of every MOTION frame, then the residual tokens.
  */
 #include "codec_vid.h"
+#include "cm.h"        /* for its -O3 on ARM */
 #include "rangecoder.h"
 #include <stdlib.h>
 #include <string.h>

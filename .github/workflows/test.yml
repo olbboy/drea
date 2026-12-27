@@ -59,6 +59,31 @@ jobs:
       - run: python3 tests/cross.py read cross/in cross/reference
       - run: python3 tests/cross.py run cross/in cross/here
       - run: python3 tests/cross.py same cross/reference cross/here
+  windows:
+    needs: reference
+    runs-on: windows-2025
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {msystem: UCRT64, cc: gcc, package: mingw-w64-ucrt-x86_64-gcc}
+          - {msystem: CLANG64, cc: clang, package: mingw-w64-clang-x86_64-clang}
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - run: git config --global core.autocrlf false
+        shell: bash
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with: {msystem: "${{ matrix.msystem }}", install: "make python diffutils ${{ matrix.package }}"}
+      - uses: actions/download-artifact@v4
+        with: {name: cross, path: cross}
+      - run: make CC=${{ matrix.cc }} CFLAGS="-O2 -std=c99 -Wall -Wextra -Werror -pthread"
+      - run: python3 tests/cross.py read cross/in cross/reference
+      - run: python3 tests/cross.py run cross/in cross/here
+      - run: python3 tests/cross.py same cross/reference cross/here
+      - run: make CC=${{ matrix.cc }} test
   damage:
     runs-on: ubuntu-24.04
     steps:

@@ -24,10 +24,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {os: ubuntu-24.04, builds: "gcc:gcc:-O2 noavx:gcc:-O2,-DPP_NO_CLONES clang:clang:-O2"}
-          - {os: ubuntu-24.04-arm, builds: "gcc:gcc:-O2 gcc-O3:gcc:-O3 clang:clang:-O2"}
+          - {os: ubuntu-24.04, builds: "gcc:gcc:-O2 plain:gcc:-O2,-DPP_NO_CLONES clang:clang:-O2"}
+          - {os: ubuntu-24.04-arm, builds: "gcc:gcc:-O2 plain:gcc:-O2,-DPP_NO_CLONES gcc-O3:gcc:-O3 clang:clang:-O2"}
           - {os: macos-15, builds: "clang:clang:-O2 clang-O3:clang:-O3"}
-          - {os: macos-15-intel, builds: "clang:clang:-O2 noavx:clang:-O2,-DPP_NO_CLONES"}
+          - {os: macos-15-intel, builds: "clang:clang:-O2 plain:clang:-O2,-DPP_NO_CLONES"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

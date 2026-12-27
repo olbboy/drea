@@ -34,6 +34,9 @@
     !defined(__clang__) && !defined(__SANITIZE_ADDRESS__) && !defined(PP_NO_CLONES)
 #define CM_CLONES 1
 #define CM_HOT __attribute__((target_clones("avx2", "default"), optimize("O3")))
+#elif defined(__aarch64__) && defined(__GNUC__) && !defined(__clang__) && \
+    !defined(__SANITIZE_ADDRESS__) && !defined(PP_NO_CLONES)
+#define CM_HOT __attribute__((optimize("O3")))      /* clang gets there with -O2 */
 #else
 #define CM_HOT
 #endif

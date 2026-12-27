@@ -491,17 +491,19 @@ static int by_int(const void *a, const void *b) {
     return (x > y) - (x < y);
 }
 
-/* Radix sort of at most SAMPLE numbers, a byte at a time. */
+/* Radix sort of at most SAMPLE numbers, 11 bits at a time. */
 static void sort_int(int64_t *a, size_t n) {
     uint64_t other[SAMPLE], *x = (uint64_t *)a, *y = other;
     uint64_t differ = 0;
     for (size_t i = 0; i < n; i++) { x[i] ^= 0x8000000000000000u; differ |= x[i] ^ x[0]; }
-    for (int b = 0; b < 8; b++) {
-        if (!(differ >> (8 * b) & 255)) continue;
-        uint32_t at[256], h[256] = {0}, sum = 0;
-        for (size_t i = 0; i < n; i++) h[x[i] >> (8 * b) & 255]++;
-        for (int j = 0; j < 256; j++) { at[j] = sum; sum += h[j]; }
-        for (size_t i = 0; i < n; i++) y[at[x[i] >> (8 * b) & 255]++] = x[i];
+    enum { WAYS = 2048 };
+    for (int b = 0; b < 64; b += 11) {
+        if (!(differ >> b & (WAYS - 1))) continue;
+        uint16_t at[WAYS] = {0};
+        unsigned sum = 0;
+        for (size_t i = 0; i < n; i++) at[x[i] >> b & (WAYS - 1)]++;
+        for (int j = 0; j < WAYS; j++) { unsigned h = at[j]; at[j] = (uint16_t)sum; sum += h; }
+        for (size_t i = 0; i < n; i++) y[at[x[i] >> b & (WAYS - 1)]++] = x[i];
         uint64_t *t = x; x = y; y = t;
     }
     if (x != (uint64_t *)a) memcpy(a, x, n * sizeof *a);
@@ -1155,27 +1157,66 @@ size_t tsg_encode(const double *s, size_t n, uint8_t *out, size_t cap) {
     return r;
 }
 
-/* How strongly to lean, by coding a stretch from the middle, and the part of it
- * that saves. 0: not at all. */
+/* How strongly to lean, going by a stretch from the middle, and the part of it
+ * that saves. 0: not at all. Leaning changes only in which context a number is
+ * coded, so all that code_int() makes of it is noted down once, and then the
+ * entropy within the contexts is compared. */
+typedef struct { int16_t size; uint8_t zero, name, tok; } note_t;
+static double spread(const uint32_t *h, int k) {      /* bits for all of them, and to learn how they lie */
+    double sum = 0, bits = 0;
+    int kinds = 0;
+    for (int i = 0; i < k; i++) if (h[i]) { sum += h[i]; bits -= h[i] * log2(h[i]); kinds++; }
+    return sum > 0 ? bits + sum * log2(sum) + (kinds - 1) * 0.5 * log2(sum + 1) : 0;
+}
 static int lean_by(const column_t *c, const list_t *l, const tsj_rule_t *r, const int64_t *miss, double *saves) {
     enum { STRETCH = 8192 };
-    size_t n = c->n < STRETCH ? c->n : STRETCH, from = (c->n - n) / 2, best = 0, plain = 0;
-    int16_t *lean = malloc((n + 1) * sizeof *lean);
-    int by = 0;
-    coder_t k;
-    memset(&k, 0, sizeof k);
-    k.lcap = k.cap = n * 25 + 64;
-    k.low = malloc(2 * k.cap); k.buf = k.low + k.cap;
-    if (lean && k.low) for (int a = 0; a <= 16 && by * 2 >= a - 4; a = a ? 2 * a : 4) {   /* until it gets no better */
-        k.pos = k.lpos = 0; k.base = k.acc = 0; k.have = k.bad = 0; k.range = ~(uint64_t)0;
-        for (size_t i = 0; i < n; i++) lean[i] = (int16_t)(r->lean[from + i] * a / 8);
-        if (write_misses(&k, c->g.uses, l, lean, miss + from, c->s + from, c->hole + from, c->cc + from, c->uu + from, n)) break;
-        size_t len = k.pos + k.lpos;
-        if (!a) plain = len;
-        if (!a || len + len / 512 + 4 < best) { best = len; by = a; }
+    size_t n = c->n < STRETCH ? c->n : STRETCH, from = (c->n - n) / 2, k = 0;
+    note_t *note = malloc(n * sizeof *note);
+    int16_t *lean = malloc(n * sizeof *lean);
+    int by = 0, size = 0, hist = 0;
+    double best = 0, plain = 0, rest = 0;
+    *saves = 0;
+    if (!note || !lean) { free(note); free(lean); return 0; }
+    for (size_t i = from; i < from + n; i++) {
+        if (c->hole[i]) continue;
+        const int64_t v = miss[i];
+        const uint64_t z = zig(v);
+        const int len = bits_of(z), t = len < 4 ? (int)z : 4 * len - 8 + (int)(z >> (len - 3) & 3);
+        const uint32_t name = l->n && v ? list_find(l, v) : 0;
+        note[k] = (note_t){(int16_t)size, (uint8_t)((v != 0) << 3 | hist), (uint8_t)name, (uint8_t)(t < 63 ? t : 63)};
+        lean[k++] = r->lean[i];
+        if (!name && t > 7) rest += (t >> 2) - 1 + 8 * (t >= 63);
+        size += (len * 16 - size) / 4;
+        hist = (hist << 1 | (v != 0)) & 7;
     }
-    *saves = plain ? 1 - (double)best / (double)plain : 0;
-    free(k.low); free(lean);
+    if (c->g.uses & H_C) rest += cost(c->cc + from, n) * (double)n;
+    if (c->g.uses & H_U) rest += cost(c->uu + from, n) * (double)n;
+    for (int a = 0; k && a <= 16 && by * 2 >= a - 4; a = a ? 2 * a : 4) {   /* until it gets no better */
+        uint32_t zero[NCTX][8][2] = {{{0}}}, tok[NCTX][64] = {{0}}, name[NCTX / 2][256];
+        double bits = rest;
+        if (l->n) memset(name, 0, sizeof name);
+        for (size_t i = 0; i < k; i++) {
+            const note_t *p = &note[i];
+            int cx = p->size + (int16_t)(lean[i] * a / 8);
+            cx = cx < 0 ? 0 : (cx + 8) >> 4;
+            if (cx >= NCTX) cx = NCTX - 1;
+            if (l->n || cx < BUSY) {
+                zero[cx][p->zero & 7][p->zero >> 3]++;
+                if (!(p->zero >> 3)) continue;
+                if (l->n) { name[cx / 2][p->name]++; if (p->name) continue; }
+            }
+            tok[cx][p->tok]++;
+        }
+        for (int x = 0; x < NCTX; x++) {
+            for (int h = 0; h < 8; h++) bits += spread(zero[x][h], 2);
+            bits += spread(tok[x], 64);
+        }
+        if (l->n) for (int x = 0; x < NCTX / 2; x++) bits += spread(name[x], 256);
+        if (!a) plain = bits;
+        if (!a || bits * (1 + 1.0 / 512) + 32 < best) { best = bits; by = a; }
+    }
+    if (plain > 0) *saves = 1 - best / plain;
+    free(note); free(lean);
     return by;
 }
 

@@ -22,12 +22,14 @@ typedef struct { const double *v; size_t step; } tsj_col_t;
  * this column wants to be told, every TSJ_PACE numbers, how many there are. */
 #define TSJ_PACE 4096
 typedef struct tsj_seen tsj_seen_t;
+typedef struct tsj_ready tsj_ready_t;
 typedef struct tsj_from {
     int left;
     tsj_col_t (*get)(struct tsj_from *from, int back);
     int  (*wait)(struct tsj_from *from, int back, size_t rows);
     void (*tell)(struct tsj_from *from, size_t rows);
     const tsj_seen_t *(*seen)(struct tsj_from *from, int back, size_t n);
+    const tsj_ready_t *(*ready)(struct tsj_from *from, int back, size_t n);
 } tsj_from_t;
 
 /* What an encoder wants to know of a column to the left does not depend on who
@@ -36,6 +38,12 @@ typedef struct tsj_from {
 #define TSJ_NEAR 64
 tsj_seen_t *tsj_look(tsj_col_t c, size_t n);
 void tsj_forget(tsj_seen_t *s);
+
+/* The same for all of its numbers, as a sum and "lean on these" take them. That is
+ * 6 bytes a row, so it is for columns less than TSJ_CLOSE away; ready() is or
+ * gives NULL like seen(). */
+#define TSJ_CLOSE 16
+tsj_ready_t *tsj_prepare(const tsj_seen_t *s, tsj_col_t c, size_t n);
 
 /* What is known of each number before it is read. */
 #define TSJ_LAGS 16

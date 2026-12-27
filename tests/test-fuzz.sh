@@ -25,6 +25,7 @@ run ts1 "$C/written.f64" ts1 "$C/written-odd.f64" ts1 "$C/written-6.f64" ts1 "$C
 run ts1 "$C/related.f64" ts "$C/related.f64" ts "$C/echo.f64"
 mkdir "$TD/small"; python3 tests/gen_packed.py "$TD/small" small; P="$TD/small"
 run zip "$P/j-420.jpg" zip "$P/j-prog-restart.jpg" zip "$P/z-picture.png"
+run zip "$P/p-3-4.png" zip "$P/p-6-16.png" zip "$P/p-many.zip"
 run zip "$P/z-document.docx" zip "$P/z-window.zz"
 if command -v ffmpeg >/dev/null && ffmpeg -loglevel quiet -encoders | grep -q libmp3lame; then
     S="sine=f=330:d=1[a];anoisesrc=d=1:a=0.08:seed=3[b];[a][b]amix=inputs=2"

@@ -322,7 +322,10 @@ def archive(parts, method=zipfile.ZIP_DEFLATED):
 
 def png(w, h, bpp, pixels, step=8192):
     chunk = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
-    rows = b"".join(b"\1" + pixels[y * w * bpp:(y + 1) * w * bpp] for y in range(h))
+    rows = b""
+    for y in range(h):                                               # each value less the one to its left
+        row = pixels[y * w * bpp:(y + 1) * w * bpp]
+        rows += b"\1" + bytes((v - a) & 255 for v, a in zip(row, bytes(bpp) + row))
     z = zlib.compress(rows, 9)
     return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, {1: 0, 3: 2, 4: 6}[bpp], 0, 0, 0))
             + b"".join(chunk(b"IDAT", z[i:i + step]) for i in range(0, len(z), step)) + chunk(b"IEND", b""))
@@ -346,3 +349,98 @@ put("y-cut.docx", docx[:len(docx) // 2])
 b = bytearray(pic)
 b[len(b) // 2] ^= 4
 put("y-badcrc.png", bytes(b))
+
+# ---------------- PNG of every kind ----------------
+
+SIG = b"\x89PNG\r\n\x1a\n"
+KINDS = [(0, 1), (0, 2), (0, 4), (0, 8), (0, 16), (2, 8), (2, 16), (3, 1), (3, 2), (3, 4), (3, 8), (4, 8), (4, 16), (6, 8), (6, 16)]
+prng = random.Random(33)
+
+
+def chunk(t, d):
+    return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
+
+
+def painted(w, h, kind, bits, seed):
+    """Rows of a picture with slopes, flat areas and a little noise."""
+    ch, top, r = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}[kind], (1 << bits) - 1, random.Random(seed)
+    rows = []
+    for y in range(h):
+        v = 0
+        for x in range(w):
+            flat = (x // 9 + y // 7) % 3 == 0
+            for c in range(ch):
+                if c == ch - 1 and kind in (4, 6):
+                    s = top if (x - w / 2) ** 2 + (y - h / 2) ** 2 < (w + h) ** 2 / 20 else 0
+                elif kind == 3:
+                    s = (x // 5 * 3 + y // 4) % (top + 1) if flat else (x + y + r.randrange(2)) % (top + 1)
+                else:
+                    s = top * (3 + c) // 9 if flat else (x * (c + 2) + y * 3 + r.randrange(3)) * top // (w * 5 + h * 3 + 3)
+                v = v << bits | min(top, s)
+        used = w * ch * bits
+        rows.append((v << -used % 8).to_bytes((used + 7) // 8, "big"))
+    return rows
+
+
+def filtered(rows, unit, how):
+    """how: 0 to 4 for one filter, "least" for the rule of libpng, "any" for no rule."""
+    out, up = b"", bytes(len(rows[0]))
+    for row in rows:
+        left, corner, tries = bytes(unit) + row, bytes(unit) + up, []
+        for f in range(5):
+            line = bytearray()
+            for i, v in enumerate(row):
+                a, b, c = left[i], up[i], corner[i]
+                near = min((abs(b - c), 0, a), (abs(a - c), 1, b), (abs(a + b - 2 * c), 2, c))[2]
+                line.append((v - (0, a, b, (a + b) // 2, near)[f]) & 255)
+            tries.append(line)
+        f = (prng.randrange(5) if how == "any" else how if how != "least"
+             else min(range(5), key=lambda f: sum(min(v, 256 - v) for v in tries[f])))
+        out += bytes([f]) + tries[f]
+        up = row
+    return out
+
+
+def picture(w, h, kind, bits, how="least", level=6, step=8192, extra=b"", rows=None, interlace=0, seed=1):
+    unit = max(1, {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}[kind] * bits // 8)
+    z = zlib.compress(filtered(rows or painted(w, h, kind, bits, seed), unit, how), level)
+    if kind == 3:
+        n = 1 << bits
+        extra += chunk(b"PLTE", bytes(v for i in range(n) for v in (i * 77 % 256, i * 31 % 256, 255 - i * 255 // n)))
+        extra += chunk(b"tRNS", bytes([0, 128][:n])) if seed % 2 else b""
+    return (SIG + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, bits, kind, 0, 0, interlace)) + extra
+            + b"".join(chunk(b"IDAT", z[i:i + step]) for i in range(0, len(z), step)) + chunk(b"IEND", b""))
+
+
+big = 1 if SMALL else 4
+for i, (kind, bits) in enumerate(KINDS):
+    put("p-%d-%d.png" % (kind, bits), picture(19 * big, 13 * big, kind, bits, seed=i))
+    put("p-narrow-%d-%d.png" % (kind, bits), picture(1 + i % 3, 9, kind, bits, "any", seed=i))
+for how in (0, 1, 2, 3, 4, "any"):
+    put("p-filter-%s.png" % how, picture(17 * big, 11 * big, 2, 8, how, level=9))
+about = (chunk(b"gAMA", struct.pack(">I", 45455)) + chunk(b"pHYs", struct.pack(">IIB", 2835, 2835, 1))
+         + chunk(b"tEXt", b"Software\0www.inkscape.org"))
+photo = picture(23 * big, 15 * big, 6, 8, extra=about, step=50 * big, seed=5)
+put("p-chunks.png", photo)
+put("p-odd-chunks.png", picture(23 * big, 15 * big, 2, 8, step=1))
+put("p-level0.png", picture(23 * big, 15 * big, 2, 8, level=0))
+put("p-interlaced.png", picture(16, 8, 0, 8, interlace=1))           # not really, but says so
+spare = painted(13, 9, 0, 1, 2)
+spare[4] = bytes(spare[4][:-1]) + bytes([spare[4][-1] | 1])
+put("p-spare-bits.png", picture(13, 9, 0, 1, 0, rows=spare))         # bits after the last pixel, not zero
+put("p-spare-bits-filtered.png", picture(13, 9, 0, 1, 1, rows=spare))
+put("p-many.zip", archive([("%d.png" % i, picture(12 + i, 12, *KINDS[i % len(KINDS)], seed=i // 2)) for i in range(6 * big)]))
+put("p-twice.bin", b"before" + photo + photo + b"after")
+at = photo.index(b"IDAT") - 4
+size = struct.unpack(">I", photo[at:at + 4])[0] + 12
+put("y-png-cut.png", photo[:len(photo) * 2 // 3])
+put("y-png-no-end.png", photo[:-12])
+put("y-png-apart.png", photo[:at + size] + chunk(b"tIME", bytes(7)) + photo[at + size:])   # data in two runs
+put("y-png-empty.png", photo[:at] + chunk(b"IDAT", b"") + photo[at:])
+put("y-png-size.png", photo[:16] + struct.pack(">I", 24) + photo[20:29] + struct.pack(">I", zlib.crc32(photo[12:16] + struct.pack(">I", 24) + photo[20:29])) + photo[33:])
+wrong = bytearray(filtered(painted(21, 9, 2, 8, 3), 3, "least"))
+wrong[64 * 4] = 5                                                    # no such filter
+z = zlib.compress(bytes(wrong), 6)
+put("y-png-filter.png", SIG + chunk(b"IHDR", struct.pack(">IIBBBBB", 21, 9, 8, 2, 0, 0, 0)) + chunk(b"IDAT", z) + chunk(b"IEND", b""))
+z = z[:-1] + bytes([z[-1] ^ 1])
+put("y-png-adler.png", SIG + chunk(b"IHDR", struct.pack(">IIBBBBB", 21, 9, 8, 2, 0, 0, 0)) + chunk(b"IDAT", z) + chunk(b"IEND", b""))

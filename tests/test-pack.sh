@@ -40,7 +40,13 @@ is() { # is <codec> <file> <at most this many percent of the original>
 }
 is jpg j-420.jpg 72; is jpg j-prog.jpg 75; is jpg j-cmyk.jpg 76; is jpg j-422-restart.jpg 77
 is zip z-level1.gz 65; is zip z-level9.gz 68; is zip z-document.docx 75; is zip z-picture.png 80
+is zip p-2-8.png 72; is zip p-6-16.png 68; is zip p-chunks.png 57; is zip p-odd-chunks.png 6; is zip p-many.zip 54
 ok "recognised, and smaller"
+# pixels are seen for what they are, whichever filter they went through
+a=$(size "$TD/in/p-filter-4.png")
+for i in 0 1 2 3 any; do [ $(($(size "$TD/in/p-filter-$i.png") - a)) -le 16 ] || fail "PNG with filter $i"; done
+[ $(($(size -k zip "$TD/in/p-twice.bin") - $(size "$TD/in/p-chunks.png"))) -le 150 ] || fail "the same PNG twice"
+ok "PNG of any filter, and seen before"
 head -c 8388608 /dev/zero > "$TD/pad"; cat "$TD/in/j-420.jpg" "$TD/pad" > "$TD/huge.jpg"
 $PP c "$TD/huge.jpg" "$TD/c.pp" > "$TD/log" 2>&1; grep -q "codec=lz" "$TD/log" && grep -q "pp: -k jpg would" "$TD/log" || fail "large files are for the user to decide"
 ok "a large JPEG takes the fast way, and says so"
@@ -100,7 +106,7 @@ from concurrent.futures import ThreadPoolExecutor
 pp, td = sys.argv[1:]
 r = random.Random(9)
 jobs = []
-for name in ("../office/7z9.zip", "../office/zopfli.zip", "j-420.jpg", "j-prog.jpg", "z-document.docx", "z-picture.png", "z-level9.gz", "z-fixed.zz"):
+for name in ("../office/7z9.zip", "../office/zopfli.zip", "j-420.jpg", "j-prog.jpg", "z-document.docx", "z-picture.png", "p-3-8.png", "p-4-16.png", "p-many.zip", "z-level9.gz", "z-fixed.zz"):
     arc, orig = td + "/x.pp", open(td + "/small/" + name, "rb").read()
     subprocess.run([pp, "c", "-q", "-k", "zip", td + "/small/" + name, arc], check=True)
     good = open(arc, "rb").read()

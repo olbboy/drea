@@ -107,17 +107,17 @@ int dpt_block(dpt_t *d, size_t len) {
             if (grow(&d->ats, c, sizeof *d->ats)) return -1;
             d->acap = c;
         }
-        for (size_t i = 0; i < len; i++) {
+        for (size_t i = 0; ; i++) {              /* once more than there are bytes: a block may be empty */
             if (d->nmatch + nm + 256 > d->mcap) {
                 size_t c = d->mcap * 2 + 65536;
                 if (grow(&d->matches, c, sizeof *d->matches)) return -1;
                 d->mcap = c;
             }
             d->ats[d->nat + i] = (uint32_t)nm;
+            if (i == len) break;
             size_t k = search(d, d->pos + i, d->pos + len, d->matches + d->nmatch + nm);
             if (nm + k <= MATCHES) nm += k;
         }
-        d->ats[d->nat + len] = (uint32_t)nm;
         d->found += len;
     }
     d->at = d->ats + d->nat; d->match = d->matches + d->nmatch;

@@ -556,6 +556,32 @@ static size_t quiet(pk_t *k) {
     return n;
 }
 
+/* How much of the text lies in repeats behind their first LONG bytes, which is
+ * what codec_cm goes over in one go: the layers that a drawing program keeps in
+ * a PNG file, mostly empty, or one file twice in an archive. Every byte is
+ * compared once. The bytes are put together by hand, for the answer goes into
+ * the archive and must not depend on the machine. */
+static size_t repeated(const uint8_t *p, size_t n) {
+    enum { LONG = 1600, BITS = 16 };
+    uint32_t *seen = calloc((size_t)1 << BITS, sizeof *seen);    /* one more than the place */
+    size_t sum = 0, end = 0;
+    for (size_t i = 0; seen && i + 8 <= n; i++) {
+        const uint32_t a = p[i] | (uint32_t)p[i + 1] << 8 | (uint32_t)p[i + 2] << 16 | (uint32_t)p[i + 3] << 24;
+        const uint32_t b = p[i + 4] | (uint32_t)p[i + 5] << 8 | (uint32_t)p[i + 6] << 16 | (uint32_t)p[i + 7] << 24;
+        uint32_t *at = &seen[(a * 0x9E3779B1u ^ b * 0x85EBCA77u) * 0x2F0B4C47u >> (32 - BITS)];
+        if (*at && i >= end) {
+            const uint8_t *q = p + *at - 1;
+            size_t l = 0;
+            while (i + l < n && q[l] == p[i + l]) l++;
+            if (l > LONG) sum += l - LONG;
+            end = i + l;
+        }
+        *at = (uint32_t)i + 1;
+    }
+    free(seen);
+    return sum;
+}
+
 static size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int anyway, int wide) {
     pk_t k;
     memset(&k, 0, sizeof k);
@@ -570,7 +596,7 @@ static size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int 
     int which = 0;
     for (int i = 0; i < FAMILIES; i++) which |= holds(k.text.p, k.text.n, family[i].sign) << i;
     /* what gains nothing from the newer ways is written as ever */
-    wide = wide && (which || limit - k.budget > text_limit(n));
+    wide = wide && (which || limit - k.budget > text_limit(n) || repeated(k.text.p, k.text.n) > k.text.n / 8);
     const int text = which;                          /* the newer model of text is for these */
     if (k.pngs) which |= PNGS;
     const int newer = which || wide, how = (text ? CMC_XML : 0) | (wide ? CMC_JUMP : 0);

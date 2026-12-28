@@ -4,6 +4,7 @@ with `small`, a few hundred bytes each, for fuzzers.
 
 Standard library only, so the JPEGs come from a little encoder below. It is not
 libjpeg, which is the point: it can be told to do what libjpeg never does."""
+import base64
 import gzip
 import heapq
 import io
@@ -308,6 +309,17 @@ put("z-flush.zz", deflate(text, 6, 15, flush=len(text) // 7))
 c = zlib.compressobj()      # flushed before there is anything: an empty stored block comes first
 early = c.flush(zlib.Z_SYNC_FLUSH)
 put("z-early.zz", early + c.compress(text) + c.flush())
+# the same in front of what encoders wrote that search for the cheapest way
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "office.b64"), "rb") as f:
+    office = zipfile.ZipFile(io.BytesIO(base64.b64decode(f.read())))
+for name in ("zopfli", "7z9"):
+    whole = office.read(name + ".zip")
+    with zipfile.ZipFile(io.BytesIO(whole)) as z:
+        i = max(z.infolist(), key=lambda i: i.compress_size)
+        at = i.header_offset + 30 + sum(struct.unpack("<HH", whole[i.header_offset + 26:i.header_offset + 30]))
+        body, end = whole[at:at + i.compress_size], struct.pack(">I", zlib.adler32(z.read(i)))
+    put("z-empty-stored-%s.zz" % name, b"\x78\xda" + b"\0\0\0\xff\xff" + body + end)
+    put("z-empty-fixed-%s.zz" % name, b"\x78\xda" + b"\2\0\0\0\xff\xff" + body + end)
 put("z-huffman.zz", deflate(text, 6, 15, 8, zlib.Z_HUFFMAN_ONLY))
 put("z-fixed.zz", deflate(text, 6, 15, 8, zlib.Z_FIXED))
 put("z-rle.zz", deflate(bytes(5000) + text, 6, 15, 8, zlib.Z_RLE))
@@ -425,6 +437,15 @@ about = (chunk(b"gAMA", struct.pack(">I", 45455)) + chunk(b"pHYs", struct.pack("
          + chunk(b"tEXt", b"Software\0www.inkscape.org"))
 photo = picture(23 * big, 15 * big, 6, 8, extra=about, step=50 * big, seed=5)
 put("p-chunks.png", photo)
+lrng = random.Random(8)
+layers = b""                                                         # as Fireworks keeps them: mostly empty
+for i in range(2 if SMALL else 12):
+    tile = bytearray(b"\0\xff\xff\xff" * (1 << (10 if SMALL else 14)))
+    for _ in range(i % 4 * 6):
+        at = lrng.randrange(len(tile) // 4 - 9) * 4
+        tile[at:at + 32] = bytes(lrng.randrange(256) for _ in range(4)) * 8
+    layers += chunk(b"mkBT", bytes(76) + zlib.compress(bytes(tile), 6))
+put("p-layers.png", picture(23 * big, 15 * big, 6, 8, extra=layers, seed=6))
 put("p-odd-chunks.png", picture(23 * big, 15 * big, 2, 8, step=1))
 put("p-level0.png", picture(23 * big, 15 * big, 2, 8, level=0))
 put("p-interlaced.png", picture(16, 8, 0, 8, interlace=1))           # not really, but says so

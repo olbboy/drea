@@ -4,11 +4,11 @@ Mỗi mục ghi điều đã đo được và mốc cần vượt, để biết 
 
 ## 1. PNG và ảnh không mất dữ liệu
 
-**Đã biết:** từ 27/12/2026, PNG có mô hình riêng cho điểm ảnh. Trên 87 ảnh thật giữ riêng để kiểm, `pp` giảm 50,07%, nhỏ hơn WebP lossless 28,1% và JPEG XL 23,0%, mà vẫn dựng lại đúng file ([báo cáo](plans/reports/benchmark-261227-2300-pied-piper-png-report.md)). Trên 55 ảnh từ PyPI, một nguồn khác hẳn: giảm 56,07%, nhỏ hơn WebP 26,6% và JPEG XL 21,6%. Ngày 28/12/2026, nén nhanh hơn 1,78 lần và giải 1,36 lần mà archive không đổi một byte ([báo cáo](plans/reports/benchmark-261228-1300-pied-piper-png-speed-report.md)).
+**Đã biết:** từ 27/12/2026, PNG có mô hình riêng cho điểm ảnh. Trên 87 ảnh thật giữ riêng để kiểm, `pp` giảm 50,07%, nhỏ hơn WebP lossless 28,1% và JPEG XL 23,0%, mà vẫn dựng lại đúng file ([báo cáo](plans/reports/benchmark-261227-2300-pied-piper-png-report.md)). Trên 55 ảnh từ PyPI, một nguồn khác hẳn: giảm 56,07%, nhỏ hơn WebP 26,6% và JPEG XL 21,6%. Ngày 28/12/2026, 87 ảnh đó nén nhanh hơn 2,07 lần và giải nhanh hơn 1,45 lần, kích thước gần như không đổi; 55 ảnh từ PyPI thì 1,84 và 1,27 lần (báo cáo [mô hình điểm ảnh](plans/reports/benchmark-261228-1300-pied-piper-png-speed-report.md), [dữ liệu ngoài điểm ảnh](plans/reports/benchmark-261228-1330-pied-piper-png-layers-report.md)).
 
-**Còn thiếu:** mốc nhanh gấp đôi chưa đạt. Ảnh kèm nhiều dữ liệu ngoài điểm ảnh (nhóm pokerth) không nhanh lên chút nào và chưa rõ vì sao. Ảnh interlace đi đường cũ. Ảnh chụp cỡ lớn chưa được đo.
+**Còn thiếu:** mốc nhanh gấp đôi đạt trên bộ giữ riêng, chưa đạt trên bộ PyPI. Ảnh interlace đi đường cũ. Ảnh chụp cỡ lớn chưa được đo.
 
-**Mốc:** nén 87 ảnh giữ riêng nhanh gấp đôi bản ngày 27/12/2026 mà không lớn thêm quá 0,5%, và có số đo trên ảnh chụp cỡ lớn.
+**Mốc:** ~~nén 87 ảnh giữ riêng nhanh gấp đôi bản ngày 27/12/2026 mà không lớn thêm quá 0,5%~~ (đạt), và có số đo trên ảnh chụp cỡ lớn.
 
 ## 2. Zip và docx thật
 
@@ -66,6 +66,7 @@ Hai clip video ảnh trượt đều trong tập phát triển cũng còn thua x
 
 ## Đã xong
 
+- **PNG kèm lớp vẽ của Adobe Fireworks nén nhanh hơn 2,6 lần** (28/12/2026): đoạn lặp dài được chép cả đoạn cho mọi loại file, không riêng file Office. 8 trong 142 ảnh giữ riêng có archive khác trước, đều nhỏ hơn ([báo cáo](plans/reports/benchmark-261228-1330-pied-piper-png-layers-report.md)).
 - **PNG nén nhanh hơn, archive không đổi** (28/12/2026): 87 ảnh giữ riêng nén nhanh hơn 1,78 lần, giải 1,36 lần; trùng từng byte với bản trước trên 217 ảnh ([báo cáo](plans/reports/benchmark-261228-1300-pied-piper-png-speed-report.md)).
 - **PNG có mô hình riêng cho điểm ảnh** (27/12/2026): 87 ảnh thật giữ riêng nhỏ hơn bản trước 19,5% và nhỏ hơn WebP lossless 28,1%, khôi phục đúng từng byte. File Office có ảnh PNG nhỏ thêm 10,0% ([báo cáo](plans/reports/benchmark-261227-2300-pied-piper-png-report.md)).
 - **`make bench-max-check` đạt trên ARM64** (27/12/2026): 254 archive trùng hash với bản công bố, với gcc và clang ([báo cáo](plans/reports/benchmark-261227-2030-pied-piper-arm64-max-check-report.md)).

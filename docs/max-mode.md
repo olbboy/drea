@@ -116,7 +116,7 @@ Với các file này, mô hình byte còn biết mình đang ở đâu trong XML
 
 Khi một đoạn đã lặp đúng 1.600 byte, codec ghi nó còn lặp bao xa rồi chép cả đoạn, không chạy mô hình. Ảnh chụp màn hình phần lớn là như vậy.
 
-Một block n byte được bung ra tối đa 128n + 16 MB. Trong đó số byte phải chạy qua mô hình vẫn không quá 25n + 4 MB, và không gì vượt 256 MB. Nhờ vậy file độc không kéo dài được phần tốn thời gian. File Office luôn dùng cách này; file khác chỉ dùng khi bung quá 24n + 4 MB.
+Một block n byte được bung ra tối đa 128n + 16 MB. Trong đó số byte phải chạy qua mô hình vẫn không quá 25n + 4 MB, và không gì vượt 256 MB. Nhờ vậy file độc không kéo dài được phần tốn thời gian. File Office luôn dùng cách này; file khác dùng khi bung quá 24n + 4 MB, hoặc khi hơn 1/8 văn bản nằm trong đoạn lặp dài. Trường hợp sau gồm file PNG lưu từ Adobe Fireworks, vốn chứa mọi lớp vẽ mà phần lớn là trống, và các gói có một file nằm ở hai chỗ.
 
 Adler-32, CRC-32, kích thước và mục lục của zip, CRC của khung PNG đều tính lại từ nội dung nên không lưu.
 

@@ -78,8 +78,23 @@ static model_t *model_new(size_t n) {
     return m;
 }
 
+/* How many of the bytes agree. The count of 128 fits in a byte, so the inner loop
+ * is one that compilers turn into vectors. */
+CM_INLINE uint32_t agreeing(const uint8_t *a, const uint8_t *b, size_t len) {
+    uint32_t eq = 0;
+    size_t i = 0;
+    for (; i + 128 <= len; i += 128) {
+        uint8_t some = 0;
+        for (int j = 0; j < 128; j++) some = (uint8_t)(some + (a[i + j] == b[i + j]));
+        eq += some;
+    }
+    for (; i < len; i++) eq += a[i] == b[i];
+    return eq;
+}
+
 /* The distance at which bytes most often equal themselves: a record length, an
  * image row, a sample frame. Harmless when wrong, so a cheap look will do. */
+CM_HOT
 int cmc_stride(const uint8_t *in, size_t n) {
     enum { WIN = 16384 };
     if (n < 1024) return 4;
@@ -92,8 +107,7 @@ int cmc_stride(const uint8_t *in, size_t n) {
         for (int k = 0; k < 3; k++) {
             size_t from = at[k] < (size_t)maxs || at[k] > n ? (size_t)maxs : at[k];
             size_t len = n - from < WIN ? n - from : WIN;
-            const uint8_t *a = in + from, *b = a - s;
-            for (size_t i = 0; i < len; i++) eq += a[i] == b[i];
+            eq += agreeing(in + from, in + from - s, len);
         }
         sum += eq / 16;
         /* a multiple of the true length scores about the same: want a clear win */

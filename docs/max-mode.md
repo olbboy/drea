@@ -91,7 +91,7 @@ File hỏng, bị cắt, nối nhau hay lẫn rác vẫn khôi phục đúng t�
 
 `codec_pack.c` tìm JPEG và luồng deflate ở bất cứ đâu trong block, tháo tới 6 lớp lồng nhau. Kết quả gồm ba phần: một **bản kế hoạch** ghi cách ghép lại, một **văn bản** gồm mọi byte thường và mọi nội dung đã bung, và luồng số học chứa hệ số JPEG cùng sai lệch deflate. Dữ liệu trông như ngẫu nhiên (video, mã hoá) được để riêng, không phí thời gian mô hình hoá.
 
-`codec_dfl.c` chạy lại cách tìm của zlib trên nội dung đã có và chỉ ghi chỗ luồng thật khác đi. File do zlib tạo tốn vài byte.
+`codec_dfl.c` chạy lại cách tìm của zlib trên nội dung đã có và chỉ ghi chỗ luồng thật khác đi. File do zlib tạo tốn vài byte. Mức nén được đoán từ 6.000 ký hiệu đầu, rồi kiểm lại ở tối đa 32 chỗ rải khắp luồng: ảnh có thể mở đầu bằng vùng mà mọi mức đều nén như nhau. Mức đang chọn sai ở đâu đó thì các mức khác được thử trên đúng những chỗ ấy.
 
 7-Zip, Zopfli và libdeflate mức cao không tìm kiểu đó. Chúng tính xem đi đường nào qua block thì tốn ít bit nhất theo bảng mã. `dfl_path.c` làm lại đúng phép tính ấy: bảng mã của block được ghi trước, rồi cả hai bên cùng tìm đường ngắn nhất trên nội dung. Khi nhiều đường ngang nhau, mỗi bộ nén có một thói quen riêng; codec biết bảy luật và ghi lại luật nào hợp nhất. Cách nào cho ít byte hơn thì dùng cách đó. Để biết điều này, bộ nén chạy thử luật trước, rồi chạy thử cách của zlib và bỏ ngang khi nó đã lớn hơn. Lượt thắng được ghi lại rồi phát lại, nên không phải nén lần thứ ba.
 

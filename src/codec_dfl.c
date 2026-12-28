@@ -322,24 +322,77 @@ static int code_pad(dflc_model_t *m, cm_ac_t *ac, const dfl_t *d, dfl_wr_t *w) {
     return ac->overflow ? -1 : 0;
 }
 
-/* How often a setting guesses wrong over the first tokens. */
-static size_t misses(dflc_model_t *m, const dfl_t *d, int wbits, int param, size_t sample, size_t giveup) {
+/* A place in a stream: which token of which block, and where its data is. */
+typedef struct { size_t b, i, at; } place_t;
+
+/* How often a setting guesses wrong over `sample` tokens. They start at `to`; from
+ * `from` up to there the tables are only filled. */
+static size_t misses_from(dflc_model_t *m, const dfl_t *d, int wbits, int param, place_t from, size_t to, size_t sample, size_t giveup) {
     set_find(m, d->plain, d->n, wbits, param);
+    m->f.ins = from.at;
     look_t k = {{0, 0}, 0};
-    size_t at = 0, bad = 0, seen = 0;
-    for (size_t b = 0; b < d->nblk; b++) {
+    size_t at = from.at, bad = 0, seen = 0;
+    for (size_t b = from.b, i = from.i; b < d->nblk; b++, i = 0) {
         const dfl_block_t *q = &d->blk[b];
-        if (!q->type) { at += q->count; k.ready = 0; continue; }
-        for (size_t i = 0; i < q->count; i++) {
-            if (seen++ >= sample) return bad;
-            uint32_t t = d->tok[q->from + i];
-            match_t g = foresee(&m->f, &k, at);
-            if (t != (g.dist ? (uint32_t)g.len | (uint32_t)g.dist << 16 : 0)) { if (++bad >= giveup) return bad; }
+        if (!q->type) { at += q->count - i; k.ready = 0; continue; }
+        for (; i < q->count; i++) {
+            const uint32_t t = d->tok[q->from + i];
+            if (at >= to) {
+                if (seen++ >= sample) return bad;
+                match_t g = foresee(&m->f, &k, at);
+                if (t != (g.dist ? (uint32_t)g.len | (uint32_t)g.dist << 16 : 0)) { if (++bad >= giveup) return bad; }
+            } else enter(&m->f, at);
             int len = t ? DFL_LEN(t) : 1;
             advance(&m->f, &k, at, len);
             at += (size_t)len;
         }
     }
+    return bad;
+}
+
+/* The same over the first tokens. */
+static size_t misses(dflc_model_t *m, const dfl_t *d, int wbits, int param, size_t sample, size_t giveup) {
+    const place_t start = {0, 0, 0};
+    return misses_from(m, d, wbits, param, start, 0, sample, giveup);
+}
+
+/* A picture can begin with a sky that every level packs alike, so what holds for the
+ * first tokens is tried at places all over the stream as well. */
+#define HEAD  6000             /* tokens looked at first */
+#define SPOTS 32
+#define SPOT  1000             /* tokens at each */
+typedef struct { place_t from[SPOTS]; size_t to[SPOTS]; int n; } spots_t;
+
+static void find_spots(const dfl_t *d, int wbits, spots_t *s) {
+    size_t at = 0, seen = 0, next = HEAD;
+    int open = 0;              /* a spot was begun, but its first token is not known */
+    s->n = 0;
+    for (size_t b = 0; b < d->nblk; b++) {
+        const dfl_block_t *q = &d->blk[b];
+        if (!q->type) { at += q->count; continue; }
+        for (size_t i = 0; i < q->count; i++, seen++) {
+            const uint32_t t = d->tok[q->from + i];
+            if (!open && seen >= next) {
+                if (s->n == SPOTS) return;
+                const place_t here = {b, i, at};
+                s->from[s->n] = here; open = 1;
+            }
+            at += t ? (size_t)DFL_LEN(t) : 1;
+            /* behind a match nothing depends on what was looked up before */
+            if (open && t && at - s->from[s->n].at >= (size_t)1 << wbits) {
+                s->to[s->n++] = at; open = 0;
+                const size_t step = (d->ntok - HEAD) / SPOTS;
+                next += step > SPOT ? step : SPOT;
+                if (next < seen + SPOT) next = seen + SPOT;
+            }
+        }
+    }
+}
+
+static size_t misses_all(dflc_model_t *m, const dfl_t *d, int wbits, int param, const spots_t *s, size_t giveup) {
+    size_t bad = misses(m, d, wbits, param, HEAD, giveup);
+    for (int i = 0; i < s->n && bad < giveup; i++)
+        bad += misses_from(m, d, wbits, param, s->from[i], s->to[i], SPOT, giveup - bad);
     return bad;
 }
 
@@ -629,20 +682,32 @@ static int run_smaller(dflc_model_t *m, cm_ac_t *ac, const dfl_t *d, int wbits, 
 
 int dflc_encode(dflc_model_t *m, cm_ac_t *ac, const dfl_t *d, int wbits) {
     /* the setting that explains the beginning best */
-    size_t bad = ~(size_t)0;
+    size_t bad = ~(size_t)0, few = d->ntok < HEAD ? d->ntok : HEAD;
     int param = 6;
     static const uint8_t order[9] = {6, 9, 1, 5, 8, 7, 4, 3, 2};
     for (int i = 0; i < 9 && bad; i++) {
-        size_t b = misses(m, d, wbits, order[i], 6000, bad);
+        size_t b = misses(m, d, wbits, order[i], HEAD, bad);
         if (b < bad) { bad = b; param = order[i]; }
     }
     for (int v = 10; v <= 30 && bad; v += 10) {
-        size_t b = misses(m, d, wbits, param % 10 + v, 6000, bad);
+        size_t b = misses(m, d, wbits, param % 10 + v, HEAD, bad);
         if (b < bad) { bad = b; param = param % 10 + v; }
     }
     if (param < 20 && d->nblk > 1 && d->blk[0].count == 32767) param += 20;
+    /* If it was zlib, does that setting explain the rest? If not, another may. */
+    if (d->ntok > HEAD && (bad <= 8 || bad * 400 <= few)) {
+        spots_t s;
+        find_spots(d, wbits, &s);
+        bad = misses_all(m, d, wbits, param, &s, ~(size_t)0);
+        const int hash = param / 20 * 20, filtered = param / 10 & 1;
+        for (int i = 0; i < 18 && bad; i++) {
+            const int v = order[i % 9] + (filtered ^ (i >= 9)) * 10 + hash;
+            size_t b = misses_all(m, d, wbits, v, &s, bad);
+            if (b < bad) { bad = b; param = v; }
+        }
+        few += (size_t)s.n * SPOT;
+    }
     /* worth a look unless zlib explains nearly all of it */
-    size_t few = d->ntok < 6000 ? d->ntok : 6000;
     int fits = bad > 8 && bad * 400 > few && d->n <= m->room && (m->path || (m->path = dpt_new()) != NULL);
     for (size_t b = 0; b < d->nblk && fits; b++) fits = covers(d, &d->blk[b]) <= DPT_MAX_BLOCK;
     int rule = -1;

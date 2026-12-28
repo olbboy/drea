@@ -1,6 +1,6 @@
 # Ảnh chụp cỡ lớn dạng PNG: pp, JPEG XL và WebP
 
-Ngày: 2026-12-28. Số từng ảnh: [CSV](benchmark-261228-png-photo.csv). Mã nguồn của `pp` không đổi trong lần này, chỉ đo.
+Ngày: 2026-12-28. Số từng ảnh: [CSV](benchmark-261228-png-photo.csv). Mã nguồn của `pp` không đổi trong lần này, chỉ đo. **Cập nhật:** lỗi chọn mức zlib nêu ở dưới đã sửa cùng ngày, `pp` nay giảm 42,8% trên 14 ảnh ([báo cáo](benchmark-261228-1830-pied-piper-png-level-report.md)).
 
 ## Kết luận
 

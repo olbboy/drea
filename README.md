@@ -28,7 +28,7 @@ Dung lượng tiết kiệm được, càng cao càng tốt:
 | JPEG từ endless-sky, 18 ảnh | 0,99% | **20,68%** | 15,24% (Lepton) |
 | docx, xlsx, pptx **thật**, 84 file | – | **62,02%** | 48,10% (preflate + Lepton + `zpaq -m5`) |
 | PNG **thật**, 87 ảnh | – | **50,07%** | 35,13% (JPEG XL, chỉ giữ điểm ảnh) |
-| PNG ảnh chụp 4–12,5 megapixel, 14 ảnh | – | **41,22%** | 32,31% (JPEG XL, chỉ giữ điểm ảnh) |
+| PNG ảnh chụp 4–12,5 megapixel, 14 ảnh | – | **42,84%** | 32,31% (JPEG XL, chỉ giữ điểm ảnh) |
 | MP3 độc lập, 15 file | 0,68% | **18,05%** | 15,21% (dx-audio V2) |
 | MP3 của dx-audio, 10 file | 10,29% | **28,24%** | 26,78% (dx-audio V2) |
 | Byte tổng quát, 6 file | 73,03% | **81,80%** | 80,98% (`zpaq -m5`) |

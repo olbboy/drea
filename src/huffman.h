@@ -1,8 +1,8 @@
 /* huffman.h — canonical Huffman shared by codec_lz (384 syms) and
  * codec_ts INT-mode residuals (256 syms). Length-limited to 15 bits via
  * frequency-halving rebuild. Header-only, static inline. */
-#ifndef PP_HUFFMAN_H
-#define PP_HUFFMAN_H
+#ifndef DREA_HUFFMAN_H
+#define DREA_HUFFMAN_H
 
 #include <stdint.h>
 #include <string.h>
@@ -103,4 +103,4 @@ static inline int huf_dec_sym(br_t *r, const huf_dec_t *d) {
     return -1;
 }
 
-#endif /* PP_HUFFMAN_H */
+#endif /* DREA_HUFFMAN_H */

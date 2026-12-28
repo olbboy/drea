@@ -4,8 +4,8 @@
  * the decode tables of dr_mp3 (public domain / MIT-0), and each book was checked
  * to be complete (Kraft sum exactly 1). Entry (x, y) of an n x n book is at
  * x * n + y; the length is in the top byte, the code in the low 24 bits. */
-#ifndef PP_MP3_TABLES_H
-#define PP_MP3_TABLES_H
+#ifndef DREA_MP3_TABLES_H
+#define DREA_MP3_TABLES_H
 
 #include <stdint.h>
 
@@ -306,4 +306,4 @@ static const uint8_t mp3_scf_partitions[3][28] = {
     {9,9,6,12,9,9,9,9,9,9,12,6,18,18,0,0,12,12,12,0,12,9,9,6,15,12,9,0},
 };
 
-#endif /* PP_MP3_TABLES_H */
+#endif /* DREA_MP3_TABLES_H */

@@ -6,8 +6,8 @@
  *
  * Working buffers live in an lz_scratch_t owned by the caller — one per
  * worker thread, allocated once for the whole run rather than per block. */
-#ifndef PP_CODEC_LZ_H
-#define PP_CODEC_LZ_H
+#ifndef DREA_CODEC_LZ_H
+#define DREA_CODEC_LZ_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -83,4 +83,4 @@ size_t lz_encode(lz_scratch_t *s, const uint8_t *in, size_t n, uint8_t *out, siz
  * Stateless — needs no scratch. */
 int lz_decode(const uint8_t *in, size_t inlen, uint8_t *out, size_t n);
 
-#endif /* PP_CODEC_LZ_H */
+#endif /* DREA_CODEC_LZ_H */

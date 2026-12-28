@@ -1,17 +1,17 @@
 #!/bin/sh
-# test-roundtrip.sh — bit-exact round-trip + edge cases for pied-piper.
+# test-roundtrip.sh — bit-exact round-trip + edge cases for drea.
 # Run from the repo root (make test). Exits non-zero on first failure.
 set -e
 
-PP=${PP:-./pp}
+DREA=${DREA:-./drea}
 TD="$(mktemp -d)"
 trap 'rm -rf "$TD"' EXIT
 PASS=0
 
 check() { # check <name> <codec> <file>
     name="$1"; codec="$2"; f="$3"
-    $PP c -q -k "$codec" "$f" "$TD/c.pp"
-    $PP d -q "$TD/c.pp" "$TD/d.out"
+    $DREA c -q -k "$codec" "$f" "$TD/c.drea"
+    $DREA d -q "$TD/c.drea" "$TD/d.out"
     cmp -s "$f" "$TD/d.out" || { echo "FAIL: $name ($codec) round-trip mismatch"; exit 1; }
     PASS=$((PASS+1))
     echo "ok: $name ($codec)"
@@ -116,20 +116,20 @@ if command -v ffmpeg >/dev/null; then
     for FMT in yuv420p yuv422p yuv444p gray; do
         ffmpeg -loglevel error -y -f lavfi -i "testsrc2=size=64x48:rate=10" -t 0.4 \
             -pix_fmt $FMT "$TD/v-$FMT.y4m"
-        $PP c -q -k vid "$TD/v-$FMT.y4m" "$TD/v.pp"
-        $PP d -q "$TD/v.pp" "$TD/v.out"
+        $DREA c -q -k vid "$TD/v-$FMT.y4m" "$TD/v.drea"
+        $DREA d -q "$TD/v.drea" "$TD/v.out"
         cmp -s "$TD/v-$FMT.y4m" "$TD/v.out" || { echo "FAIL: vid $FMT round-trip"; exit 1; }
         PASS=$((PASS+1)); echo "ok: vid $FMT (Y4M)"
     done
     # headerless raw planar, the shape sensors and capture cards dump
     ffmpeg -loglevel error -y -f lavfi -i "testsrc2=size=64x48:rate=10" -t 0.4 \
         -pix_fmt yuv420p -f rawvideo "$TD/raw.yuv"
-    $PP c -q -g 64x48 "$TD/raw.yuv" "$TD/raw.pp"
-    $PP d -q "$TD/raw.pp" "$TD/raw.out"
+    $DREA c -q -g 64x48 "$TD/raw.yuv" "$TD/raw.drea"
+    $DREA d -q "$TD/raw.drea" "$TD/raw.out"
     cmp -s "$TD/raw.yuv" "$TD/raw.out" || { echo "FAIL: vid headerless raw round-trip"; exit 1; }
     PASS=$((PASS+1)); echo "ok: vid headerless raw (-g 64x48)"
     # a non-video file must be refused, not silently mangled
-    if $PP c -q -k vid "$TD/repeat.txt" "$TD/bad.pp" 2>/dev/null; then
+    if $DREA c -q -k vid "$TD/repeat.txt" "$TD/bad.drea" 2>/dev/null; then
         echo "FAIL: vid accepted a non-Y4M file"; exit 1
     fi
     PASS=$((PASS+1)); echo "ok: vid refuses non-Y4M input"
@@ -138,9 +138,9 @@ else
 fi
 
 # --- determinism across thread counts (blocks are context-free) ---
-$PP c -q -k ts -t 1 "$TD/sensor.f64" "$TD/t1.pp"
-$PP c -q -k ts -t 8 "$TD/sensor.f64" "$TD/t8.pp"
-cmp -s "$TD/t1.pp" "$TD/t8.pp" || { echo "FAIL: thread-count changed output"; exit 1; }
+$DREA c -q -k ts -t 1 "$TD/sensor.f64" "$TD/t1.drea"
+$DREA c -q -k ts -t 8 "$TD/sensor.f64" "$TD/t8.drea"
+cmp -s "$TD/t1.drea" "$TD/t8.drea" || { echo "FAIL: thread-count changed output"; exit 1; }
 PASS=$((PASS+1)); echo "ok: determinism t=1 vs t=8"
 
 # --- corruption never yields wrong output ---
@@ -148,19 +148,19 @@ PASS=$((PASS+1)); echo "ok: determinism t=1 vs t=8"
 # Huffman code-length slot changes nothing, and accepting it is correct. What
 # must never happen is a successful exit alongside a wrong file. Sweep many
 # byte positions and hold every one of them to that rule.
-$PP c -q -k lz "$TD/repeat.txt" "$TD/corrupt-src.pp"
-SZ=$(wc -c < "$TD/corrupt-src.pp" | tr -d ' ')
+$DREA c -q -k lz "$TD/repeat.txt" "$TD/corrupt-src.drea"
+SZ=$(wc -c < "$TD/corrupt-src.drea" | tr -d ' ')
 BAD=0
 POS=8
 while [ "$POS" -lt "$SZ" ]; do
     python3 - "$TD" "$POS" <<'EOF'
 import sys
 td, pos = sys.argv[1], int(sys.argv[2])
-d = bytearray(open(td+"/corrupt-src.pp","rb").read())
+d = bytearray(open(td+"/corrupt-src.drea","rb").read())
 d[pos] ^= 0xFF
-open(td+"/corrupt.pp","wb").write(d)
+open(td+"/corrupt.drea","wb").write(d)
 EOF
-    if $PP d -q "$TD/corrupt.pp" "$TD/corrupt.out" 2>/dev/null; then
+    if $DREA d -q "$TD/corrupt.drea" "$TD/corrupt.out" 2>/dev/null; then
         cmp -s "$TD/repeat.txt" "$TD/corrupt.out" || {
             echo "FAIL: byte $POS corrupted -> exit 0 with WRONG output"; BAD=1; break; }
     fi
@@ -171,17 +171,17 @@ PASS=$((PASS+1)); echo "ok: corruption never yields wrong output (swept $SZ byte
 
 # --- names of files are not only ASCII, and an output may be there already ---
 cp "$TD/repeat.txt" "$TD/số đo – 測定 1.txt"
-$PP c -q "$TD/số đo – 測定 1.txt" "$TD/nén.pp" && $PP d -q "$TD/nén.pp" "$TD/giải nén.txt" &&
+$DREA c -q "$TD/số đo – 測定 1.txt" "$TD/nén.drea" && $DREA d -q "$TD/nén.drea" "$TD/giải nén.txt" &&
     cmp -s "$TD/repeat.txt" "$TD/giải nén.txt" || { echo "FAIL: names that are not ASCII"; exit 1; }
 PASS=$((PASS+1)); echo "ok: names that are not ASCII"
-$PP c -q "$TD/sensor.f64" "$TD/nén.pp" && $PP d -q "$TD/nén.pp" "$TD/giải nén.txt" &&
+$DREA c -q "$TD/sensor.f64" "$TD/nén.drea" && $DREA d -q "$TD/nén.drea" "$TD/giải nén.txt" &&
     cmp -s "$TD/sensor.f64" "$TD/giải nén.txt" || { echo "FAIL: writing over files that are there"; exit 1; }
 PASS=$((PASS+1)); echo "ok: writing over files that are there"
 
 # --- raw fallback never expands beyond bound ---
 insz=$(wc -c < "$TD/random.bin")
-$PP c -q -k lz "$TD/random.bin" "$TD/rand.pp"
-outsz=$(wc -c < "$TD/rand.pp")
+$DREA c -q -k lz "$TD/random.bin" "$TD/rand.drea"
+outsz=$(wc -c < "$TD/rand.drea")
 bound=$((insz + insz / 1048576 * 16 + 128))
 [ "$outsz" -le "$bound" ] || { echo "FAIL: expansion $insz -> $outsz exceeds bound"; exit 1; }
 PASS=$((PASS+1)); echo "ok: incompressible expansion bounded ($insz -> $outsz)"

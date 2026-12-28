@@ -8,13 +8,13 @@ Mã được viết mới hoàn toàn. dx-audio và packMP3 dùng LGPL, nên kh�
 
 | Lệnh | Tốc độ mỗi luồng | Dùng khi |
 |---|---|---|
-| `pp c` | như trước | dữ liệu nóng, đường truyền nhanh |
-| `pp c -x` | khoảng 0,2–0,9 MB/s, **giải nén chậm gần như nén** | lưu trữ lâu dài, đọc lại hiếm |
-| `pp c file.mp3` | khoảng 0,14 MB/s cả hai chiều | file MP3, được nhận ra theo nội dung |
+| `drea c` | như trước | dữ liệu nóng, đường truyền nhanh |
+| `drea c -x` | khoảng 0,2–0,9 MB/s, **giải nén chậm gần như nén** | lưu trữ lâu dài, đọc lại hiếm |
+| `drea c file.mp3` | khoảng 0,14 MB/s cả hai chiều | file MP3, được nhận ra theo nội dung |
 
 Không có `-x` thì codec `ts`, `lz` và `vid` vẫn ghi container v2. Riêng `ts` đã đổi cách ghi block từ 26/12/2026: `pp` cũ báo block hỏng khi gặp archive mới, còn archive cũ vẫn đọc được.
 
-Tương tự với `pp c anh.jpg` và `pp c tailieu.docx`: khoảng 0,2 MB/s với JPEG (Lepton khoảng 8 MB/s), còn với zip là khoảng 0,1 MB/s tính theo dữ liệu đã bung. File trên 8 MB không được tự chọn hai codec này; `pp` in một dòng nhắc và dùng `lz`.
+Tương tự với `drea c anh.jpg` và `drea c tailieu.docx`: khoảng 0,2 MB/s với JPEG (Lepton khoảng 8 MB/s), còn với zip là khoảng 0,1 MB/s tính theo dữ liệu đã bung. File trên 8 MB không được tự chọn hai codec này; `drea` in một dòng nhắc và dùng `lz`.
 
 ## Trộn context thay vì chọn một context
 
@@ -47,7 +47,7 @@ Từ 26/12/2026 mỗi cột còn được thử bằng `ts_mix.c` (mã 12). `tsx
 
 Cách này làm bảng cảm biến nhỏ thêm 1–6%, đổi lại cột kiểu này giải chậm hơn khoảng 10 lần so với cách nhanh ([báo cáo](../plans/reports/benchmark-261226-2330-pied-piper-ts-mix-report.md)).
 
-**Nhiều luồng và AVX2.** Các cột của một bảng được giải gối đầu nhau: cột sau chạy cách các cột nó cần vài nghìn hàng, nên bảng nhiều cột tận dụng được mọi nhân ([báo cáo](../plans/reports/benchmark-261227-0030-pied-piper-ts-x-restore-report.md)). Vòng lặp trong cùng của `cm`, bộ trộn và bộ hồi quy có bản AVX2 (`cm_avx2.h`), được chọn lúc chạy. Bản C thường ra đúng cùng kết quả; đặt biến môi trường `PP_PLAIN=1` để ép dùng nó, bộ test dùng cách này để so hai bản.
+**Nhiều luồng và AVX2.** Các cột của một bảng được giải gối đầu nhau: cột sau chạy cách các cột nó cần vài nghìn hàng, nên bảng nhiều cột tận dụng được mọi nhân ([báo cáo](../plans/reports/benchmark-261227-0030-pied-piper-ts-x-restore-report.md)). Vòng lặp trong cùng của `cm`, bộ trộn và bộ hồi quy có bản AVX2 (`cm_avx2.h`), được chọn lúc chạy. Bản C thường ra đúng cùng kết quả; đặt biến môi trường `DREA_PLAIN=1` để ép dùng nó, bộ test dùng cách này để so hai bản.
 
 ## Bảng CSV
 
@@ -126,12 +126,12 @@ Với `-x`, codec tổng quát cũng thử cách này, nên file tar chứa ản
 ## Kiểm tra archive
 
 ```bash
-pp t file.pp              # giải thử, kiểm CRC, không ghi gì
-pp v file.pp goc.dat      # so từng byte với bản gốc
-pp c --verify in out.pp   # nén xong đọc lại từ đĩa và so với gốc
+drea t file.drea              # giải thử, kiểm CRC, không ghi gì
+drea v file.drea goc.dat      # so từng byte với bản gốc
+drea c --verify in out.drea   # nén xong đọc lại từ đĩa và so với gốc
 ```
 
-`--verify` bật sẵn cho `-x`, `mp3`, `jpg` và `zip`. Mô hình thích nghi phức tạp hơn nhiều so với LZ, nên lời hứa lossless cần được kiểm trên chính file của bạn chứ không chỉ trên bộ test. Nếu kiểm thất bại, `pp` xoá archive và thoát khác 0. Tắt bằng `--no-verify` thì thời gian giảm khoảng một nửa.
+`--verify` bật sẵn cho `-x`, `mp3`, `jpg` và `zip`. Mô hình thích nghi phức tạp hơn nhiều so với LZ, nên lời hứa lossless cần được kiểm trên chính file của bạn chứ không chỉ trên bộ test. Nếu kiểm thất bại, `drea` xoá archive và thoát khác 0. Tắt bằng `--no-verify` thì thời gian giảm khoảng một nửa.
 
 ## Container v3
 
@@ -141,7 +141,7 @@ Giống v2, khác ở hai điểm: số phiên bản là 3, và mỗi payload b�
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Phương pháp | để nguyên | `ts` | `cm` | `tsx` | `vid` | `vidx` | `mp3` | JPEG/zip | `csv` | bảng `ts` | cột đoán từ cột khác | cột chia đoạn | cột trộn trên lưới |
 
-Bản `pp` cũ từ chối file v3 bằng thông báo rõ ràng. Bản đã biết v3 nhưng chưa biết mã 8 trở lên thì báo block hỏng, nên archive CSV và bảng mới cần `pp` mới để giải. Block vẫn độc lập với nhau, nên song song và truy cập ngẫu nhiên vẫn còn. `-b` đổi cỡ block từ 1 tới 64 MB (mặc định 4, riêng `jpg` và `zip` là 64 để lấy trọn file): block lớn cho file nhỏ hơn, đổi lại ít việc để chia luồng và tốn RAM hơn.
+Bản `pp` cũ từ chối file v3 bằng thông báo rõ ràng. Bản đã biết v3 nhưng chưa biết mã 8 trở lên thì báo block hỏng, nên archive CSV và bảng mới cần `drea` mới để giải. Block vẫn độc lập với nhau, nên song song và truy cập ngẫu nhiên vẫn còn. `-b` đổi cỡ block từ 1 tới 64 MB (mặc định 4, riêng `jpg` và `zip` là 64 để lấy trọn file): block lớn cho file nhỏ hơn, đổi lại ít việc để chia luồng và tốn RAM hơn.
 
 ## Bộ test
 

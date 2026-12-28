@@ -5,10 +5,10 @@
                                 same everywhere, and taken to all machines
   cross.py run DIR OUT          every input, plain and with -x, to OUT/archives and
                                 back; OUT/hashes names what came out
-  cross.py read DIR OUT         restores with this pp what `run` left in OUT
+  cross.py read DIR OUT         restores with this drea what `run` left in OUT
   cross.py same OUT OUT...      are the hashes the same? Exits non-zero if not
 
-The PP environment variable names the pp to use.
+The DREA environment variable names the drea to use.
 """
 import hashlib
 import os
@@ -17,7 +17,7 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PP = os.environ.get("PP", "./pp").split()
+DREA = os.environ.get("DREA", "./drea").split()
 VIDEO = {"clip-70x45.yuv": "70x45", "loud.yuv": "48x32", "pan.yuv": "64x48"}
 
 
@@ -53,7 +53,7 @@ def cases(d):
             path = os.path.join(d, sub, name)
             geometry = ["-g", VIDEO[name]] if name in VIDEO else []
             for mode in ([], ["-x"]):
-                yield path, geometry + mode, "%s-%s%s.pp" % (sub, name, "-x" if mode else "")
+                yield path, geometry + mode, "%s-%s%s.drea" % (sub, name, "-x" if mode else "")
 
 
 def each(work, items):
@@ -65,7 +65,7 @@ def each(work, items):
 
 
 def restores(arc, path):
-    p = subprocess.run(PP + ["v", "-q", arc, path], capture_output=True, timeout=1200)
+    p = subprocess.run(DREA + ["v", "-q", arc, path], capture_output=True, timeout=1200)
     return p.returncode == 0
 
 
@@ -75,7 +75,7 @@ def run(d, out):
     def one(case):
         path, args, name = case
         arc = "%s/archives/%s" % (out, name)
-        p = subprocess.run(PP + ["c", "-q", "--no-verify"] + args + [path, arc], capture_output=True, timeout=1200)
+        p = subprocess.run(DREA + ["c", "-q", "--no-verify"] + args + [path, arc], capture_output=True, timeout=1200)
         if p.returncode:
             return "BAD %s: exit %d, %s" % (name, p.returncode, p.stderr.decode()[-200:].strip())
         return "%s  %s" % (sha256(arc), name) if restores(arc, path) else "BAD %s: does not come back" % name

@@ -4,8 +4,8 @@
  * one cache miss per context. Slot 0 tells contexts apart: a 16-bit tag, and on
  * the line of a byte's first nibble also the last byte seen here and how many
  * times running it was that one. */
-#ifndef PP_CM_LINES_H
-#define PP_CM_LINES_H
+#ifndef DREA_CM_LINES_H
+#define DREA_CM_LINES_H
 
 #include "cm.h"
 
@@ -31,4 +31,4 @@ CM_INLINE void cm_line_seen(cm_slot_t *head, uint32_t byte) {
     head[0] = (hd & 0xFFFF0000u) | rc << 8 | byte;
 }
 
-#endif /* PP_CM_LINES_H */
+#endif /* DREA_CM_LINES_H */

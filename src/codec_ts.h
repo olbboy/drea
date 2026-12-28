@@ -1,8 +1,8 @@
 /* codec_ts.h — time-series float64 codec.
  * Each block is self-contained (no inter-block context) — the "middle-out"
  * property: compression AND decompression can start at any block boundary. */
-#ifndef PP_CODEC_TS_H
-#define PP_CODEC_TS_H
+#ifndef DREA_CODEC_TS_H
+#define DREA_CODEC_TS_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -78,4 +78,4 @@ int ts_decode_rows(const uint8_t *in, size_t inlen, double *out, size_t n, int t
 int    ts_to_int(const double *s, size_t n, int64_t *q, uint8_t *exc, int *k, size_t *nexc);
 double ts_from_int(int64_t q, int k);
 
-#endif /* PP_CODEC_TS_H */
+#endif /* DREA_CODEC_TS_H */

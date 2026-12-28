@@ -14,8 +14,8 @@
  * Probabilities are 11-bit, stored as uint16_t, updated by shifting a fifth of
  * the distance toward the observed outcome.
  */
-#ifndef PP_RANGECODER_H
-#define PP_RANGECODER_H
+#ifndef DREA_RANGECODER_H
+#define DREA_RANGECODER_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -224,4 +224,4 @@ static inline uint32_t rc_tree_price_adapt(rc_prob_t *probs, int nbits, uint32_t
     return price;
 }
 
-#endif /* PP_RANGECODER_H */
+#endif /* DREA_RANGECODER_H */

@@ -4,7 +4,7 @@
 
 ---
 
-This agreement is between you and Alex (minhdatplus@gmail.com), the owner of the pied-piper project ("the Owner"). It covers every Contribution you submit to the project.
+This agreement is between you and Alex (minhdatplus@gmail.com), the owner of the drea project, formerly named pied-piper ("the Owner"). It covers every Contribution you submit to the project.
 
 **1. Definitions.** "Contribution" means any code, documentation, test, data or other work that you intentionally submit for inclusion in the project, for example in a pull request. "You" means the person making the Contribution, and the legal entity on whose behalf it is made, if any.
 
@@ -27,6 +27,6 @@ This agreement is between you and Alex (minhdatplus@gmail.com), the owner of the
 
 **8. How to sign.** Post this sentence from your own GitHub account in your first pull request:
 
-> I have read the pied-piper CLA (CLA.md) and I agree to it for this and all my future contributions.
+> I have read the drea CLA (CLA.md) and I agree to it for this and all my future contributions.
 
 If you contribute on behalf of a company, add its name and state that you are authorised to sign for it. The version of this file in the repository at the time you post is the version you agree to. A later change to it does not bind you until you agree again.

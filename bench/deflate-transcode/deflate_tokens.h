@@ -5,8 +5,8 @@
  * caller re-encodes what it parsed and compares against the input. A stream
  * that fails to reproduce is passed through untouched, so a gap in this code
  * costs ratio, never data. */
-#ifndef PP_DEFLATE_TOKENS_H
-#define PP_DEFLATE_TOKENS_H
+#ifndef DREA_DEFLATE_TOKENS_H
+#define DREA_DEFLATE_TOKENS_H
 
 #include "deflate.h"
 #include <stdlib.h>
@@ -271,4 +271,4 @@ static inline size_t dfl_rebuild(const dfl_parse_t *p, const uint8_t *orig,
     return len;
 }
 
-#endif /* PP_DEFLATE_TOKENS_H */
+#endif /* DREA_DEFLATE_TOKENS_H */

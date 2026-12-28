@@ -6,7 +6,7 @@
  *   0      a file, which has to come back as it was
  *   even   a file whose compressed form gets damaged on the way
  *   odd    a compressed form, after three bytes of size
- * With PP_SEED_DIR set, the compressed form of each file is saved there, as a
+ * With DREA_SEED_DIR set, the compressed form of each file is saved there, as a
  * starting point for the third kind. */
 #include "../../src/codec_cm.h"
 #include <string.h>
@@ -48,7 +48,7 @@ static int decode(const uint8_t *in, size_t c, uint8_t *out, size_t n) {
 
 static void save(const uint8_t *enc, size_t c, size_t n) {
     static int count;
-    const char *dir = getenv("PP_SEED_DIR");
+    const char *dir = getenv("DREA_SEED_DIR");
     char name[512];
     if (!dir) return;
     snprintf(name, sizeof name, "%s/packed-%d", dir, count++);

@@ -5,8 +5,8 @@
  * in existence, and its choices follow from the data, so repeating them costs
  * next to nothing. Written from the published behaviour of the algorithm; no
  * code is shared with zlib. */
-#ifndef PP_DEFLATE_H
-#define PP_DEFLATE_H
+#ifndef DREA_DEFLATE_H
+#define DREA_DEFLATE_H
 
 #include <string.h>
 #include <stdint.h>
@@ -79,4 +79,4 @@ static inline int dfl_agree(const uint8_t *a, const uint8_t *b, int l, int max) 
     return l;
 }
 
-#endif /* PP_DEFLATE_H */
+#endif /* DREA_DEFLATE_H */

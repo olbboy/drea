@@ -5,8 +5,8 @@
  * them out. Taken from templates in open-source libraries (THIRD_PARTY_NOTICES.md) and from
  * the vocabulary of ECMA-376. Part of the format: changing a byte here orphans
  * archives. Written by a script; do not edit. */
-#ifndef PP_OFFICE_DICT_H
-#define PP_OFFICE_DICT_H
+#ifndef DREA_OFFICE_DICT_H
+#define DREA_OFFICE_DICT_H
 
 static const char dict_docx[] =
     "                                        </ans\" typeface=\"\xe7\xad\x89\xe7\xba\xbf Light\"/><a:font scr\" w"
@@ -758,4 +758,4 @@ static const char dict_pptx[] =
     "ormats-package.core-properties+xml\"/><Override PartName=\"/docProps/app.xml\" ContentType=\"application/vnd"
     ".openxmlformats-officedocument.extended-properties+xml\"/></Types>";
 
-#endif /* PP_OFFICE_DICT_H */
+#endif /* DREA_OFFICE_DICT_H */

@@ -2,8 +2,8 @@
  * Writer: caller pre-allocates worst-case capacity; overflow is reported,
  * never silently truncated. Reader: bounded, returns zeros past end (callers
  * validate via sample counts + container CRC). */
-#ifndef PP_BITIO_H
-#define PP_BITIO_H
+#ifndef DREA_BITIO_H
+#define DREA_BITIO_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -88,4 +88,4 @@ static inline uint64_t br_get(br_t *r, int n) {
 
 static inline int br_getbit(br_t *r) { return (int)br_get(r, 1); }
 
-#endif /* PP_BITIO_H */
+#endif /* DREA_BITIO_H */

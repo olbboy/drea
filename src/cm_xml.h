@@ -2,8 +2,8 @@
  *
  * Never wrong, only more or less useful: any bytes will do, and a file that is
  * not XML just gives contexts that say little. */
-#ifndef PP_CM_XML_H
-#define PP_CM_XML_H
+#ifndef DREA_CM_XML_H
+#define DREA_CM_XML_H
 
 #include "cm.h"
 
@@ -67,4 +67,4 @@ CM_INLINE void xml_step(xml_t *x, int c, int before, uint32_t i) {
     } else if (c != '=') x->attr = (x->attr + (uint32_t)c + 1) * XML_MULT;
 }
 
-#endif /* PP_CM_XML_H */
+#endif /* DREA_CM_XML_H */

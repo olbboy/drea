@@ -4,8 +4,8 @@
  * axes of one accelerometer shake together. What the encoder finds of that it
  * writes down as a few whole-number weights; the decoder has only to multiply
  * and add. */
-#ifndef PP_TS_JOIN_H
-#define PP_TS_JOIN_H
+#ifndef DREA_TS_JOIN_H
+#define DREA_TS_JOIN_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -102,4 +102,4 @@ static inline int64_t tsj_fixed(double v, double by, double most, int64_t held) 
 }
 #define TSJ_WIDE 4.0e18
 
-#endif /* PP_TS_JOIN_H */
+#endif /* DREA_TS_JOIN_H */

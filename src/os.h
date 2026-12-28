@@ -1,8 +1,8 @@
-/* os.h — what pp asks of the operating system, apart from threads. Names of files
+/* os.h — what drea asks of the operating system, apart from threads. Names of files
  * are UTF-8 everywhere, and places in a file have 64 bits: on Windows, stdio and
  * stat offer neither of their own accord. */
-#ifndef PP_OS_H
-#define PP_OS_H
+#ifndef DREA_OS_H
+#define DREA_OS_H
 
 #include <stdio.h>
 #include <stdint.h>
@@ -16,4 +16,4 @@ int    os_same(const char *a, const char *b);       /* one file by two names? */
 int    os_cpus(void);
 double os_ms(void);
 
-#endif /* PP_OS_H */
+#endif /* DREA_OS_H */

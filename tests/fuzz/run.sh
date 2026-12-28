@@ -15,22 +15,22 @@ if command -v ffmpeg >/dev/null && ffmpeg -loglevel quiet -encoders | grep -q li
     ffmpeg -loglevel error -y -f lavfi -i "sine=f=330:d=1" -ac 2 -c:a libmp3lame -b:a 96k "$TD/fx/a.mp3" </dev/null
     ffmpeg -loglevel error -y -f lavfi -i "sine=f=330:d=1" -ar 22050 -c:a libmp3lame -b:a 32k "$TD/fx/b.mp3" </dev/null
 fi
-python3 tests/fuzz/gen_seeds.py ./pp "$TD/fx" "$TD/seeds"
-${CC:-cc} -O2 -std=c99 -pthread -o "$TD/mix" tests/mix.c $(ls src/*.c | grep -v pp_main) -lm
+python3 tests/fuzz/gen_seeds.py ./drea "$TD/fx" "$TD/seeds"
+${CC:-cc} -O2 -std=c99 -pthread -o "$TD/mix" tests/mix.c $(ls src/*.c | grep -v drea_main) -lm
 MIX_SEEDS="$TD/seeds/block" "$TD/mix" "$TD/fx/echo.f64:2" "$TD/fx/table-7.f64:7" "$TD/fx/related.f64:11" "$TD/fx/holes.f64" \
     "$TD/fx/step-lost.f64" "$TD/fx/tiny.f64" "$TD/fx/few-levels.f64" "$TD/fx/float32-raw.f64" "$TD/fx/computed.f64" \
     "$TD/fx/written-odd.f64" "$TD/fx/table-written.f64:5"
-cp tests/fuzz/found/*.pp "$TD/seeds/archive/"
+cp tests/fuzz/found/*.drea "$TD/seeds/archive/"
 python3 - "$TD" <<'EOF'
 import base64, io, sys, zipfile
 z = zipfile.ZipFile(io.BytesIO(base64.b64decode(open("tests/office.b64").read())))
 for n in z.namelist():
     open(sys.argv[1] + ("/seeds/archive/" if n.endswith(".pp") else "/packed/") + n, "wb").write(z.read(n))
 EOF
-for f in 7z9 zopfli; do ./pp c -q -k zip "$TD/packed/$f.zip" "$TD/seeds/archive/$f.pp"; done
+for f in 7z9 zopfli; do ./drea c -q -k zip "$TD/packed/$f.zip" "$TD/seeds/archive/$f.drea"; done
 mkdir "$TD/seeds/pack"
 for f in "$TD/packed"/*; do { printf '\0'; cat "$f"; } > "$TD/seeds/pack/$(basename "$f")"; done
-case " $* " in *" pack "*) PP_SEED_DIR="$TD/seeds/pack" ./fuzz-pack "$TD/seeds/pack"/* >/dev/null 2>&1 || true ;; esac
+case " $* " in *" pack "*) DREA_SEED_DIR="$TD/seeds/pack" ./fuzz-pack "$TD/seeds/pack"/* >/dev/null 2>&1 || true ;; esac
 pids=""
 for t in "$@"; do
     mkdir -p "fuzz-corpus/$t"

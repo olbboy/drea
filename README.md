@@ -1,28 +1,30 @@
-# pied-piper
+# drea
 
-Bộ nén **không mất dữ liệu** cho JPEG, MP3, zip/docx/PNG, bảng CSV, video thô, chuỗi thời gian và byte tổng quát. Viết bằng C99 thuần, khoảng 20.000 dòng, không cần thư viện ngoài.
+**drea** là bộ nén không mất dữ liệu, hiểu được thứ nó đang nén. Nó tháo JPEG, MP3, PNG, file Office, bảng CSV, video thô và số đo cảm biến ra theo đúng cấu trúc của từng loại, rồi khi giải nén dựng lại đúng từng byte.
 
-Mã nguồn công khai, **miễn phí cho mục đích phi thương mại**. Dùng trong kinh doanh cần [giấy phép thương mại](COMMERCIAL.md).
+Viết bằng C99 thuần, khoảng 20.000 dòng, không cần thư viện ngoài. Mã nguồn công khai, **miễn phí cho mục đích phi thương mại**; dùng trong kinh doanh cần [giấy phép thương mại](COMMERCIAL.md).
 
-## Bài toán
+## Nguồn cảm hứng: pied-piper
 
-Bộ nén tổng quát như gzip hay zstd chỉ nhìn thấy byte. Chúng bỏ qua cấu trúc mà ta biết trước: số đo cảm biến thay đổi chậm, khung hình sau giống khung hình trước, còn bên trong MP3 và JPEG là hệ số tần số được ghi bằng bảng mã của thập niên 1990.
+drea được truyền cảm hứng từ **pied-piper**, theo hai nghĩa.
 
-Bộ nén chuyên biệt khai thác được cấu trúc đó, nhưng thường chỉ làm một loại dữ liệu, và số đo của chúng khó kiểm lại. pied-piper gom nhiều codec chuyên biệt vào một công cụ, kèm cách để bất kỳ ai cũng kiểm được từng con số.
+**Pied Piper trong phim.** Đây là công ty khởi nghiệp hư cấu của loạt phim *Silicon Valley* (HBO), nổi tiếng với thuật toán nén "middle-out". Thuật toán ấy không có thật, và không bộ nén nào làm nhỏ được mọi loại dữ liệu. Nhưng nó gợi ra một câu hỏi thật: nếu làm nghiêm túc, đo đạc đàng hoàng, thì đi được tới đâu? Phần nào là hư cấu, phần nào là khoa học đã được tách riêng trong [báo cáo nghiên cứu](plans/reports/research-260813-0223-pied-piper-algorithm-fact-vs-fiction-report.md) mở đầu dự án.
 
-## Mục tiêu và hiện trạng
+**Dự án pied-piper.** Câu trả lời đầu tiên là một dự án mang chính tên đó, với lệnh `pp`. drea kế thừa trực tiếp mã nguồn, định dạng file, bộ test và toàn bộ số đo của nó, rồi đi tiếp dưới tên mới.
 
-| Mục tiêu | Hiện trạng |
-|---|---|
-| Khôi phục đúng từng byte | 133 test đạt. 1.560 archive bị cố ý phá: không cái nào cho output sai |
-| File nhỏ hơn công cụ tốt nhất cho từng loại | Đạt trên tổng của cả 11 nhóm đã đo, bằng chế độ tốt nhất |
-| Nhanh khi cần nhanh | Codec `ts`, file một cột, một luồng: nén 69 MB/s (111 nếu bỏ tự kiểm), giải 160 MB/s; 4 luồng: 195 và 435 MB/s. Bảng cảm biến thật, một luồng, bỏ tự kiểm: nén 61–69, giải 134–160 MB/s (đo sau, lúc máy ảo nhanh hơn khoảng 20%); file vài chục KB nén chậm hơn nhiều |
-| RAM không tăng theo cỡ file | Codec `ts`, 4 luồng: file 2 GB nén hết 14 MB, file 128 MB hết 13 MB. Bảng 39 cột, 1 GB: 139 MB |
-| Ai cũng kiểm lại được | 127 file có SHA-256, và [ARM64 cho 254 archive trùng](plans/reports/benchmark-261227-2030-pied-piper-arm64-max-check-report.md) bản công bố trên x86-64; Linux x86-64, ARM, macOS và Windows cho archive trùng từng byte trên 190 file mẫu |
+Trong drea, "middle-out" có một nghĩa cụ thể: mỗi khối dữ liệu được nén độc lập, nên có thể bắt đầu nén hoặc giải từ giữa file, từ hai đầu, hay ở mọi chỗ cùng lúc.
+
+## Vì sao cần drea
+
+Bộ nén tổng quát như gzip hay zstd chỉ nhìn thấy byte. Chúng bỏ qua những điều ta biết trước: số đo cảm biến thay đổi chậm, khung hình sau giống khung hình trước, còn bên trong MP3 và JPEG là hệ số tần số được ghi bằng bảng mã của thập niên 1990.
+
+Bộ nén chuyên biệt khai thác được cấu trúc đó, nhưng thường chỉ làm một loại dữ liệu, và số đo của chúng khó kiểm lại. drea gom nhiều codec (bộ mã hoá cho một loại dữ liệu) vào một công cụ, kèm cách để ai cũng kiểm được từng con số.
+
+## Kết quả
 
 Dung lượng tiết kiệm được, càng cao càng tốt:
 
-| Dữ liệu | `pp` thường | `pp` tốt nhất | Đối thủ mạnh nhất đã đo |
+| Dữ liệu | `drea` thường | `drea` tốt nhất | Đối thủ mạnh nhất đã đo |
 |---|---:|---:|---:|
 | JPEG từ Scratch, 54 ảnh | 2,87% | **22,19%** | 18,30% (Lepton) |
 | JPEG từ endless-sky, 18 ảnh | 0,99% | **20,68%** | 15,24% (Lepton) |
@@ -37,29 +39,20 @@ Dung lượng tiết kiệm được, càng cao càng tốt:
 | CSV cảm biến **thật**, 6 file | 86,60% | **95,43%** | 93,90% (OpenZL có huấn luyện) |
 | Cảm biến **thật**, 12 bảng, để cả bảng trong một file | 93,33% | **94,05%** | 90,93% (Pcodec mức 12) ¹ |
 
-¹ OpenZL **có huấn luyện trước** chỉ chạy xong 10 trong 12 bảng. Trên 10 bảng đó nó đạt 92,45%, `-x` 94,39%, `pp` thường 93,42%.
+"Tốt nhất" là tuỳ chọn `-x`, hoặc codec riêng với MP3, JPEG và zip; ba loại này được nhận ra tự động. Đây là số trên tổng của cả nhóm: drea không thắng ở từng file, xem [Giới hạn](#giới-hạn).
 
-"Tốt nhất" là `-x`, hoặc codec riêng với MP3, JPEG và zip; ba loại này được nhận ra tự động. Số từng file ở báo cáo [file văn phòng](plans/reports/benchmark-261226-1100-pied-piper-office-report.md), báo cáo [ảnh chụp màn hình trong file văn phòng](plans/reports/benchmark-261226-1400-pied-piper-jumps-report.md), báo cáo [PNG](plans/reports/benchmark-261227-2300-pied-piper-png-report.md), báo cáo [JPEG và zip](plans/reports/benchmark-261225-1600-pied-piper-jpeg-zip-fuzz-report.md) và báo cáo [các nhóm còn lại](plans/reports/benchmark-261225-1130-pied-piper-context-mixing-mp3-verify-report.md), báo cáo [cảm biến thật](plans/reports/benchmark-261225-2000-pied-piper-real-sensor-data-report.md), báo cáo [`ts` mới](plans/reports/benchmark-261226-0400-pied-piper-ts-grid-report.md), báo cáo [bảng nhiều cột](plans/reports/benchmark-261226-0600-pied-piper-ts-table-report.md) và báo cáo [CSV](plans/reports/benchmark-261225-2100-pied-piper-csv-codec-report.md).
+¹ OpenZL **có huấn luyện trước** chỉ chạy xong 10 trong 12 bảng. Trên 10 bảng đó nó đạt 92,45%, `drea -x` 94,39%, `drea` thường 93,42%.
 
-## Giới hạn
+Ngoài dung lượng:
 
-- **Chế độ tốt nhất rất chậm.** 0,13–0,9 MB/s mỗi luồng, giải nén chậm gần như nén (bảng cảm biến giải nhanh hơn nén: 398 MB, 4 luồng, nén 0,81 và giải 7,1 MB/s, [báo cáo](plans/reports/benchmark-261227-0030-pied-piper-ts-x-restore-report.md)), khoảng 80–180 MB RAM cho một luồng ở các file đã đo. Riêng `jpg` và `zip` giữ cả file trong bộ nhớ, tới 64 MB mỗi khối, nên file lớn tốn hơn nhiều. Với zip, tốc độ tính theo dữ liệu **đã bung**: docx 38 KB bung ra 917 KB mất 5 giây. PNG cũng tính theo điểm ảnh đã bung: khoảng 0,5 MB/s cho mỗi chiều trên 87 ảnh thật ([báo cáo](plans/reports/benchmark-261228-1330-pied-piper-png-layers-report.md)). Ảnh chụp cỡ lớn cũng khoảng 0,5 MB/s: một ảnh 12 megapixel mất 60–85 giây mỗi chiều và khoảng 0,3 GB RAM, còn JPEG XL giải trong dưới 10 giây. Ảnh chụp có nhiều vùng lặp hay rất mịn (5 trong 15 ảnh đã đo) vẫn chậm bằng nửa mức đó ([báo cáo](plans/reports/benchmark-261228-2100-pied-piper-png-photo-speed-report.md)). Hợp với lưu trữ lâu dài, không hợp với dữ liệu nóng.
-- **JPEG nhỏ hơn Lepton nhưng chậm hơn khoảng 38 lần:** 0,21 so với 8 MB/s, một luồng, cả hai chiều. Ảnh cỡ 70 KB mất khoảng 0,35 giây.
-- **Với dữ liệu cảm biến thật, `pp` nhỏ hơn Pcodec nhưng chậm hơn.** So với Pcodec mức 8: nhỏ hơn 29,7% trên 12 bảng, nhưng chỉ 5,1% trên 9 bảng giữ riêng để kiểm; giải chậm hơn khoảng 15 lần, và còn thua ở 2 trên 21 bảng đó (0,6% và 10,7%).
-- **Bảng nhiều cột hãy để chung một file `.f64`, đừng tách ra.** `pp` tự tách cột và đoán cột này từ cột kia, nên nhỏ hơn nén từng cột. Lợi tuỳ dữ liệu: 14,8% trên 12 bảng nhà máy, chỉ 1,0% trên 9 bảng giữ riêng để kiểm ([báo cáo](plans/reports/benchmark-261226-1500-pied-piper-ts-join-report.md)). Đổi lại, nén 12 bảng nhà máy chậm hơn khoảng một phần ba so với khi không đoán chéo; hai tập còn lại không chậm hơn ([báo cáo tốc độ](plans/reports/benchmark-261227-0400-pied-piper-ts-speed-3-report.md)). Khi các cột cùng loại nằm cạnh nhau (nhiều chuỗi pin, nhiều trạm đo), `pp` nay thường nhận đúng số cột và file nhỏ đi 4–23%, nhưng nén và giải bảng đó chậm hơn; vài bảng vẫn còn nhận sót, mất 1–3% ([báo cáo](plans/reports/benchmark-261227-0610-pied-piper-ts-columns-report.md)).
-- **Nếu dữ liệu đang là CSV và cần nhỏ nhất, cứ để nguyên CSV rồi dùng `-x`.** Trên 5 file đo được cả hai dạng, tổng nhỏ hơn 12% so với cách tốt nhất nén các con số, dù ở 2 file thì lớn hơn 1–2%. CSV không có `-x` thì `pp` vẫn thua `xz` và `zstd -19`.
-- **Không thắng ở mọi file.** dx-audio V2 hơn 2,5% ở một bài nhạc, `zpaq` hơn ở một file lớn, x264 hơn sát nút ở một clip. paq8px và cmix chưa được so và nhiều khả năng còn nhỏ hơn.
-- **File Office: nhỏ lợi nhiều, lớn lợi ít.** File dưới 50 KB giảm 72,0%, file trên 200 KB giảm 60,4%. Bản `pp` cũ không giải được archive Office tạo từ 26/12/2026.
-- **PNG kèm nhiều dữ liệu ngoài điểm ảnh lợi ít.** `pp` giữ lại từng byte của file, còn WebP và JPEG XL bỏ phần đó. Trên 87 ảnh, `pp` lớn hơn WebP ở 14 file, phần lớn vì lý do này. Archive chứa PNG tạo từ ngày 27/12/2026, và archive chứa ảnh chụp PNG tạo từ ngày 28/12/2026, cần `pp` mới để giải.
-- **MP4 không nhỏ đi.** pp chưa có codec cho H.264. JPEG, PNG và zip lớn hơn 8 MB mặc định đi đường nhanh, vì chế độ này mất hơn nửa phút cho mỗi MB zip. Với ảnh chụp PNG, đường nhanh gần như không giảm được gì; muốn nhỏ thì thêm `-k jpg` hoặc `-k zip`.
-- **Video thường thua ở vài loại cảnh.** Không có `-x` thì x264 lossless vẫn nhỏ hơn ở cảnh tĩnh và ảnh chụp chi tiết.
-- **Trùng lặp tầm xa bị bỏ lỡ** vì mỗi block được nén độc lập. Đây là đánh đổi có chủ ý.
-- **File `.pp` lạ vẫn cần cẩn thận.** Mọi bộ giải đã qua fuzz theo độ phủ và không còn lỗi bộ nhớ nào được biết, nhưng chưa ai bên ngoài kiểm độc lập. File độc vẫn có thể bắt máy chạy rất lâu, nên hãy đặt giới hạn thời gian và RAM.
-- **Đã kiểm trên bốn hệ, chưa phải mọi hệ.** Linux x86-64, ARM Linux, macOS ([báo cáo](plans/reports/test-261227-0940-pied-piper-arm-macos-report.md), [tốc độ](plans/reports/benchmark-261227-1130-pied-piper-arm-macos-speed-report.md)) và Windows x86-64 ([báo cáo](plans/reports/test-261227-1600-pied-piper-windows-report.md)) chạy đúng và cho archive trùng từng byte. Máy big-endian (IBM Z) cũng vậy, nhưng mới thử trên máy giả lập ([báo cáo](plans/reports/test-261227-1930-pied-piper-big-endian-report.md)). Chưa thử Windows trên ARM, máy 32 bit và trình dịch MSVC.
+| Điều được hứa | Hiện trạng |
+|---|---|
+| Khôi phục đúng từng byte | 133 test đạt. Trong 1.640 archive bị cố ý phá, không cái nào cho ra dữ liệu sai |
+| Nhanh khi cần nhanh | Codec `ts`, file một cột, một luồng: nén 69 MB/s (111 nếu bỏ tự kiểm), giải 160 MB/s. Bốn luồng: 195 và 435 MB/s. Bảng cảm biến thật, một luồng, bỏ tự kiểm: nén 61–69, giải 134–160 MB/s (đo sau, lúc máy ảo nhanh hơn khoảng 20%). File vài chục KB nén chậm hơn nhiều |
+| RAM không tăng theo cỡ file | Codec `ts`, 4 luồng: file 128 MB nén hết 13 MB, file 2 GB hết 14 MB. Bảng 39 cột, 1 GB: 139 MB |
+| Archive giống nhau trên mọi hệ đã thử | Linux x86-64, ARM, macOS và Windows trùng từng byte trên 190 file mẫu |
 
-> **Archive `ts` tạo từ ngày 26/12/2026 cần `pp` mới để giải.** Riêng cột gốc là float32 nén từ ngày 27/12/2026 cần bản từ ngày đó trở đi ([báo cáo](plans/reports/benchmark-261227-0830-pied-piper-ts-float-report.md)). Bản cũ hơn báo lỗi chứ không cho ra dữ liệu sai. Chiều ngược lại vẫn đọc được.
-
-> Nếu có archive `ts` tạo bằng bản cũ hơn bản này, hãy kiểm bằng `pp t` khi còn giữ file gốc. Hai lỗi đã sửa ngày 25/12/2026 từng khiến archive không giải được: cột timestamp micro giây bị ngắt từ 6 giờ trở lên, và cột số thập phân có giá trị −0,0 (tìm ra trên dữ liệu cảm biến thật).
+Số từng file nằm trong các báo cáo: [file Office](plans/reports/benchmark-261226-1100-pied-piper-office-report.md) và [ảnh chụp màn hình bên trong](plans/reports/benchmark-261226-1400-pied-piper-jumps-report.md) · [PNG](plans/reports/benchmark-261227-2300-pied-piper-png-report.md) và [ảnh chụp cỡ lớn](plans/reports/benchmark-261228-2100-pied-piper-png-photo-speed-report.md) · [JPEG, zip](plans/reports/benchmark-261225-1600-pied-piper-jpeg-zip-fuzz-report.md) · [MP3, video, byte tổng quát](plans/reports/benchmark-261225-1130-pied-piper-context-mixing-mp3-verify-report.md) · [cảm biến](plans/reports/benchmark-261225-2000-pied-piper-real-sensor-data-report.md), [codec `ts`](plans/reports/benchmark-261226-0400-pied-piper-ts-grid-report.md), [bảng nhiều cột](plans/reports/benchmark-261226-0600-pied-piper-ts-table-report.md) · [CSV](plans/reports/benchmark-261225-2100-pied-piper-csv-codec-report.md).
 
 ## Dùng nhanh
 
@@ -67,7 +60,25 @@ Dung lượng tiết kiệm được, càng cao càng tốt:
 make
 ```
 
-Trên Windows, cài [MSYS2](https://www.msys2.org), mở cửa sổ UCRT64 rồi chạy hai lệnh dưới. `pp.exe` tạo ra chạy được từ PowerShell, không cần MSYS2 nữa.
+```bash
+./drea c report.docx out.drea    # nén, tự chọn codec theo nội dung
+./drea d out.drea report.docx    # giải nén
+./drea t out.drea                # kiểm archive, không ghi gì
+./drea v out.drea report.docx    # so archive với bản gốc
+```
+
+Chọn cách nén theo dữ liệu:
+
+```bash
+./drea c data.f64 out.drea       # số đo float64, nhận ra theo đuôi .f64
+./drea c song.mp3 out.drea       # MP3, JPEG, PNG, zip, gzip, Y4M nhận ra theo nội dung
+./drea c -x log.csv out.drea     # nhỏ nhất nhưng chậm; CSV được mã hoá theo từng cột
+./drea c -g 1920x1080 raw.yuv out.drea    # video thô không có header thì cần kích thước
+```
+
+`ts`, `-x`, `mp3`, `jpg` và `zip` đọc lại archive từ đĩa rồi so với bản gốc trước khi báo thành công. Chạy `./drea` không tham số để xem mọi tuỳ chọn.
+
+**Trên Windows:** cài [MSYS2](https://www.msys2.org), mở cửa sổ UCRT64 rồi chạy hai lệnh dưới. `drea.exe` tạo ra chạy được từ PowerShell, không cần MSYS2 nữa.
 
 ```bash
 pacman -S make mingw-w64-ucrt-x86_64-gcc
@@ -77,43 +88,13 @@ pacman -S make mingw-w64-ucrt-x86_64-gcc
 make CC=gcc
 ```
 
-```bash
-./pp c data.f64 out.pp     # nén, tự chọn codec
-./pp c -x data.bin out.pp  # nhỏ nhất, chậm
-./pp c -x log.csv out.pp   # bảng CSV, mã hoá theo từng cột
-./pp c song.mp3 out.pp     # MP3, khôi phục đúng từng byte
-./pp c photo.jpg out.pp    # JPEG, cũng vậy
-./pp c report.docx out.pp  # zip, docx, xlsx, jar, gzip, PNG
-./pp d out.pp data.f64     # giải nén
-./pp t out.pp              # kiểm archive, không ghi gì
-./pp v out.pp data.f64     # so archive với bản gốc
-```
-
-Y4M, MP3, JPEG, zip, gzip và PNG được nhận ra theo nội dung, `.f64` theo tên, còn lại dùng codec tổng quát. Video thô không có header cần kích thước:
-
-```bash
-./pp c -g 1920x1080 raw.yuv out.pp
-```
-
-`ts`, `-x`, `mp3`, `jpg` và `zip` đọc lại archive từ đĩa rồi so với bản gốc trước khi báo thành công.
-
-| Lệnh | Việc |
-|---|---|
-| `make test` | 129 test khôi phục, có cả archive bị phá |
-| `make test-san` | chạy lại cả 129 test trên bản dừng ngay ở mọi truy cập sai hay phép tính không xác định |
-| `make test-fuzz` | phá bộ giải dưới ASan và UBSan |
-| `make fuzz` | fuzz theo độ phủ bằng libFuzzer, cần clang |
-| `make test-heavy` | file 4 GB với trần RAM 500 MB |
-| `make demo` | so với gzip, zstd, lz4 |
-| `make bench-max-check` | tải corpus, nén lại, so hash với bản đã công bố |
-
-## Kiến trúc
+## Cách hoạt động
 
 ```
-file ─► cắt block ─► mỗi block nén độc lập, song song ─► container có bảng chỉ mục + CRC-32
+file ─► cắt khối ─► mỗi khối nén độc lập, song song ─► archive có bảng chỉ mục + CRC-32
 ```
 
-Không block nào cần block bên cạnh. Nhờ vậy nén và giải chia được cho mọi nhân, giải được một block bất kỳ, và RAM chỉ phụ thuộc số luồng nhân cỡ block.
+Không khối nào cần khối bên cạnh. Nhờ vậy nén và giải chia được cho mọi nhân, giải được một khối bất kỳ, và RAM chỉ phụ thuộc số luồng nhân cỡ khối.
 
 | Codec | Dữ liệu | Ý tưởng chính |
 |---|---|---|
@@ -125,9 +106,66 @@ Không block nào cần block bên cạnh. Nhờ vậy nén và giải chia đư
 | `csv` | bảng CSV, chỉ với `-x` | giữ nguyên chữ, xếp theo cột, đoán ô kế tiếp từ hàng trên, cột liên quan và đồng hồ |
 | `zip` | zip, docx, xlsx, pptx, jar, gzip, PNG | mở ra nén phần ruột, đoán lại các lựa chọn của bộ nén gốc và chỉ ghi chỗ sai; biết sẵn khuôn mẫu của file Office; PNG có mô hình điểm ảnh riêng |
 
-`-x` thay phần mã hoá của ba codec đầu bằng **trộn context**: khoảng 20 dự đoán cho mỗi bit, một mạng nhỏ học trọng số ngay trong lúc chạy. Tất cả dùng số nguyên, nên archive không đổi theo compiler hay máy đã thử.
+`-x` thay phần mã hoá của ba codec đầu bằng **trộn context**: khoảng 20 dự đoán cho mỗi bit, một mạng nhỏ học trọng số ngay trong lúc chạy. Tất cả dùng số nguyên, nên archive không đổi theo trình dịch hay máy đã thử.
 
-Chi tiết: [chế độ thường](docs/pied-piper-compressor.md), [chế độ tỷ lệ cao và MP3](docs/max-mode.md).
+Chi tiết: [chế độ thường](docs/drea-compressor.md), [chế độ tỷ lệ cao và MP3](docs/max-mode.md).
+
+## Giới hạn
+
+**Tốc độ và bộ nhớ**
+
+- **Chế độ tốt nhất rất chậm:** 0,13–0,9 MB/s mỗi luồng, giải chậm gần như nén, khoảng 80–180 MB RAM một luồng ở các file đã đo. Hợp với lưu trữ lâu dài, không hợp với dữ liệu nóng. Riêng bảng cảm biến giải nhanh hơn nén: 398 MB, 4 luồng, nén 0,81 và giải 7,1 MB/s ([báo cáo](plans/reports/benchmark-261227-0030-pied-piper-ts-x-restore-report.md)).
+- **`jpg` và `zip` giữ cả file trong bộ nhớ,** tới 64 MB mỗi khối. Tốc độ của zip tính theo dữ liệu **đã bung**: docx 38 KB bung ra 917 KB mất 5 giây.
+- **PNG khoảng 0,5 MB/s mỗi chiều,** tính theo điểm ảnh đã bung. Một ảnh 12 megapixel mất 60–85 giây và khoảng 0,3 GB RAM, còn JPEG XL giải trong dưới 10 giây. Ảnh có nhiều vùng lặp hay rất mịn (5 trong 15 ảnh đã đo) chậm gấp đôi ([báo cáo](plans/reports/benchmark-261228-2100-pied-piper-png-photo-speed-report.md)).
+- **JPEG chậm hơn Lepton khoảng 38 lần:** 0,21 so với 8 MB/s, một luồng, cả hai chiều. Ảnh 70 KB mất khoảng 0,35 giây.
+- **File lớn hơn 8 MB:** JPEG, PNG và zip mặc định đi đường nhanh. Với ảnh chụp PNG, đường này gần như không giảm được gì. Muốn nhỏ nhất thì thêm `-k jpg` hoặc `-k zip`.
+
+**Tỷ lệ nén**
+
+- **Không thắng ở mọi file.** dx-audio V2 hơn 2,5% ở một bài nhạc, `zpaq` hơn ở một file lớn, x264 hơn sát nút ở một clip. Chưa so với paq8px và cmix, nhiều khả năng còn nhỏ hơn.
+- **MP4 không nhỏ đi,** vì chưa có codec cho H.264. Với video thô, không có `-x` thì x264 lossless vẫn nhỏ hơn ở cảnh tĩnh và ảnh chụp chi tiết.
+- **Cảm biến thật:** so với Pcodec mức 8, drea nhỏ hơn 29,7% trên 12 bảng nhưng chỉ 5,1% trên 9 bảng giữ riêng để kiểm, còn thua ở 2 trên 21 bảng đó, và giải chậm hơn khoảng 15 lần.
+- **Bảng nhiều cột nên để chung một file `.f64`.** drea đoán cột này từ cột kia nên nhỏ hơn nén từng cột: 14,8% trên 12 bảng nhà máy, chỉ 1,0% trên 9 bảng giữ riêng ([báo cáo](plans/reports/benchmark-261226-1500-pied-piper-ts-join-report.md)). Đổi lại, nén 12 bảng nhà máy chậm hơn khoảng một phần ba ([báo cáo tốc độ](plans/reports/benchmark-261227-0400-pied-piper-ts-speed-3-report.md)); bảng có nhiều cột cùng loại nằm cạnh nhau cũng nén và giải chậm hơn. Vài bảng vẫn bị nhận sót cột, mất 1–3% ([báo cáo](plans/reports/benchmark-261227-0610-pied-piper-ts-columns-report.md)).
+- **Dữ liệu đang là CSV thì cứ để nguyên và dùng `-x`,** nếu cần nhỏ nhất. Trên 5 file đo được cả hai dạng, tổng nhỏ hơn 12% so với cách tốt nhất nén các con số, dù ở 2 file thì lớn hơn 1–2%. CSV không có `-x` thì drea vẫn thua `xz` và `zstd -19`.
+- **File Office: nhỏ lợi nhiều, lớn lợi ít.** File dưới 50 KB giảm 72,0%, trên 200 KB giảm 60,4%.
+- **PNG kèm nhiều dữ liệu ngoài điểm ảnh lợi ít.** drea giữ lại từng byte của file, còn WebP và JPEG XL bỏ phần đó. Trên 87 ảnh, drea lớn hơn WebP ở 14 file, phần lớn vì lý do này.
+- **Trùng lặp ở rất xa nhau bị bỏ lỡ** vì mỗi khối được nén độc lập. Đây là đánh đổi có chủ ý.
+
+**An toàn và nền tảng**
+
+- **Archive lạ vẫn cần cẩn thận.** Mọi bộ giải đã qua fuzz (thử bằng dữ liệu phá ngẫu nhiên) và không còn lỗi bộ nhớ nào được biết, nhưng chưa ai bên ngoài kiểm độc lập. File độc vẫn có thể bắt máy chạy rất lâu, nên hãy đặt giới hạn thời gian và RAM.
+- **Đã kiểm trên** Linux x86-64, ARM Linux và macOS ([báo cáo](plans/reports/test-261227-0940-pied-piper-arm-macos-report.md)), Windows x86-64 ([báo cáo](plans/reports/test-261227-1600-pied-piper-windows-report.md)). Máy big-endian (IBM Z) mới thử trên máy giả lập ([báo cáo](plans/reports/test-261227-1930-pied-piper-big-endian-report.md)). Chưa thử Windows trên ARM, máy 32 bit và trình dịch MSVC.
+
+## Dành cho người từng dùng pied-piper
+
+- **Archive `.pp` cũ vẫn giải được:** `./drea d cu.pp ban-goc`. drea nhận archive theo nội dung, không theo đuôi file.
+- **Định dạng không đổi.** Bốn byte đầu của archive vẫn là `PPMO`, dấu vết của tên cũ, và archive trùng từng byte với bản `pp` ngay trước khi đổi tên.
+- **Những thứ đã đổi:** lệnh `pp` thành `drea`, đuôi gợi ý `.pp` thành `.drea`, biến môi trường và cờ dịch `PP_...` thành `DREA_...`.
+- **Những thứ giữ nguyên:** thư mục `plans/` là hồ sơ có ngày tháng, nên vẫn ghi tên pied-piper và lệnh `pp`. Các báo cáo tháng 8 còn ghi đường dẫn `tools/pied-piper/`, vì khi ấy dự án nằm trong một repo khác.
+
+Nếu còn dùng một bản `pp` cũ ở nơi khác, nó có thể không đọc được archive mới. Bản cũ báo lỗi chứ không cho ra dữ liệu sai:
+
+| Archive chứa | Tạo từ ngày này thì cần bản từ ngày đó trở đi |
+|---|---|
+| `ts`, file Office | 26/12/2026 |
+| PNG; `ts` có cột gốc là float32 | 27/12/2026 |
+| PNG ảnh chụp | 28/12/2026 |
+
+> Archive `ts` tạo **trước ngày 25/12/2026** nên được kiểm bằng `./drea v` khi còn giữ file gốc. Hai lỗi đã sửa hôm đó từng khiến archive không giải được: cột timestamp micro giây bị ngắt từ 6 giờ trở lên, và cột số thập phân có giá trị −0,0.
+
+## Tự kiểm lại
+
+| Lệnh | Việc |
+|---|---|
+| `make test` | 133 test khôi phục, có cả archive bị phá |
+| `make test-san` | chạy lại các test đó trên bản dừng ngay ở mọi truy cập sai hay phép tính không xác định |
+| `make test-fuzz` | phá bộ giải dưới ASan và UBSan |
+| `make fuzz` | fuzz theo độ phủ bằng libFuzzer, cần clang |
+| `make test-heavy` | file 4 GB với trần RAM 500 MB |
+| `make demo` | so với gzip, zstd, lz4 |
+| `make bench-max-check` | tải 127 file có SHA-256, nén lại, so hash với bản đã công bố |
+
+Lần chạy đầy đủ gần nhất của `bench-max-check` là [trên ARM64](plans/reports/benchmark-261227-2030-pied-piper-arm64-max-check-report.md): 254 archive, trùng hết với bản công bố trên x86-64.
 
 ## Bài toán đang mở
 
@@ -137,18 +175,20 @@ Chi tiết: [chế độ thường](docs/pied-piper-compressor.md), [chế độ
 
 Mốc cần vượt cho từng mục ở [ROADMAP.md](ROADMAP.md).
 
-## Cách đóng góp
+## Đóng góp
 
-Có ích nhất là một file làm `pp` hỏng, hoặc một phép đo cho thấy số ở đây sai. Hai việc này không cần thủ tục gì. Đóng góp mã cần đồng ý với [CLA](CLA.md), vì dự án có bán giấy phép thương mại. Cách làm ở [CONTRIBUTING.md](CONTRIBUTING.md).
+Có ích nhất là một file làm drea hỏng, hoặc một phép đo cho thấy số ở đây sai. Hai việc này không cần thủ tục gì. Đóng góp mã cần đồng ý với [CLA](CLA.md), vì dự án có bán giấy phép thương mại. Cách làm ở [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Kết quả âm cũng được giữ lại kèm số đo trong `docs/` và `plans/reports/`, để lần thử sau bắt đầu từ phép đo chứ không từ đầu. Các báo cáo tháng 8 ghi đường dẫn `tools/pied-piper/` vì dự án khi ấy nằm trong một repo khác.
+Kết quả âm cũng được giữ lại kèm số đo trong `docs/` và `plans/reports/`, để lần thử sau bắt đầu từ phép đo chứ không từ đầu.
 
 ## Giấy phép
 
 [PolyForm Noncommercial 1.0.0](LICENSE). Được dùng, sửa và chia sẻ cho mục đích phi thương mại. Đây không phải giấy phép mã nguồn mở theo định nghĩa của OSI, vì có giới hạn mục đích sử dụng.
 
 - **Dùng cho kinh doanh:** xem [COMMERCIAL.md](COMMERCIAL.md), liên hệ minhdatplus@gmail.com.
-- **Phiên bản cũ:** tới và gồm commit `2869ba1` vẫn theo [MIT](LICENSES/MIT.txt).
+- **Phiên bản cũ của pied-piper:** tới và gồm commit `2869ba1` vẫn theo [MIT](LICENSES/MIT.txt).
 - **Mã bên thứ ba:** xem [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+drea không liên quan tới HBO hay loạt phim *Silicon Valley*.
 
 Required Notice: Copyright (c) 2026 Alex (minhdatplus@gmail.com)

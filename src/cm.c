@@ -39,7 +39,7 @@ void cm_init(void) {
     for (int n = 0; n < 1024; n++) cm_rate_tab[n] = 131072 / (2 * n + 3);
 #ifdef CM_AVX2
     __builtin_cpu_init();
-    cm_avx2 = __builtin_cpu_supports("avx2") && !getenv("PP_PLAIN");      /* the tests compare */
+    cm_avx2 = __builtin_cpu_supports("avx2") && !getenv("DREA_PLAIN");      /* the tests compare */
 #endif
     cm_ready = 1;
 }

@@ -5,8 +5,8 @@
  * the suitable ones came out smallest. The slow context-mixing methods live
  * here, and so does the promise that asking for them can never do worse than
  * storing the block. */
-#ifndef PP_BLOCK_MAX_H
-#define PP_BLOCK_MAX_H
+#ifndef DREA_BLOCK_MAX_H
+#define DREA_BLOCK_MAX_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -33,4 +33,4 @@ size_t bm_encode(int codec, const uint8_t *in, size_t n, const vid_geom_t *g,
 int bm_decode(int codec, const uint8_t *in, size_t inlen, uint8_t *out, size_t n,
               const vid_geom_t *g, int threads);
 
-#endif /* PP_BLOCK_MAX_H */
+#endif /* DREA_BLOCK_MAX_H */

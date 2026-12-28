@@ -5,8 +5,8 @@
  * and random access to any group. Inside a block, each frame picks its own
  * prediction mode, so a static scene still exploits frame-to-frame redundancy
  * without any cross-block reference. */
-#ifndef PP_CODEC_VID_H
-#define PP_CODEC_VID_H
+#ifndef DREA_CODEC_VID_H
+#define DREA_CODEC_VID_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -95,4 +95,4 @@ void   vid_motion_field(const uint8_t *cur, const uint8_t *prev,
 void   vid_motion_predict(uint8_t *out, const uint8_t *prev,
                           const vid_geom_t *g, const vid_mv_t *mvs);
 
-#endif /* PP_CODEC_VID_H */
+#endif /* DREA_CODEC_VID_H */

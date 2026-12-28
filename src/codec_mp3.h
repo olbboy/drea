@@ -8,8 +8,8 @@
  * original bytes exactly, tags and padding included.
  *
  * A block holds everything it needs, as every block in this program does. */
-#ifndef PP_CODEC_MP3_H
-#define PP_CODEC_MP3_H
+#ifndef DREA_CODEC_MP3_H
+#define DREA_CODEC_MP3_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -27,4 +27,4 @@ int mp3c_decode(const uint8_t *in, size_t inlen, uint8_t *out, size_t n);
  * tag). Used to recognise MP3 input. */
 int mp3c_probe(const uint8_t *in, size_t n);
 
-#endif /* PP_CODEC_MP3_H */
+#endif /* DREA_CODEC_MP3_H */

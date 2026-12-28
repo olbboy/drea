@@ -6,19 +6,19 @@
 # file into RAM still passes every correctness test in test-roundtrip.sh, and
 # only shows up here.
 #
-# Env: PP_HEAVY_GB (default 4), PP_RSS_LIMIT_MB (default 500), PP_TMP (default /tmp)
+# Env: DREA_HEAVY_GB (default 4), DREA_RSS_LIMIT_MB (default 500), DREA_TMP (default /tmp)
 set -e
 
-PP=./pp
-GB=${PP_HEAVY_GB:-4}
-LIMIT_MB=${PP_RSS_LIMIT_MB:-500}
-TMP=${PP_TMP:-/tmp}
-BIG="$TMP/pp-heavy-src.bin"
-CMP="$TMP/pp-heavy.pp"
-OUT="$TMP/pp-heavy.out"
+DREA=./drea
+GB=${DREA_HEAVY_GB:-4}
+LIMIT_MB=${DREA_RSS_LIMIT_MB:-500}
+TMP=${DREA_TMP:-/tmp}
+BIG="$TMP/drea-heavy-src.bin"
+CMP="$TMP/drea-heavy.drea"
+OUT="$TMP/drea-heavy.out"
 SEED=bench/corpus/pv-power.f64
 
-cleanup() { rm -f "$BIG" "$CMP" "$OUT" "$TMP/pp-heavy-seed.bin"; }
+cleanup() { rm -f "$BIG" "$CMP" "$OUT" "$TMP/drea-heavy-seed.bin"; }
 trap cleanup EXIT
 
 [ -f "$SEED" ] || { echo "SKIP: run bench/gen_corpus.py first"; exit 0; }
@@ -35,12 +35,12 @@ rss_mb() {
 echo "building ${GB} GB test file from labelled telemetry corpus..."
 # 8 MB seed -> 64 MB chunk -> repeat. Concatenated telemetry stays realistic
 # (each 512 KB block is independent, so repetition does not inflate the ratio).
-cat "$SEED" "$SEED" "$SEED" "$SEED" "$SEED" "$SEED" "$SEED" "$SEED" > "$TMP/pp-heavy-seed.bin"
+cat "$SEED" "$SEED" "$SEED" "$SEED" "$SEED" "$SEED" "$SEED" "$SEED" > "$TMP/drea-heavy-seed.bin"
 : > "$BIG"
 i=0
 reps=$((GB * 16))
 while [ $i -lt $reps ]; do
-    cat "$TMP/pp-heavy-seed.bin" >> "$BIG"
+    cat "$TMP/drea-heavy-seed.bin" >> "$BIG"
     i=$((i + 1))
 done
 SRC_BYTES=$(wc -c < "$BIG" | tr -d ' ')
@@ -50,9 +50,9 @@ FAIL=0
 for K in ts lz; do
     echo
     echo "--- codec $K"
-    CRSS=$(rss_mb $PP c -q -k "$K" "$BIG" "$CMP")
+    CRSS=$(rss_mb $DREA c -q -k "$K" "$BIG" "$CMP")
     CBYTES=$(wc -c < "$CMP" | tr -d ' ')
-    DRSS=$(rss_mb $PP d -q "$CMP" "$OUT")
+    DRSS=$(rss_mb $DREA d -q "$CMP" "$OUT")
 
     cmp -s "$BIG" "$OUT" || { echo "FAIL: $K round-trip mismatch at GB scale"; FAIL=1; continue; }
 

@@ -3,8 +3,8 @@
  * Finds the same integers behind the decimals as codec_ts.c, then predicts each
  * from its own past and from the other columns of its row, and codes what is
  * left under about twenty contexts at once. */
-#ifndef PP_CODEC_TSX_H
-#define PP_CODEC_TSX_H
+#ifndef DREA_CODEC_TSX_H
+#define DREA_CODEC_TSX_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -18,4 +18,4 @@ int tsx_decode_f64(const uint8_t *in, size_t inlen, double *out, size_t n);
 /* The same, but calls `tell` now and then with how many numbers are done. */
 int tsx_decode_told(const uint8_t *in, size_t inlen, double *out, size_t n, void (*tell)(void *arg, size_t done), void *arg);
 
-#endif /* PP_CODEC_TSX_H */
+#endif /* DREA_CODEC_TSX_H */

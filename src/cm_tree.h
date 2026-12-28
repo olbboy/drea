@@ -1,7 +1,7 @@
 /* cm_tree.h — codes small numbers bit by bit under a handful of contexts, for
  * everything that is neither bulk data nor worth a model of its own. */
-#ifndef PP_CM_TREE_H
-#define PP_CM_TREE_H
+#ifndef DREA_CM_TREE_H
+#define DREA_CM_TREE_H
 
 #include "cm.h"
 
@@ -70,4 +70,4 @@ static inline uint32_t cm_tree_big(cm_tree_t *t, cm_ac_t *ac, uint32_t v, int id
     return r;
 }
 
-#endif /* PP_CM_TREE_H */
+#endif /* DREA_CM_TREE_H */

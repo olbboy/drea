@@ -13,8 +13,8 @@
  * Floating point is banned from this header for that reason, and so is signed
  * overflow.
  */
-#ifndef PP_CM_H
-#define PP_CM_H
+#ifndef DREA_CM_H
+#define DREA_CM_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -31,7 +31,7 @@
  * supports it, the coders are also compiled for AVX2 and picked at load time.
  * Integer code gives the same answer either way, so this is speed only. */
 #if defined(__x86_64__) && defined(__linux__) && defined(__GNUC__) && \
-    !defined(__clang__) && !defined(__SANITIZE_ADDRESS__) && !defined(PP_NO_CLONES)
+    !defined(__clang__) && !defined(__SANITIZE_ADDRESS__) && !defined(DREA_NO_CLONES)
 #define CM_CLONES 1
 #define CM_HOT __attribute__((target_clones("avx2", "default"), optimize("O3")))
 #else
@@ -40,7 +40,7 @@
 /* On ARM there is nothing to pick, but gcc makes vectors of the loops with -O3
  * only, in whatever comes after this. clang does with -O2. */
 #if defined(__aarch64__) && defined(__GNUC__) && !defined(__clang__) && \
-    defined(__OPTIMIZE__) && !defined(__SANITIZE_ADDRESS__) && !defined(PP_NO_CLONES)
+    defined(__OPTIMIZE__) && !defined(__SANITIZE_ADDRESS__) && !defined(DREA_NO_CLONES)
 #pragma GCC optimize("O3")
 #endif
 /* For shifts by all sorts of amounts and for counting bits, later processors have
@@ -246,4 +246,4 @@ CM_INLINE void cm_apm_update(cm_apm_t *a, int bit, int rate) {
     a->t[k] = (uint16_t)(v + (g - v) / (1 << rate));
 }
 
-#endif /* PP_CM_H */
+#endif /* DREA_CM_H */

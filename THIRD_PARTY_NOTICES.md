@@ -1,6 +1,6 @@
 # Ghi nhận nguồn và lịch sử giấy phép
 
-## Các phiên bản cũ của pied-piper: vẫn theo MIT
+## Các phiên bản cũ, khi dự án còn tên pied-piper: vẫn theo MIT
 
 Mọi phiên bản tới và gồm commit `2869ba1` (25/12/2026) được phát hành theo giấy phép MIT, bản quyền `Copyright (c) 2026 olbboy`. Toàn văn ở [LICENSES/MIT.txt](LICENSES/MIT.txt).
 
@@ -17,7 +17,7 @@ Quyền đó không bị rút lại. Ai lấy mã từ các phiên bản ấy v�
 
 Các đoạn trích trong `src/office_dict.h` đã được cắt ngắn và xếp lại. Apache POI: "This product includes software developed by The Apache Software Foundation (https://www.apache.org/)."
 
-Phần này giữ nguyên điều khoản gốc và không bị giấy phép của pied-piper thu hẹp.
+Phần này giữ nguyên điều khoản gốc và không bị giấy phép của drea thu hẹp.
 
 ## Thứ chỉ được đem ra so sánh
 

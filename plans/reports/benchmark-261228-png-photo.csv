@@ -1,0 +1,106 @@
+set,name,bytes,tool,out_bytes,comp_cpu_s,comp_mb,decomp_cpu_s,decomp_mb,restored,deflate_bytes
+photo,Atlantic_wave_by_gulfie.png,8673929,pp -k zip,3430037,93.60,234,89.06,211,yes,43
+photo,Atlantic_wave_by_gulfie.png,8673929,cjxl -d 0 -e 9,4505125,244.21,1365,4.56,148,"pixels, not compared",
+photo,Atlantic_wave_by_gulfie.png,8673929,cjxl -d 0 -e 7,5574600,18.84,673,4.59,144,"pixels, not compared",
+photo,Atlantic_wave_by_gulfie.png,8673929,cwebp -lossless -exact -m 6 -q 100,6744228,53.13,298,1.40,117,"pixels, not compared",
+photo,Atlantic_wave_by_gulfie.png,8673929,pp -k lz,8674010,2.05,117,0.01,117,yes,
+photo,Autumn_by_mendhak.png,14076445,pp -k zip,7679433,104.51,265,107.08,225,yes,68
+photo,Autumn_by_mendhak.png,14076445,cjxl -d 0 -e 9,8575407,250.22,1284,4.29,147,"pixels, not compared",
+photo,Autumn_by_mendhak.png,14076445,cjxl -d 0 -e 7,8639152,25.53,651,3.97,147,"pixels, not compared",
+photo,Autumn_by_mendhak.png,14076445,cwebp -lossless -exact -m 6 -q 100,9729832,73.44,376,1.92,117,"pixels, not compared",
+photo,Autumn_by_mendhak.png,14076445,pp -k lz,14076551,3.29,117,0.01,117,yes,
+photo,Fuji_san_by_amaral.png,6340600,pp -k zip,3432395,94.46,222,93.80,204,yes,34
+photo,Fuji_san_by_amaral.png,6340600,cjxl -d 0 -e 9,4682589,153.09,1003,3.83,142,"pixels, not compared",
+photo,Fuji_san_by_amaral.png,6340600,cjxl -d 0 -e 7,4898040,16.70,630,3.73,142,"pixels, not compared",
+photo,Fuji_san_by_amaral.png,6340600,cwebp -lossless -exact -m 6 -q 100,4811080,39.00,309,1.96,117,"pixels, not compared",
+photo,Fuji_san_by_amaral.png,6340600,pp -k lz,6340671,1.32,117,0.01,117,yes,
+photo,Gregorio_001.png,8210734,pp -k zip,6740074,99.39,237,101.59,212,yes,1607401
+photo,Gregorio_001.png,8210734,cjxl -d 0 -e 9,5822257,205.07,1390,4.80,143,"pixels, not compared",
+photo,Gregorio_001.png,8210734,cjxl -d 0 -e 7,5853575,21.72,634,6.42,143,"pixels, not compared",
+photo,Gregorio_001.png,8210734,cwebp -lossless -exact -m 6 -q 100,6630356,70.03,370,2.59,117,"pixels, not compared",
+photo,Gregorio_001.png,8210734,pp -k lz,8210810,1.73,117,0.01,117,yes,
+photo,Gregorio_002.png,10196666,pp -k zip,5902786,96.58,376,89.72,224,yes,35269
+photo,Gregorio_002.png,10196666,cjxl -d 0 -e 9,7169067,235.81,1246,4.52,160,"pixels, not compared",
+photo,Gregorio_002.png,10196666,cjxl -d 0 -e 7,7759540,29.72,862,5.03,161,"pixels, not compared",
+photo,Gregorio_002.png,10196666,cwebp -lossless -exact -m 6 -q 100,8320262,75.71,367,2.61,117,"pixels, not compared",
+photo,Gregorio_002.png,10196666,pp -k lz,10052736,2.40,117,0.62,117,yes,
+photo,Gregorio_003.png,6457836,pp -k zip,3834973,109.18,391,88.78,206,yes,196
+photo,Gregorio_003.png,6457836,cjxl -d 0 -e 9,4479795,211.56,1307,4.69,142,"pixels, not compared",
+photo,Gregorio_003.png,6457836,cjxl -d 0 -e 7,4682818,20.03,658,4.41,142,"pixels, not compared",
+photo,Gregorio_003.png,6457836,cwebp -lossless -exact -m 6 -q 100,5407952,60.42,349,2.62,117,"pixels, not compared",
+photo,Gregorio_003.png,6457836,pp -k lz,5921730,2.44,117,0.39,117,yes,
+photo,Gregorio_004.png,24328452,pp -k zip,12997843,144.71,343,139.59,271,yes,4606
+photo,Gregorio_004.png,24328452,cjxl -d 0 -e 9,16833925,331.86,1628,6.15,212,"pixels, not compared",
+photo,Gregorio_004.png,24328452,cjxl -d 0 -e 7,17188240,48.05,975,6.04,212,"pixels, not compared",
+photo,Gregorio_004.png,24328452,cwebp -lossless -exact -m 6 -q 100,17252256,40.78,557,2.47,117,"pixels, not compared",
+photo,Gregorio_004.png,24328452,pp -k lz,24328608,5.60,117,0.03,117,yes,
+photo,Gregorio_005.png,16944155,pp -k zip,9822220,154.55,295,150.26,256,yes,744691
+photo,Gregorio_005.png,16944155,cjxl -d 0 -e 9,10801208,408.81,1579,7.48,211,"pixels, not compared",
+photo,Gregorio_005.png,16944155,cjxl -d 0 -e 7,11121445,47.09,1073,7.41,210,"pixels, not compared",
+photo,Gregorio_005.png,16944155,cwebp -lossless -exact -m 6 -q 100,12796088,56.28,558,4.12,117,"pixels, not compared",
+photo,Gregorio_005.png,16944155,pp -k lz,16944276,3.87,117,0.02,117,yes,
+photo,Haukelivegen_norway_by_madsrh.png,10639680,pp -k zip,6296164,91.91,260,90.48,215,yes,73
+photo,Haukelivegen_norway_by_madsrh.png,10639680,cjxl -d 0 -e 9,6814517,230.60,1328,3.81,145,"pixels, not compared",
+photo,Haukelivegen_norway_by_madsrh.png,10639680,cjxl -d 0 -e 7,6943157,21.47,735,3.60,145,"pixels, not compared",
+photo,Haukelivegen_norway_by_madsrh.png,10639680,cwebp -lossless -exact -m 6 -q 100,7852268,59.33,323,1.90,117,"pixels, not compared",
+photo,Haukelivegen_norway_by_madsrh.png,10639680,pp -k lz,10587079,2.39,117,0.29,117,yes,
+photo,Iceland-Dock-by-Samuel-Ryklin.png,14447357,pp -k zip,6887426,171.72,296,172.21,258,yes,60
+photo,Iceland-Dock-by-Samuel-Ryklin.png,14447357,cjxl -d 0 -e 9,12433273,347.14,854,4.20,200,"pixels, not compared",
+photo,Iceland-Dock-by-Samuel-Ryklin.png,14447357,cjxl -d 0 -e 7,12695504,24.99,589,4.20,199,"pixels, not compared",
+photo,Iceland-Dock-by-Samuel-Ryklin.png,14447357,cwebp -lossless -exact -m 6 -q 100,4647778,36.36,281,1.82,117,no: 8 of 16 bits,
+photo,Iceland-Dock-by-Samuel-Ryklin.png,14447357,pp -k lz,14447463,3.33,117,0.02,117,yes,
+photo,Milkyway_by_mizuno_as.png,14449254,pp -k zip,10381134,96.61,303,92.33,228,yes,52463
+photo,Milkyway_by_mizuno_as.png,14449254,cjxl -d 0 -e 9,12165508,269.81,1345,4.01,151,"pixels, not compared",
+photo,Milkyway_by_mizuno_as.png,14449254,cjxl -d 0 -e 7,12349012,35.73,765,4.16,150,"pixels, not compared",
+photo,Milkyway_by_mizuno_as.png,14449254,cwebp -lossless -exact -m 6 -q 100,12998062,68.47,380,1.62,117,"pixels, not compared",
+photo,Milkyway_by_mizuno_as.png,14449254,pp -k lz,14449360,3.08,117,0.01,117,yes,
+photo,Northern_lights_by_matthieugo.png,11407899,pp -k zip,6754255,97.99,241,94.79,219,yes,41
+photo,Northern_lights_by_matthieugo.png,11407899,cjxl -d 0 -e 9,7058167,190.24,1322,4.91,145,"pixels, not compared",
+photo,Northern_lights_by_matthieugo.png,11407899,cjxl -d 0 -e 7,7223189,19.85,599,4.74,145,"pixels, not compared",
+photo,Northern_lights_by_matthieugo.png,11407899,cwebp -lossless -exact -m 6 -q 100,8097796,72.73,367,2.77,117,"pixels, not compared",
+photo,Northern_lights_by_matthieugo.png,11407899,pp -k lz,11407990,2.59,117,0.01,117,yes,
+photo,Rainbow_lightbulb_by_Daniel_Micallef.png,6810694,pp -k zip,3808758,84.73,323,87.17,300,yes,40
+photo,Rainbow_lightbulb_by_Daniel_Micallef.png,6810694,cjxl -d 0 -e 9,4458751,173.66,982,3.95,165,"pixels, not compared",
+photo,Rainbow_lightbulb_by_Daniel_Micallef.png,6810694,cjxl -d 0 -e 7,4894354,19.23,900,3.77,164,"pixels, not compared",
+photo,Rainbow_lightbulb_by_Daniel_Micallef.png,6810694,cwebp -lossless -exact -m 6 -q 100,5292364,58.50,339,2.32,117,"pixels, not compared",
+photo,Rainbow_lightbulb_by_Daniel_Micallef.png,6810694,pp -k lz,6810765,1.59,117,0.01,117,yes,
+photo,The_Web_by_nkhdiscovery.png,7600879,pp -k zip,4902465,110.24,397,95.61,208,yes,193
+photo,The_Web_by_nkhdiscovery.png,7600879,cjxl -d 0 -e 9,5613557,187.95,1358,4.98,143,"pixels, not compared",
+photo,The_Web_by_nkhdiscovery.png,7600879,cjxl -d 0 -e 7,5670967,21.75,630,5.14,143,"pixels, not compared",
+photo,The_Web_by_nkhdiscovery.png,7600879,cwebp -lossless -exact -m 6 -q 100,6296462,67.55,363,2.82,117,"pixels, not compared",
+photo,The_Web_by_nkhdiscovery.png,7600879,pp -k lz,7040490,2.06,117,0.36,117,yes,
+photo,Yellow_Jacket_by_Manuel_Frei.png,2845192,pp -k zip,1584951,48.90,179,48.50,171,yes,17
+photo,Yellow_Jacket_by_Manuel_Frei.png,2845192,cjxl -d 0 -e 9,1870481,78.07,549,1.91,110,"pixels, not compared",
+photo,Yellow_Jacket_by_Manuel_Frei.png,2845192,cjxl -d 0 -e 7,2036753,6.63,324,1.82,79,"pixels, not compared",
+photo,Yellow_Jacket_by_Manuel_Frei.png,2845192,cwebp -lossless -exact -m 6 -q 100,2045662,20.89,163,1.19,117,"pixels, not compared",
+photo,Yellow_Jacket_by_Manuel_Frei.png,2845192,pp -k lz,2845243,0.58,117,0.00,117,yes,
+raw,raw-0006.png,19071872,pp -k zip,14032669,151.81,359,147.70,263,yes,149
+raw,raw-0006.png,19071872,cjxl -d 0 -e 9,14525241,386.30,1686,7.34,213,"pixels, not compared",
+raw,raw-0006.png,19071872,cjxl -d 0 -e 7,14602158,61.37,1029,8.03,212,"pixels, not compared",
+raw,raw-0006.png,19071872,cwebp -lossless -exact -m 6 -q 100,15832230,47.26,560,4.15,117,"pixels, not compared",
+raw,raw-0006.png,19071872,pp -k lz,19072003,4.12,117,0.03,117,yes,
+raw,raw-0009.png,12813467,pp -k zip,8571830,138.86,288,140.53,246,yes,71
+raw,raw-0009.png,12813467,cjxl -d 0 -e 9,9203288,343.85,1641,8.32,203,"pixels, not compared",
+raw,raw-0009.png,12813467,cjxl -d 0 -e 7,9183114,40.77,1019,8.30,203,"pixels, not compared",
+raw,raw-0009.png,12813467,cwebp -lossless -exact -m 6 -q 100,10112080,63.67,542,4.83,117,"pixels, not compared",
+raw,raw-0009.png,12813467,pp -k lz,12813568,2.61,117,0.02,117,yes,
+raw,raw-0030.png,14132734,pp -k zip,10124885,140.39,308,135.49,249,yes,94
+raw,raw-0030.png,14132734,cjxl -d 0 -e 9,10675614,259.08,1619,7.71,309,"pixels, not compared",
+raw,raw-0030.png,14132734,cjxl -d 0 -e 7,10660982,41.03,871,8.08,309,"pixels, not compared",
+raw,raw-0030.png,14132734,cwebp -lossless -exact -m 6 -q 100,11579558,63.25,545,5.53,117,"pixels, not compared",
+raw,raw-0030.png,14132734,pp -k lz,14132840,3.00,117,0.01,117,yes,
+raw,raw-0039.png,16362454,pp -k zip,11813287,159.80,333,156.38,260,yes,114
+raw,raw-0039.png,16362454,cjxl -d 0 -e 9,12410568,316.97,1692,9.49,219,"pixels, not compared",
+raw,raw-0039.png,16362454,cjxl -d 0 -e 7,12463182,55.11,994,9.07,219,"pixels, not compared",
+raw,raw-0039.png,16362454,cwebp -lossless -exact -m 6 -q 100,13504436,72.13,590,5.05,117,"pixels, not compared",
+raw,raw-0039.png,16362454,pp -k lz,16362570,4.03,117,0.02,117,yes,
+raw,raw-0043.png,15092343,pp -k zip,10874831,145.66,317,152.64,252,yes,103
+raw,raw-0043.png,15092343,cjxl -d 0 -e 9,11307052,356.90,1642,8.14,206,"pixels, not compared",
+raw,raw-0043.png,15092343,cjxl -d 0 -e 7,11295038,45.38,885,8.51,205,"pixels, not compared",
+raw,raw-0043.png,15092343,cwebp -lossless -exact -m 6 -q 100,12328794,71.44,552,5.52,117,"pixels, not compared",
+raw,raw-0043.png,15092343,pp -k lz,15092454,3.37,117,0.02,117,yes,
+raw,raw-0047.png,12686591,pp -k zip,8588013,141.49,287,141.14,246,yes,70
+raw,raw-0047.png,12686591,cjxl -d 0 -e 9,9224391,330.18,1643,7.21,204,"pixels, not compared",
+raw,raw-0047.png,12686591,cjxl -d 0 -e 7,9179297,38.89,1015,8.26,203,"pixels, not compared",
+raw,raw-0047.png,12686591,cwebp -lossless -exact -m 6 -q 100,10158912,71.92,544,5.35,117,"pixels, not compared",
+raw,raw-0047.png,12686591,pp -k lz,12686692,3.09,117,0.02,117,yes,

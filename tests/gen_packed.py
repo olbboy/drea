@@ -4,6 +4,7 @@ with `small`, a few hundred bytes each, for fuzzers.
 
 Standard library only, so the JPEGs come from a little encoder below. It is not
 libjpeg, which is the point: it can be told to do what libjpeg never does."""
+import base64
 import gzip
 import heapq
 import io
@@ -308,6 +309,17 @@ put("z-flush.zz", deflate(text, 6, 15, flush=len(text) // 7))
 c = zlib.compressobj()      # flushed before there is anything: an empty stored block comes first
 early = c.flush(zlib.Z_SYNC_FLUSH)
 put("z-early.zz", early + c.compress(text) + c.flush())
+# the same in front of what encoders wrote that search for the cheapest way
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "office.b64"), "rb") as f:
+    office = zipfile.ZipFile(io.BytesIO(base64.b64decode(f.read())))
+for name in ("zopfli", "7z9"):
+    whole = office.read(name + ".zip")
+    with zipfile.ZipFile(io.BytesIO(whole)) as z:
+        i = max(z.infolist(), key=lambda i: i.compress_size)
+        at = i.header_offset + 30 + sum(struct.unpack("<HH", whole[i.header_offset + 26:i.header_offset + 30]))
+        body, end = whole[at:at + i.compress_size], struct.pack(">I", zlib.adler32(z.read(i)))
+    put("z-empty-stored-%s.zz" % name, b"\x78\xda" + b"\0\0\0\xff\xff" + body + end)
+    put("z-empty-fixed-%s.zz" % name, b"\x78\xda" + b"\2\0\0\0\xff\xff" + body + end)
 put("z-huffman.zz", deflate(text, 6, 15, 8, zlib.Z_HUFFMAN_ONLY))
 put("z-fixed.zz", deflate(text, 6, 15, 8, zlib.Z_FIXED))
 put("z-rle.zz", deflate(bytes(5000) + text, 6, 15, 8, zlib.Z_RLE))

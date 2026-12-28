@@ -55,6 +55,8 @@ Ngưỡng 1/8 là chọn bằng tay: dưới mức đó thời gian gần như k
 | `make test-fuzz` | 40 vòng mỗi mẫu, không lỗi |
 | Fuzz có dẫn hướng, 2 × 5 phút, có mẫu ảnh nhiều lớp, 31.830 lượt | không lỗi |
 
+**Fuzz trên CI tìm ra một lỗi của bản trước.** Khi luồng deflate mở đầu bằng một khối rỗng, còn phần sau do Zopfli hoặc 7-Zip nén, `dfl_path.c` tính "con trỏ rỗng + 0". Trên máy thật phép tính này không gây hại, nhưng C không cho phép. Lỗi có từ PR 28. Các lượt chạy ở máy tôi không thấy, một phần vì bản dò lỗi dựng bằng gcc không báo loại này; nay dựng bằng clang như CI. Đã sửa và thêm bốn file gây đúng lỗi này vào bộ test. Archive không đổi trên 75 ảnh và 4 gói đã so. Fuzz lại 3 × 4 phút với các file đó làm mẫu, 39.723 lượt: không lỗi. Một archive hỏng cần 47 giây trong bản fuzz, tức 3,7 giây trên bản thường, ngang bản trước và nằm trong giới hạn an toàn 25n + 4 MB.
+
 ## Giới hạn
 
 - `pp` vẫn phải mô hình hoá hết phần lớp vẽ không trống. WebP và JPEG XL bỏ hẳn phần đó, nên với file Fireworks chúng vẫn cho kết quả nhỏ hơn nhiều.

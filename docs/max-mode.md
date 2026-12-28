@@ -102,6 +102,7 @@ File PNG được nhận ra nguyên vẹn, kể cả khi nằm trong docx hay zi
 - **Gỡ bộ lọc của PNG trước.** Mô hình nhìn thấy giá trị thật của điểm ảnh, không phải phần hiệu. Bộ lọc của mỗi hàng được đoán theo luật của libpng, thường tốn rất ít.
 - **Hai loại dự đoán trộn với nhau.** 20 ngữ cảnh nhớ xem quanh những điểm ảnh như thế này thường gặp giá trị nào. Tám phép ngoại suy, trong đó có một bộ bình phương tối thiểu, đoán giá trị là bao nhiêu và thường lệch bao xa.
 - **Vùng phẳng và đoạn lặp đi nhanh.** Khi các điểm lân cận giống hệt nhau, cả điểm ảnh chỉ là một quyết định có hay không. Bộ nhớ dùng chung cho mọi ảnh trong block, nên ảnh thứ hai được lợi từ ảnh thứ nhất.
+- **Ảnh chụp có mô hình gọn riêng** (`pix_photo.h`). Ảnh chụp có nhiễu nên hầu như không cụm điểm nào lặp lại, và phần lớn 20 ngữ cảnh không giúp gì. Mô hình này giữ các phép ngoại suy, chỉ hỏi 6 ngữ cảnh, và ở nửa cao của giá trị thì bỏ qua những bit mà dự đoán đã chắc hơn 1.024 lần. Nó được dùng khi ảnh có từ 16.384 điểm và quá nửa số cặp (điểm bên trái, điểm phía trên) chưa gặp gần đây; ảnh xám xét thêm hai điểm nữa. Archive ghi rõ ảnh nào dùng mô hình nào.
 - **Bảng màu được xếp lại theo độ sáng**, nên hai số cạnh nhau là hai màu gần nhau và đoán được bằng số.
 
 Mô hình hiểu mọi loại màu và độ sâu từ 1 tới 16 bit. Ảnh interlace, hoặc file có CRC sai hay điểm ảnh không hợp lệ, đi đường cũ. PNG ghi hoạ tiết thẳng vào phần hiệu của bộ lọc (chưa gặp ở ảnh thật nào đã đo) sẽ nén kém hơn trước.

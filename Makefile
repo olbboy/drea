@@ -51,7 +51,7 @@ test-fuzz: tests/fuzz-decode.c $(SRC) $(wildcard src/*.h)
 FUZZ_CC      ?= clang
 FUZZ_SECONDS ?= 60
 FUZZERS       = block archive roundtrip pack
-FUZZ_FLAGS    = -g -O2 -std=gnu99 -pthread -fno-sanitize-recover=all
+FUZZ_FLAGS    = -g -O2 -std=gnu99 -pthread -fno-sanitize-recover=all -DPHOTO_MIN=64
 FUZZ_LIB      = $(patsubst src/%.c,fuzz-obj/%.o,$(filter-out src/pp_main.c src/codec_pack.c,$(SRC)))
 fuzz: $(BIN) $(FUZZERS:%=fuzz-%)
 	sh tests/fuzz/run.sh $(FUZZ_SECONDS) $(FUZZERS)

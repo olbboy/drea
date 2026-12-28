@@ -57,6 +57,12 @@ a=$(size "$TD/in/p-filter-4.png")
 for i in 0 1 2 3 any; do [ $(($(size "$TD/in/p-filter-$i.png") - a)) -le 16 ] || fail "PNG with filter $i"; done
 [ $(($(size -k zip "$TD/in/p-twice.bin") - $(size "$TD/in/p-chunks.png"))) -le 150 ] || fail "the same PNG twice"
 ok "PNG of any filter, and seen before"
+is zip n-1.png 78; is zip n-6.png 90
+# before there was a model for photographs, all of them went through the other one
+python3 -c 'import base64, sys; sys.stdout.buffer.write(base64.b64decode(open("tests/photo.b64").read()))' > "$TD/old.pp"
+$PP d -q "$TD/old.pp" "$TD/old.png" && [ "$(cksum < "$TD/old.png")" = "3614051010 9616" ] || fail "archive of a photograph from before its model"
+$PP c -q -k zip "$TD/old.png" "$TD/c.pp" && ! cmp -s "$TD/c.pp" "$TD/old.pp" || fail "a photograph is not taken for one"
+ok "photographs, and those in older archives"
 head -c 8388608 /dev/zero > "$TD/pad"; cat "$TD/in/j-420.jpg" "$TD/pad" > "$TD/huge.jpg"
 $PP c "$TD/huge.jpg" "$TD/c.pp" > "$TD/log" 2>&1; grep -q "codec=lz" "$TD/log" && grep -q "pp: -k jpg would" "$TD/log" || fail "large files are for the user to decide"
 ok "a large JPEG takes the fast way, and says so"
@@ -116,7 +122,7 @@ from concurrent.futures import ThreadPoolExecutor
 pp, td = sys.argv[1:]
 r = random.Random(9)
 jobs = []
-for name in ("../office/7z9.zip", "../office/zopfli.zip", "j-420.jpg", "j-prog.jpg", "z-document.docx", "z-picture.png", "p-3-8.png", "p-4-16.png", "p-many.zip", "z-level9.gz", "z-fixed.zz"):
+for name in ("../office/7z9.zip", "../office/zopfli.zip", "j-420.jpg", "j-prog.jpg", "z-document.docx", "z-picture.png", "p-3-8.png", "p-4-16.png", "p-many.zip", "n-0.png", "n-mixed.zip", "z-level9.gz", "z-fixed.zz"):
     arc, orig = td + "/x.pp", open(td + "/small/" + name, "rb").read()
     subprocess.run([pp, "c", "-q", "-k", "zip", td + "/small/" + name, arc], check=True)
     good = open(arc, "rb").read()

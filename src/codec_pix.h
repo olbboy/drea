@@ -9,10 +9,11 @@
 
 #include "cm.h"
 
-typedef struct { uint32_t w, h; int type, bits; } pix_shape_t;       /* as in IHDR */
+typedef struct { uint32_t w, h; int type, bits; /* as in IHDR */ int photo; } pix_shape_t;
 
 size_t pix_row(const pix_shape_t *s);                 /* bytes, the filter included; 0 if not for this codec */
 int    pix_ok(const pix_shape_t *s, const uint8_t *rows);            /* h rows; can they be told? */
+int    pix_photo(const pix_shape_t *s, const uint8_t *rows);         /* are they of a photograph? */
 
 typedef struct pixc pixc_t;
 pixc_t *pixc_new(size_t total);                       /* size of the block they are in */

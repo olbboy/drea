@@ -53,7 +53,7 @@ static const int16_t first_weights[2][NIN] = {
 
 struct pixc {
     cm_ac_t   *ac;
-    cm_slot_t *slot;
+    cm_slot_t *room, *slot;
     uint32_t   lines;
     int32_t    trust[256];
     int32_t  (*w[2])[SEL][NIN8];         /* of palettes and of values; made when needed */
@@ -81,9 +81,16 @@ struct pixc {
     uint8_t    rgb[256][4], place[256], name[256];
     int        colours;
     uint32_t   often[256];               /* how often each was coded in this image */
+    struct photo *photo;                 /* what photographs need, made for the first */
+    size_t     total;
 };
 
+/* Lines are to start where those of the cache do, or each takes two of them. */
+static cm_slot_t *line_up(cm_slot_t *s) { return s ? s + (64 - ((uintptr_t)s & 63)) % 64 / sizeof *s : NULL; }
+
 CM_INLINE int iabs(int v) { return v < 0 ? -v : v; }
+
+static void photo_free(struct photo *p);
 
 static int channels(int type) {
     static const uint8_t n[7] = {1, 0, 3, 1, 2, 0, 4};
@@ -127,9 +134,45 @@ int pix_ok(const pix_shape_t *s, const uint8_t *rows) {
     return ok;
 }
 
+CM_INLINE uint32_t whole(const uint8_t *p, int ch) { /* a pixel as one number */
+    uint32_t v = 0;
+    for (int c = 0; c < ch; c++) v = v * 0x2F0B4C47u + p[c] + 1;
+    return v;
+}
+
+#ifndef PHOTO_MIN
+#define PHOTO_MIN 16384        /* pixels; smaller ones take no time anyway. The fuzzers have it lower */
+#endif
+
+/* The model for photographs forgets whole pixels, so it is for where those are new:
+ * how often did the pair of the pixel before and that above come before, lately? */
+int pix_photo(const pix_shape_t *s, const uint8_t *rows) {
+    const size_t r = pix_row(s), n = r - 1, unit = (size_t)(channels(s->type) * s->bits / 8);
+    if (!r || s->bits < 8 || s->type == 3 || (uint64_t)s->w * s->h < PHOTO_MIN) return 0;
+    uint8_t *raw = calloc(2, n);
+    uint32_t *was = calloc(1 << 16, sizeof *was);
+    uint64_t known = 0, all = 0;
+    for (uint32_t y = 0; y < s->h && raw && was; y++) {
+        const uint8_t *in = rows + y * r, *up = raw + (~y & 1) * n;
+        uint8_t *cur = raw + (y & 1) * n;
+        for (size_t i = 0; i < n; i++) cur[i] = (uint8_t)(in[i + 1] + filtered(in[0], cur, up, i, unit));
+        for (size_t i = unit; i < n && y; i += unit) {
+            uint32_t h = cm_hash(whole(cur + i - unit, (int)unit), whole(up + i, (int)unit));
+            if (unit < 3)                                /* grey has few pairs, so two more pixels */
+                h = cm_hash(h, whole(up + i - unit, (int)unit) << 16 ^ whole(i + unit < n ? up + i + unit : up + i, (int)unit));
+            h |= 1;
+            known += was[h >> 16] == h; all++;
+            was[h >> 16] = h;
+        }
+    }
+    const int ok = raw && was && all;
+    free(raw); free(was);
+    return ok && known * 2 < all;
+}
+
 void pixc_free(pixc_t *m) {
     if (!m) return;
-    free(m->w[0]); free(m->w[1]); free(m->slot); free(m->hist); free(m->mtab); free(m->err); free(m);
+    free(m->w[0]); free(m->w[1]); free(m->room); free(m->hist); free(m->mtab); free(m->err); photo_free(m->photo); free(m);
 }
 void pixc_limit(pixc_t *m, size_t most) { m->left = most; }
 
@@ -137,13 +180,13 @@ pixc_t *pixc_new(size_t total) {
     cm_init();
     pixc_t *m = calloc(1, sizeof *m);
     if (!m) return NULL;
+    m->total = total;
     m->lines = 1u << 14;
     while (m->lines < 1u << 21 && m->lines < total * 16) m->lines *= 2;
     m->mbits = 14;
     while (m->mbits < 20 && (size_t)1 << m->mbits < total * 4) m->mbits++;
-    m->slot = cm_slots_new((size_t)m->lines * 16);
     m->mtab = calloc((size_t)1 << m->mbits, sizeof *m->mtab);
-    if (!m->slot || !m->mtab) { pixc_free(m); return NULL; }
+    if (!m->mtab) { pixc_free(m); return NULL; }
     for (int k = 0; k < 256; k++) m->trust[k] = (2 * k + 1) * 4096 / (2 * k + 4);
     for (int i = 0; i < 1024; i++)
         for (int s = 0; s < NSETS; s++) m->wf[0][i][s] = m->wf[1][i][s] = CM_W_ONE / NSETS;
@@ -186,11 +229,6 @@ CM_INLINE int qmag(uint32_t a) {                     /* two steps an octave */
     const int l = 31 - __builtin_clz(a);
     return 2 * l + (int)(a >> (l - 1) & 1);
 }
-CM_INLINE uint32_t whole(const uint8_t *p, int ch) { /* a pixel as one number */
-    uint32_t v = 0;
-    for (int c = 0; c < ch; c++) v = v * 0x2F0B4C47u + p[c] + 1;
-    return v;
-}
 
 /* One decision from a few contexts. */
 static int ask(pixc_t *m, cm_slot_t *const *s, int n, int32_t *w, int bit, int limit) {
@@ -211,6 +249,7 @@ typedef struct {
     int deep;                  /* values of 16 bits, high byte first */
     uint32_t w;
     size_t   st;               /* from a value to the one above it */
+    int      photo;            /* for code_photo */
     int      flat;             /* the pixel was thought to be like others, and is not */
     int      len;              /* how good the repeat was so far; 0: there is none */
     const uint8_t *from;       /* the pixel that followed there */
@@ -498,6 +537,22 @@ CM_V void learn_v(pixc_t *m, const say_t *y, int node, int b, int c0, int bit, i
 }
 #endif
 
+/* What a value tells about the predictions of it. */
+CM_INLINE void settle(pixc_t *m, const lies_t *li, const near_t *v, int c, const int *qs, uint16_t *e, int got) {
+    for (int k = 0; k < NPR; k++) e[k] = (uint16_t)iabs(got * 16 - v->pr[k]);
+    for (int k = 0; k < NLOG; k++) {
+        uint8_t *n = &m->seen[c][k][qs[k]];
+        int32_t *s = &m->size[c][k][qs[k]];
+        *s += (iabs(got * 16 - li->at[k]) * 256 - *s) * 2 / (2 * *n + 3);
+        *n += *n < 64;
+    }
+    cm_ols_t *ols = &m->ols[c];
+    cm_ols_add(ols, v->f, got - v->mu, 8);
+    if (++ols->tick >= 8) { ols->tick = 0; cm_ols_solve(ols, 11); }
+    m->bias[c][v->bc] += got * 16 - v->pred;
+    if (++m->bcnt[c][v->bc] == 64) { m->bcnt[c][v->bc] = 32; m->bias[c][v->bc] /= 2; }
+}
+
 /* Codes value c of pixel `col`, which goes to *x, or decodes and returns it. */
 CM_HOT
 static int code_value(pixc_t *m, const img_t *g, const uint8_t *x, uint32_t col, int c, int value) {
@@ -613,22 +668,11 @@ static int code_value(pixc_t *m, const img_t *g, const uint8_t *x, uint32_t col,
     const int got = c0 & top;
     for (int k = 0; k < NCTX; k++) cm_line_seen(y.head[k], (uint32_t)got);
     if (g->palette && ++m->often[got] >> 15) for (int k = 0; k < 256; k++) m->often[k] /= 2;
-    if (guess) {
-        for (int k = 0; k < NPR; k++) e[k] = (uint16_t)iabs(got * 16 - v.pr[k]);
-        for (int k = 0; k < NLOG; k++) {
-            uint8_t *n = &m->seen[c][k][qs[k]];
-            int32_t *s = &m->size[c][k][qs[k]];
-            *s += (iabs(got * 16 - li.at[k]) * 256 - *s) * 2 / (2 * *n + 3);
-            *n += *n < 64;
-        }
-        cm_ols_t *ols = &m->ols[c];
-        cm_ols_add(ols, v.f, got - v.mu, 8);
-        if (++ols->tick >= 8) { ols->tick = 0; cm_ols_solve(ols, 11); }
-        m->bias[c][v.bc] += got * 16 - v.pred;
-        if (++m->bcnt[c][v.bc] == 64) { m->bcnt[c][v.bc] = 32; m->bias[c][v.bc] /= 2; }
-    }
+    if (guess) settle(m, &li, &v, c, qs, e, got);
     return got;
 }
+
+#include "pix_photo.h"
 
 /* ---------------- rows ---------------- */
 
@@ -657,7 +701,9 @@ static uint8_t *begin(pixc_t *m, img_t *g, size_t h) {
     g->top = (1 << g->bits) - 1;
     g->st = ((size_t)g->w + 2 * PAD) * (size_t)g->ch;
     const size_t room = g->st * (h + 2) + 64;
-    if (weights(m, !g->indexed)) return NULL;
+    if (g->photo ? !m->photo && !(m->photo = photo_new(m->total)) : weights(m, !g->indexed)) return NULL;
+    if (!g->photo && !m->slot) m->slot = line_up(m->room = cm_slots_new(((size_t)m->lines + 1) * 16));
+    if (!g->photo && !m->slot) return NULL;
     if (!m->hist || m->cap - m->nhist < room) {
         size_t cap = m->nhist + room + m->nhist / 2;
         uint8_t *q = realloc(m->hist, cap);
@@ -714,7 +760,7 @@ static int code_row(pixc_t *m, img_t *g, uint8_t *x, uint32_t y) {
         if (!done) {
             if (m->left < ch) return -1;
             m->left -= ch;
-            for (int c = 0; c < g->ch; c++) x[c] = (uint8_t)code_value(m, g, x + c, i, c, x[c]);
+            for (int c = 0; c < g->ch; c++) x[c] = (uint8_t)(g->photo ? code_photo(m, g, x + c, i, c, x[c]) : code_value(m, g, x + c, i, c, x[c]));
         } else memset(m->err + es + (i + PAD) * ch * NPR, 0, ch * NPR * sizeof *m->err);
         if (mat) {
             if (!memcmp(x, from, ch)) { mlen += mlen < 65535; mat += ch; }
@@ -769,6 +815,7 @@ int pixc_code(pixc_t *m, cm_ac_t *ac, const pix_shape_t *s, uint8_t *rows) {
     img_t g = {0};
     g.ch = chan * wide; g.bits = bits < 8 ? bits : 8; g.deep = wide - 1; g.indexed = s->type == 3 || bits < 8; g.w = s->w;
     g.palette = s->type == 3 && m->colours > 2;
+    g.photo = s->photo && !g.indexed;
     memset(m->often, 0, sizeof m->often);
     if (g.palette) arrange(m, 1 << g.bits);
     const size_t ch = (size_t)g.ch, unit = bits < 8 ? 1 : ch;

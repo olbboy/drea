@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""gen_seeds.py <drea> <fixtures> <out> — starting points for the three fuzzers,
+"""gen_seeds.py <drea> <fixtures> <out> — starting points for the fuzzers,
 made from the small inputs of tests/gen_fixtures.py."""
 import os
 import random
@@ -8,7 +8,7 @@ import subprocess
 import sys
 
 drea, fx, out = sys.argv[1:]
-for d in ("block", "archive", "roundtrip"):
+for d in ("block", "archive", "roundtrip", "bf16"):
     os.makedirs(os.path.join(out, d), exist_ok=True)
 
 
@@ -75,6 +75,18 @@ for name, data, plain, best in cases:
         size, = struct.unpack("<I", arc[36 + meta:40 + meta])
         head = bytes([sel, len(data) & 255, len(data) >> 8, w - 1, h - 1, 1])
         put("block", "%s-%d" % (name, sel), head + arc[40 + meta:40 + meta + size])
+
+# Weights: recognised by their header, and coded as such without -x.
+for name in sorted(os.listdir(fx)):
+    if name.endswith(".safetensors"):
+        data = open(os.path.join(fx, name), "rb").read()
+        put("bf16", name, b"\x40" + data)
+        subprocess.run([drea, "c", "-q", os.path.join(fx, name), tmp + ".drea"], check=True)
+        arc = open(tmp + ".drea", "rb").read()
+        assert arc[4] == 3 and arc[40] == 13, name
+        put("archive", name, arc)
+        if len(data) < 1024:
+            put("block", name, bytes([4, len(data) & 255, len(data) >> 8, 0, 0, 1]) + arc[40:])
 
 
 def num(b, i):

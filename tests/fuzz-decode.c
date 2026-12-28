@@ -1,9 +1,9 @@
 /* fuzz-decode.c — hands damaged version 3 blocks to the decoder.
  *
- * usage: fuzz-decode <rounds> <ts|ts1|mixed|lz|mp3|zip|WxH> <file> [<codec> <file> ...]
+ * usage: fuzz-decode <rounds> <ts|ts1|mixed|lz|mp3|zip|bf16|WxH> <file> [<codec> <file> ...]
  *
  * ts1 is ts without -x, behind the same method byte; mixed is ts with -x, told
- * that the numbers are one column. For each file: the block must round-trip, and
+ * that the numbers are one column; bf16 is a safetensors file, as one block. For each file: the block must round-trip, and
  * then `rounds` damaged copies of it (flipped bits, cut ends, random stretches, a
  * wrong method byte) must each come back as an error or as some output of the
  * right length. Which of the two
@@ -27,7 +27,7 @@ int main(int argc, char **argv) {
     for (int a = 2; a + 1 < argc; a += 2) {
         const char *k = argv[a];
         vid_geom_t g = {0, 0, 0, 0};
-        int codec = !strcmp(k, "ts") || !strcmp(k, "ts1") || !strcmp(k, "mixed") ? CODEC_TS : !strcmp(k, "lz") ? CODEC_LZ
+        int codec = !strcmp(k, "ts") || !strcmp(k, "ts1") || !strcmp(k, "mixed") ? CODEC_TS : !strcmp(k, "lz") || !strcmp(k, "bf16") ? CODEC_LZ
                   : !strcmp(k, "mp3") ? CODEC_MP3 : !strcmp(k, "zip") ? CODEC_ZIP : CODEC_VID;
         FILE *f = fopen(argv[a + 1], "rb");
         if (!f) { perror(argv[a + 1]); return 2; }
@@ -53,6 +53,12 @@ int main(int argc, char **argv) {
         if (!strcmp(k, "ts1")) {
             enc[0] = 1;
             c = 1 + ts_encode_rows((const double *)(void *)in, n / 8, cols, enc + 1, n * 2 + 299, 1);
+        } else if (!strcmp(k, "bf16")) {
+            bf16_map_t m;
+            if (bf16_map_read(in, (size_t)bf16_head_len(in, n, n), n, &m) || !m.n) return 2;
+            c = bm_encode_bf16(&m, 0, in, n, enc, n + 1, 0);
+            bf16_map_free(&m);
+            if (c && enc[0] != 13) { fprintf(stderr, "FAIL: %s was not coded as weights\n", argv[a + 1]); return 1; }
         } else c = bm_encode(codec, in, n, &g, &vs, cols, enc, n + 1, 1);
         if (codec == CODEC_VID) vid_scratch_free(&vs);
         if (!c || bm_decode(codec, enc, c, out, n, &g, 1) || memcmp(in, out, n)) {

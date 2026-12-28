@@ -49,8 +49,9 @@
  * under that name still open, and come out the same byte for byte. */
 #define DREA_MAGIC   0x4F4D5050u
 #define DREA_VERSION 2
-#define DREA_VERSION_MAX 3 /* per-block methods: -x, mp3, jpg, zip */
+#define DREA_VERSION_MAX 3 /* per-block methods: -x, mp3, jpg, zip, bf16 */
 #define CODEC_AUTO 0       /* never stored */
+#define CODEC_BF16 7       /* nor is this: a file of weights is lz, with a method to each block */
 #define HDR_SIZE   32
 #define MAX_THREADS 64
 
@@ -82,6 +83,9 @@ typedef struct {
     int      share;               /* ts: threads to share out among the blocks of a wave */
     int      inner;               /* so many within each, where a codec can use them */
     int      cols;                /* ts: columns the numbers are rows of */
+    const bf16_map_t *weights;    /* where they lie in the file, if it is one of them */
+    uint64_t at;                  /* then: the byte of the file this wave begins at */
+    int      deep;                /* and whether -x was asked for */
     int      nslots;              /* slots actually filled this wave */
     uint32_t block_bytes;
     uint32_t slot_cap;            /* capacity of each compressed slot */
@@ -168,8 +172,10 @@ static void *wave_compress(void *p) {
         if (w->max) {
             w->crc[s] = w->codec == CODEC_VID ? vid_block_crc(w, src, len)
                                               : drea_crc32(0, src, len);
-            r = bm_encode(w->codec, src, len, &w->geom, &w->vid[a->tid],
-                          w->cols, slot_coded(w, s), w->slot_cap, w->inner);
+            r = w->weights ? bm_encode_bf16(w->weights, w->at + (uint64_t)s * w->block_bytes, src, len,
+                                            slot_coded(w, s), w->slot_cap, w->deep)
+                           : bm_encode(w->codec, src, len, &w->geom, &w->vid[a->tid],
+                                       w->cols, slot_coded(w, s), w->slot_cap, w->inner);
         } else if (w->codec == CODEC_TS) {
             w->crc[s] = drea_crc32(0, src, len);
             le_doubles(src, len / 8);
@@ -239,6 +245,7 @@ static int wave_alloc(wave_t *w, int codec, int max, int nthreads, uint32_t bloc
     w->max = max;
     w->nthreads = nthreads;
     w->inner = w->cols = 1;
+    w->weights = NULL; w->at = 0; w->deep = 0;
     w->block_bytes = block_bytes;
     w->slot_cap = (uint32_t)(max ? bm_max_size(block_bytes)
                            : codec == CODEC_TS  ? ts_max_comp_size(block_bytes / 8)
@@ -404,6 +411,20 @@ static int detect_codec(FILE *f, const char *path, int quiet) {
     return codec;
 }
 
+/* Where the bfloat16 weights of a safetensors file lie, read from its header.
+ * Nothing in *m if it is no such file, or the header cannot be believed. */
+static void read_weights(FILE *f, uint64_t size, bf16_map_t *m) {
+    uint8_t first[9];
+    const size_t have = fread(first, 1, sizeof first, f);
+    const uint64_t len = bf16_head_len(first, have, size);
+    uint8_t *head = len ? malloc((size_t)len) : NULL;
+    rewind(f);
+    m->t = NULL; m->n = 0; m->bytes = 0;
+    if (head && fread(head, 1, (size_t)len, f) == len) bf16_map_read(head, (size_t)len, size, m);
+    free(head);
+    rewind(f);
+}
+
 typedef struct {
     int codec;                  /* CODEC_*, or CODEC_AUTO */
     int max;                    /* -x: smallest output, slowly */
@@ -426,10 +447,22 @@ static int cmd_compress(const char *inp, const char *outp, const opts_t *o) {
     if (!fi) { fprintf(stderr, "drea: cannot open %s\n", inp); return 1; }
 
     if (codec == CODEC_AUTO) codec = detect_codec(fi, inp, o->quiet);
-    if (IS_SLOW(codec)) max = 1;
+    /* Weights: asked for, or most of a file that was taken for nothing else. With
+     * -x they cost nothing to try, however few. */
+    bf16_map_t weights = {NULL, 0, 0};
+    if (o->codec == CODEC_BF16 || (o->codec == CODEC_AUTO && codec == CODEC_LZ)) {
+        read_weights(fi, orig, &weights);
+        if (o->codec == CODEC_BF16 && !weights.n) {
+            fprintf(stderr, "drea: %s is not a safetensors file with bfloat16 weights\n", inp);
+            fclose(fi); return 1;
+        }
+        if (o->codec == CODEC_AUTO && !max && weights.bytes < orig - weights.bytes) bf16_map_free(&weights);
+        codec = CODEC_LZ;
+    }
+    if (IS_SLOW(codec) || weights.n) max = 1;
     if (o->block_bytes && (!max || codec == CODEC_VID)) {
-        fprintf(stderr, "drea: -b applies to -x and to -k mp3, jpg or zip, and not to video\n");
-        fclose(fi); return 2;
+        fprintf(stderr, "drea: -b applies to -x and to -k mp3, jpg, zip or bf16, and not to video\n");
+        bf16_map_free(&weights); fclose(fi); return 2;
     }
 
     y4m_info_t y4m;
@@ -498,24 +531,25 @@ static int cmd_compress(const char *inp, const char *outp, const opts_t *o) {
     uint64_t nblocks64 = (usable + block_bytes - 1) / block_bytes;
     if (nblocks64 > 0xFFFFFFFFull) {
         fprintf(stderr, "drea: file too large for this block size\n");
-        fclose(fi); return 1;
+        bf16_map_free(&weights); fclose(fi); return 1;
     }
     uint32_t nblocks = (uint32_t)nblocks64;
 
     uint64_t probe;
     if (os_size(outp, &probe) == 0 && os_same(inp, outp)) {
         fprintf(stderr, "drea: input and output are the same file\n");
-        fclose(fi); return 1;
+        bf16_map_free(&weights); fclose(fi); return 1;
     }
     FILE *fo = os_open(outp, "wb+");
-    if (!fo) { fprintf(stderr, "drea: cannot write %s\n", outp); fclose(fi); return 1; }
+    if (!fo) { fprintf(stderr, "drea: cannot write %s\n", outp); bf16_map_free(&weights); fclose(fi); return 1; }
 
     wave_t w;
     if (wave_alloc(&w, codec, max, nthreads, block_bytes) != 0) {
         fprintf(stderr, "drea: out of memory for wave buffers\n");
-        fclose(fi); fclose(fo); os_remove(outp); return 1;
+        bf16_map_free(&weights); fclose(fi); fclose(fo); os_remove(outp); return 1;
     }
     w.cols = cols; w.share = codec == CODEC_TS ? o->nthreads : 1;
+    if (weights.n) { w.weights = &weights; w.deep = o->max; }
     if (codec == CODEC_VID) {
         w.geom = y4m.geom;
         w.frame_bytes = (uint32_t)vid_frame_bytes(&y4m.geom);
@@ -523,7 +557,7 @@ static int cmd_compress(const char *inp, const char *outp, const opts_t *o) {
     }
     if (wave_alloc_scratch(&w) != 0) {
         fprintf(stderr, "drea: out of memory for codec buffers\n");
-        wave_free(&w); fclose(fi); fclose(fo); os_remove(outp); return 1;
+        bf16_map_free(&weights); wave_free(&w); fclose(fi); fclose(fo); os_remove(outp); return 1;
     }
 
     uint8_t hdr[HDR_SIZE] = {0};
@@ -579,6 +613,7 @@ static int cmd_compress(const char *inp, const char *outp, const opts_t *o) {
             slots++;
         }
         w.nslots = slots;
+        w.at = (uint64_t)bi * block_bytes;
         if (wave_run(&w, wave_compress) != 0) {
             fprintf(stderr, "drea: compression failed\n"); goto fail_table;
         }
@@ -619,6 +654,8 @@ static int cmd_compress(const char *inp, const char *outp, const opts_t *o) {
     }
     double t1 = os_ms();
 
+    const int as_weights = weights.n != 0;
+    bf16_map_free(&weights);
     if (fclose(fo) != 0) {
         fprintf(stderr, "drea: write error on %s\n", outp);
         free(table); fclose(fi); wave_free(&w); return 1;
@@ -647,7 +684,8 @@ static int cmd_compress(const char *inp, const char *outp, const opts_t *o) {
             char table[24] = "";
             if (cols > 1) snprintf(table, sizeof table, " columns=%d", cols);
             snprintf(extra, sizeof extra, " | codec=%s%s%s blocks=%u threads=%d%s",
-                     codec_name(codec), max && !IS_SLOW(codec) ? "+max" : "", table,
+                     as_weights ? "bf16" : codec_name(codec),
+                     (as_weights ? o->max : max && !IS_SLOW(codec)) ? "+max" : "", table,
                      nblocks, cols > 1 ? o->nthreads : nthreads, verify ? " verified" : "");
         }
         report("c", inp, outp, orig, written, t1 - t0, extra);
@@ -657,6 +695,7 @@ static int cmd_compress(const char *inp, const char *outp, const opts_t *o) {
 fail_table:
     free(table);
 fail:
+    bf16_map_free(&weights);
     wave_free(&w);
     fclose(fi); fclose(fo);
     os_remove(outp);
@@ -898,7 +937,7 @@ static int read_archive(const char *inp, const char *outp, const char *refp,
 static void usage(void) {
     fprintf(stderr,
         "drea — lossless middle-out block-parallel compressor\n"
-        "usage: drea c [-k ts|lz|vid|mp3|jpg|zip] [-x] [-b MB] [-g WxH[:fmt]] [-t threads]\n"
+        "usage: drea c [-k ts|lz|vid|mp3|jpg|zip|bf16] [-x] [-b MB] [-g WxH[:fmt]] [-t threads]\n"
         "              [--verify|--no-verify] [-q] <in> <out>\n"
         "       drea d [-t threads] [-q] <in> <out>      restore\n"
         "       drea t [-t threads] [-q] <in>            check an archive, write nothing\n"
@@ -909,18 +948,20 @@ static void usage(void) {
         "       mp3 = MP3, rebuilt bit for bit on restore (slow, like -x)\n"
         "       jpg = JPEG, likewise\n"
         "       zip = zip, docx, xlsx, jar, gzip, PNG: opened, and rebuilt bit for bit\n"
+        "       bf16 = the bfloat16 weights of a model in a safetensors file (fast)\n"
         "       omitted: Y4M, MP3, JPEG and zip are recognised by content (the last two\n"
-        "       up to 8 MB), .f64 by name, everything else is lz\n"
+        "       up to 8 MB), safetensors that is half bfloat16 or more likewise,\n"
+        "       .f64 by name, everything else is lz\n"
         "  -x   smallest output: context mixing, some 0.2 to 1 MB/s a thread, both ways\n"
         "       (tables as text, such as CSV, go column by column)\n"
-        "  -b   block size in MB for -x and mp3 (1 to 64, default 4; jpg and zip take\n"
+        "  -b   block size in MB for -x, mp3 and bf16 (1 to 64, default 4; jpg and zip take\n"
         "       the whole file if they can). Larger is\n"
         "       smaller output, fewer blocks to run in parallel, and more memory\n"
         "  -g   geometry for headerless raw video, e.g. 1920x1080 or 640x480:422\n"
         "       (fmt = 420 | 422 | 444 | mono; omit for Y4M, which self-describes)\n"
         "  -t   worker threads (default: online CPU count, max %d)\n"
         "  --verify     read the archive back and compare before reporting success\n"
-        "               (always on for ts, -x, mp3, jpg and zip unless --no-verify)\n"
+        "               (always on for ts, -x, mp3, jpg, zip and bf16 unless --no-verify)\n"
         "  -q   quiet\n"
         "\n"
         "streaming: peak RAM is O(threads x block size), independent of file size.\n"
@@ -954,7 +995,8 @@ int main(int argc, char **argv) {
                     : strcmp(v, "vid") == 0 ? CODEC_VID
                     : strcmp(v, "mp3") == 0 ? CODEC_MP3
                     : strcmp(v, "jpg") == 0 ? CODEC_JPG
-                    : strcmp(v, "zip") == 0 ? CODEC_ZIP : -1;
+                    : strcmp(v, "zip") == 0 ? CODEC_ZIP
+                    : strcmp(v, "bf16") == 0 ? CODEC_BF16 : -1;
             if (o.codec < 0) { fprintf(stderr, "drea: unknown codec '%s'\n", v); return 2; }
             ai += 2;
         } else if (strcmp(a, "-g") == 0 && v) {

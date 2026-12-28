@@ -12,6 +12,7 @@
 #include <stddef.h>
 #include "codec_lz.h"
 #include "codec_vid.h"
+#include "codec_bf16.h"
 
 #define CODEC_TS   1
 #define CODEC_LZ   2
@@ -28,6 +29,12 @@ static inline size_t bm_max_size(size_t n) { return n + 1; }
  * Returns bytes written, at most n + 1, or 0 if memory ran out. */
 size_t bm_encode(int codec, const uint8_t *in, size_t n, const vid_geom_t *g,
                  vid_scratch_t *vs, int cols, uint8_t *out, size_t cap, int threads);
+
+/* The same for a block of a file of weights, which begins at byte `at` of it; the
+ * archive calls such a file CODEC_LZ. `deep`: try the methods of CODEC_LZ as
+ * well, which take long, and keep the smaller. */
+size_t bm_encode_bf16(const bf16_map_t *m, uint64_t at, const uint8_t *in, size_t n,
+                      uint8_t *out, size_t cap, int deep);
 
 /* Decodes exactly n bytes. 0 on success, -1 on malformed input. */
 int bm_decode(int codec, const uint8_t *in, size_t inlen, uint8_t *out, size_t n,

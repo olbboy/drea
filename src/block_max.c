@@ -15,9 +15,9 @@
 
 /* On disk: never renumber. */
 enum { M_RAW, M_TS, M_CM, M_TSX, M_VID, M_VIDX, M_MP3, M_PACK, M_CSV, M_TABLE,
-       M_JOINED /* a column in a table, see ts_table.h */, M_PARTS, M_MIXED };
+       M_JOINED /* a column in a table, see ts_table.h */, M_PARTS, M_MIXED, M_BF16 };
 
-void bm_init(void) { cm_init(); mp3c_init(); }
+void bm_init(void) { cm_init(); mp3c_init(); bf16_init(); }
 
 typedef struct { uint8_t *best, *spare; size_t len; } race_t;
 
@@ -117,6 +117,24 @@ size_t bm_encode(int codec, const uint8_t *in, size_t n, const vid_geom_t *g,
     free(t);
     return r;
 }
+size_t bm_encode_bf16(const bf16_map_t *m, uint64_t at, const uint8_t *in, size_t n,
+                      uint8_t *out, size_t cap, int deep) {
+    if (cap < n + 1) return 0;
+    /* n - 1 at most, so that with its method it is less than the block stored */
+    size_t r = n ? bf16_encode(m, at, in, n, out + 1, n - 1) : 0;
+    if (r == BF16_NO_MEMORY) return 0;
+    if (deep) {
+        uint8_t *other = malloc(n + 1);
+        const size_t o = other ? encode(CODEC_LZ, in, (const void *)in, n, NULL, NULL, 1, other, n + 1, 1) : 0;
+        const int smaller = o < (r ? r : n) + 1;
+        if (o && smaller) memcpy(out, other, o);
+        free(other);
+        if (!o || smaller) return o;               /* 0: memory ran out */
+    }
+    out[0] = r ? M_BF16 : M_RAW;
+    if (!r) memcpy(out + 1, in, n);
+    return (r ? r : n) + 1;
+}
 static size_t col_encode(const double *s, size_t n, tsg_column_t *c, size_t len, uint8_t *out, size_t cap) {
     (void)c; (void)len;
     void *t = DREA_BIG_ENDIAN ? turned(s, n * 8) : NULL;
@@ -176,6 +194,7 @@ int bm_decode(int codec, const uint8_t *in, size_t inlen, uint8_t *out, size_t n
     case M_VID:  return codec == CODEC_VID ? vid_decode(in, inlen, out, n, g) : -1;
     case M_VIDX: return codec == CODEC_VID ? vidx_decode(in, inlen, out, n, g) : -1;
     case M_MP3:  return codec == CODEC_MP3 ? mp3c_decode(in, inlen, out, n) : -1;
+    case M_BF16: return bf16_decode(in, inlen, out, n);
     }
     return -1;
 }

@@ -2,6 +2,8 @@
 
 Ngày: 2026-12-28. Mục 1 của [ROADMAP](../../ROADMAP.md). Số từng file: [thời gian](benchmark-261228-png-speed.csv), [kích thước trên bộ mới](benchmark-261228-png-other.csv).
 
+> **Cập nhật cùng ngày:** nhóm pokerth đã tìm ra nguyên nhân và đã sửa; `hold` nay nhanh hơn 2,07 lần. Xem [báo cáo tiếp theo](benchmark-261228-1330-pied-piper-png-layers-report.md). Các số dưới đây là của bản trước đó.
+
 ## Kết luận
 
 **Chưa đạt mốc nhanh gấp đôi.** Nén nhanh hơn 1,78 lần trên 87 ảnh giữ riêng và 1,83 lần trên 55 ảnh từ một nguồn mới. Bù lại, archive không đổi một byte nào, nên không phải trả giá gì về kích thước và không archive cũ nào bị ảnh hưởng.

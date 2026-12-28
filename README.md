@@ -14,7 +14,7 @@ Bộ nén chuyên biệt khai thác được cấu trúc đó, nhưng thường 
 
 | Mục tiêu | Hiện trạng |
 |---|---|
-| Khôi phục đúng từng byte | 130 test đạt. 1.560 archive bị cố ý phá: không cái nào cho output sai |
+| Khôi phục đúng từng byte | 131 test đạt. 1.560 archive bị cố ý phá: không cái nào cho output sai |
 | File nhỏ hơn công cụ tốt nhất cho từng loại | Đạt trên tổng của cả 11 nhóm đã đo, bằng chế độ tốt nhất |
 | Nhanh khi cần nhanh | Codec `ts`, file một cột, một luồng: nén 69 MB/s (111 nếu bỏ tự kiểm), giải 160 MB/s; 4 luồng: 195 và 435 MB/s. Bảng cảm biến thật, một luồng, bỏ tự kiểm: nén 61–69, giải 134–160 MB/s (đo sau, lúc máy ảo nhanh hơn khoảng 20%); file vài chục KB nén chậm hơn nhiều |
 | RAM không tăng theo cỡ file | Codec `ts`, 4 luồng: file 2 GB nén hết 14 MB, file 128 MB hết 13 MB. Bảng 39 cột, 1 GB: 139 MB |
@@ -42,7 +42,7 @@ Dung lượng tiết kiệm được, càng cao càng tốt:
 
 ## Giới hạn
 
-- **Chế độ tốt nhất rất chậm.** 0,13–0,9 MB/s mỗi luồng, giải nén chậm gần như nén (bảng cảm biến giải nhanh hơn nén: 398 MB, 4 luồng, nén 0,81 và giải 7,1 MB/s, [báo cáo](plans/reports/benchmark-261227-0030-pied-piper-ts-x-restore-report.md)), khoảng 80–180 MB RAM cho một luồng ở các file đã đo. Riêng `jpg` và `zip` giữ cả file trong bộ nhớ, tới 64 MB mỗi khối, nên file lớn tốn hơn nhiều. Với zip, tốc độ tính theo dữ liệu **đã bung**: docx 38 KB bung ra 917 KB mất 5 giây. PNG cũng tính theo điểm ảnh đã bung: 0,44 MB/s khi nén và 0,53 MB/s khi giải trên 87 ảnh thật ([báo cáo](plans/reports/benchmark-261228-1300-pied-piper-png-speed-report.md)). Hợp với lưu trữ lâu dài, không hợp với dữ liệu nóng.
+- **Chế độ tốt nhất rất chậm.** 0,13–0,9 MB/s mỗi luồng, giải nén chậm gần như nén (bảng cảm biến giải nhanh hơn nén: 398 MB, 4 luồng, nén 0,81 và giải 7,1 MB/s, [báo cáo](plans/reports/benchmark-261227-0030-pied-piper-ts-x-restore-report.md)), khoảng 80–180 MB RAM cho một luồng ở các file đã đo. Riêng `jpg` và `zip` giữ cả file trong bộ nhớ, tới 64 MB mỗi khối, nên file lớn tốn hơn nhiều. Với zip, tốc độ tính theo dữ liệu **đã bung**: docx 38 KB bung ra 917 KB mất 5 giây. PNG cũng tính theo điểm ảnh đã bung: khoảng 0,5 MB/s cho mỗi chiều trên 87 ảnh thật ([báo cáo](plans/reports/benchmark-261228-1330-pied-piper-png-layers-report.md)). Hợp với lưu trữ lâu dài, không hợp với dữ liệu nóng.
 - **JPEG nhỏ hơn Lepton nhưng chậm hơn khoảng 38 lần:** 0,21 so với 8 MB/s, một luồng, cả hai chiều. Ảnh cỡ 70 KB mất khoảng 0,35 giây.
 - **Với dữ liệu cảm biến thật, `pp` nhỏ hơn Pcodec nhưng chậm hơn.** So với Pcodec mức 8: nhỏ hơn 29,7% trên 12 bảng, nhưng chỉ 5,1% trên 9 bảng giữ riêng để kiểm; giải chậm hơn khoảng 15 lần, và còn thua ở 2 trên 21 bảng đó (0,6% và 10,7%).
 - **Bảng nhiều cột hãy để chung một file `.f64`, đừng tách ra.** `pp` tự tách cột và đoán cột này từ cột kia, nên nhỏ hơn nén từng cột. Lợi tuỳ dữ liệu: 14,8% trên 12 bảng nhà máy, chỉ 1,0% trên 9 bảng giữ riêng để kiểm ([báo cáo](plans/reports/benchmark-261226-1500-pied-piper-ts-join-report.md)). Đổi lại, nén 12 bảng nhà máy chậm hơn khoảng một phần ba so với khi không đoán chéo; hai tập còn lại không chậm hơn ([báo cáo tốc độ](plans/reports/benchmark-261227-0400-pied-piper-ts-speed-3-report.md)). Khi các cột cùng loại nằm cạnh nhau (nhiều chuỗi pin, nhiều trạm đo), `pp` nay thường nhận đúng số cột và file nhỏ đi 4–23%, nhưng nén và giải bảng đó chậm hơn; vài bảng vẫn còn nhận sót, mất 1–3% ([báo cáo](plans/reports/benchmark-261227-0610-pied-piper-ts-columns-report.md)).

@@ -425,6 +425,15 @@ about = (chunk(b"gAMA", struct.pack(">I", 45455)) + chunk(b"pHYs", struct.pack("
          + chunk(b"tEXt", b"Software\0www.inkscape.org"))
 photo = picture(23 * big, 15 * big, 6, 8, extra=about, step=50 * big, seed=5)
 put("p-chunks.png", photo)
+lrng = random.Random(8)
+layers = b""                                                         # as Fireworks keeps them: mostly empty
+for i in range(2 if SMALL else 12):
+    tile = bytearray(b"\0\xff\xff\xff" * (1 << (10 if SMALL else 14)))
+    for _ in range(i % 4 * 6):
+        at = lrng.randrange(len(tile) // 4 - 9) * 4
+        tile[at:at + 32] = bytes(lrng.randrange(256) for _ in range(4)) * 8
+    layers += chunk(b"mkBT", bytes(76) + zlib.compress(bytes(tile), 6))
+put("p-layers.png", picture(23 * big, 15 * big, 6, 8, extra=layers, seed=6))
 put("p-odd-chunks.png", picture(23 * big, 15 * big, 2, 8, step=1))
 put("p-level0.png", picture(23 * big, 15 * big, 2, 8, level=0))
 put("p-interlaced.png", picture(16, 8, 0, 8, interlace=1))           # not really, but says so

@@ -42,6 +42,10 @@ is jpg j-420.jpg 72; is jpg j-prog.jpg 75; is jpg j-cmyk.jpg 76; is jpg j-422-re
 is zip z-level1.gz 65; is zip z-level9.gz 68; is zip z-document.docx 75; is zip z-picture.png 80
 is zip p-2-8.png 72; is zip p-6-16.png 68; is zip p-chunks.png 57; is zip p-odd-chunks.png 6; is zip p-many.zip 54
 ok "recognised, and smaller"
+# the archive says whether long repeats were gone over in one go (8), next to the sign of PNG (16)
+how() { $PP c -q -k zip "$TD/in/$1" "$TD/c.pp"; od -An -tu1 -j42 -N1 "$TD/c.pp" | tr -d ' '; }
+[ "$(how p-layers.png)" = 24 ] && [ "$(how p-chunks.png)" = 16 ] || fail "layers that are mostly empty"
+ok "a PNG with empty layers, gone over in one go"
 # pixels are seen for what they are, whichever filter they went through
 a=$(size "$TD/in/p-filter-4.png")
 for i in 0 1 2 3 any; do [ $(($(size "$TD/in/p-filter-$i.png") - a)) -le 16 ] || fail "PNG with filter $i"; done

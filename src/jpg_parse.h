@@ -8,8 +8,8 @@
  *
  * Nothing here trusts its input. The writer runs on decoded archives, which may
  * be hostile, and never writes past the length it is given. */
-#ifndef PP_JPG_PARSE_H
-#define PP_JPG_PARSE_H
+#ifndef DREA_JPG_PARSE_H
+#define DREA_JPG_PARSE_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -81,4 +81,4 @@ static inline size_t jpg_blocks(const jpg_t *j) {
 size_t jpg_write(jpg_t *j, const uint8_t *head, size_t nhead,
                  const uint8_t *side, size_t nside, uint8_t *out, size_t n);
 
-#endif /* PP_JPG_PARSE_H */
+#endif /* DREA_JPG_PARSE_H */

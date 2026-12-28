@@ -4,8 +4,8 @@
  * it, and only where the real encoder did something else is there anything to
  * say. A stream zlib wrote costs a few bytes in all; another encoder's costs
  * more, though far less than its matches did in the first place. */
-#ifndef PP_CODEC_DFL_H
-#define PP_CODEC_DFL_H
+#ifndef DREA_CODEC_DFL_H
+#define DREA_CODEC_DFL_H
 
 #include "cm.h"
 #include "deflate.h"
@@ -24,4 +24,4 @@ int dflc_encode(dflc_model_t *m, cm_ac_t *ac, const dfl_t *d, int wbits);
 int dflc_decode(dflc_model_t *m, cm_ac_t *ac, const uint8_t *plain, size_t nplain, int wbits,
                 uint8_t *out, size_t n);
 
-#endif /* PP_CODEC_DFL_H */
+#endif /* DREA_CODEC_DFL_H */

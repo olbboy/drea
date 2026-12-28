@@ -77,7 +77,7 @@ jobs:
         with: {name: cross, path: cross}
       - run: make CC=s390x-linux-gnu-gcc CFLAGS="-O2 -std=c99 -Wall -Wextra -Werror -pthread -static"
       - run: python3 tests/cross.py run cross/in cross/here
-        env: {PP: qemu-s390x-static ./pp}
+        env: {DREA: qemu-s390x-static ./drea}
       - run: python3 tests/cross.py same cross/reference cross/here
   windows:
     needs: reference

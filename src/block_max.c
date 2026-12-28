@@ -36,7 +36,7 @@ static void tell_bytes(void *arg, size_t done) { tsj_from_t *from = arg; from->t
 static void tell_numbers(void *arg, size_t done) { tsj_from_t *from = arg; from->tell(from, done); }
 static int col_decode(const uint8_t *in, size_t inlen, double *out, size_t n, tsj_from_t *from) {
     /* the slow ones, if someone may be waiting for them */
-    if (PP_BIG_ENDIAN && from && from->tell && inlen && in[0] == M_CM) return decode_turned(in + 1, inlen - 1, out, n, from);
+    if (DREA_BIG_ENDIAN && from && from->tell && inlen && in[0] == M_CM) return decode_turned(in + 1, inlen - 1, out, n, from);
     if (from && from->tell && inlen && in[0] == M_CM) return cmc_decode_told(in + 1, inlen - 1, (uint8_t *)out, n * 8, tell_bytes, from);
     if (from && from->tell && inlen && in[0] == M_TSX) return tsx_decode_told(in + 1, inlen - 1, out, n, tell_numbers, from);
     int rc = bm_decode(CODEC_TS, in, inlen, (uint8_t *)out, n * 8, NULL, 1);
@@ -111,16 +111,16 @@ static void *turned(const void *p, size_t n) {
 }
 size_t bm_encode(int codec, const uint8_t *in, size_t n, const vid_geom_t *g,
                  vid_scratch_t *vs, int cols, uint8_t *out, size_t cap, int threads) {
-    void *t = PP_BIG_ENDIAN && codec == CODEC_TS ? turned(in, n) : NULL;
-    if (PP_BIG_ENDIAN && codec == CODEC_TS && !t) return 0;
+    void *t = DREA_BIG_ENDIAN && codec == CODEC_TS ? turned(in, n) : NULL;
+    if (DREA_BIG_ENDIAN && codec == CODEC_TS && !t) return 0;
     size_t r = encode(codec, in, t ? t : (const void *)in, n, g, vs, cols, out, cap, threads);
     free(t);
     return r;
 }
 static size_t col_encode(const double *s, size_t n, tsg_column_t *c, size_t len, uint8_t *out, size_t cap) {
     (void)c; (void)len;
-    void *t = PP_BIG_ENDIAN ? turned(s, n * 8) : NULL;
-    if (PP_BIG_ENDIAN && !t) return 0;
+    void *t = DREA_BIG_ENDIAN ? turned(s, n * 8) : NULL;
+    if (DREA_BIG_ENDIAN && !t) return 0;
     size_t r = encode(CODEC_TS, t ? t : (const void *)s, s, n * 8, NULL, NULL, 0, out, cap, 1);
     free(t);
     return r;

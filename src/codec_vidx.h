@@ -4,8 +4,8 @@
  * What differs is everything after that: several predictors blended by how well
  * each has just been doing in this neighbourhood, and the leftover coded under
  * about twenty contexts at once instead of one. */
-#ifndef PP_CODEC_VIDX_H
-#define PP_CODEC_VIDX_H
+#ifndef DREA_CODEC_VIDX_H
+#define DREA_CODEC_VIDX_H
 
 #include "codec_vid.h"
 
@@ -17,4 +17,4 @@ size_t vidx_encode(const uint8_t *in, size_t n, const vid_geom_t *g,
 int vidx_decode(const uint8_t *in, size_t inlen, uint8_t *out, size_t n,
                 const vid_geom_t *g);
 
-#endif /* PP_CODEC_VIDX_H */
+#endif /* DREA_CODEC_VIDX_H */

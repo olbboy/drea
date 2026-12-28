@@ -1,9 +1,9 @@
-/* fuzz-archive.c — libFuzzer entry for whole .pp files: header, geometry, size
+/* fuzz-archive.c — libFuzzer entry for whole .drea files: header, geometry, size
  * table, payloads, tail. Runs the reader of the command line tool itself. */
 #include <stdio.h>
-#define fprintf(...) ((void)0)      /* pp explains every refusal at length */
-#define main pp_main
-#include "../../src/pp_main.c"
+#define fprintf(...) ((void)0)      /* drea explains every refusal at length */
+#define main drea_main
+#include "../../src/drea_main.c"
 #undef main
 #include <unistd.h>
 
@@ -12,7 +12,7 @@ static char path[64];
 int LLVMFuzzerInitialize(int *argc, char ***argv) {
     (void)argc; (void)argv;
     lz_init(); vid_init(); bm_init();
-    snprintf(path, sizeof path, "/dev/shm/pp-fuzz-%ld", (long)getpid());
+    snprintf(path, sizeof path, "/dev/shm/drea-fuzz-%ld", (long)getpid());
     return 0;
 }
 

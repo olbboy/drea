@@ -5,8 +5,8 @@
  * rows, and a few dozen contexts that vote (cm_num.h). It takes some ten times
  * as long and is for -x alone. Which number comes when, and what is a hole or a
  * correction, stays with ts_grid.c, which calls this once a row. */
-#ifndef PP_TS_MIX_H
-#define PP_TS_MIX_H
+#ifndef DREA_TS_MIX_H
+#define DREA_TS_MIX_H
 
 #include "ts_join.h"
 #include <stdint.h>
@@ -42,4 +42,4 @@ void    tsm_next(tsm_t *m, int64_t x, double v);
 void    tsm_hole(tsm_t *m);
 int     tsm_bad(const tsm_t *m);
 
-#endif /* PP_TS_MIX_H */
+#endif /* DREA_TS_MIX_H */

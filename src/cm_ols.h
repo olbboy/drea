@@ -7,8 +7,8 @@
  *
  * Fixed point from end to end, because encoder and decoder must agree on every
  * bit. A poorly conditioned fit gives a poor prediction, never a wrong file. */
-#ifndef PP_CM_OLS_H
-#define PP_CM_OLS_H
+#ifndef DREA_CM_OLS_H
+#define DREA_CM_OLS_H
 
 #include "cm.h"
 #include "cm_avx2.h"
@@ -169,4 +169,4 @@ CM_INLINE int64_t cm_ols_predict(const cm_ols_t *o, const int32_t *x) {
     return s >> 12;
 }
 
-#endif /* PP_CM_OLS_H */
+#endif /* DREA_CM_OLS_H */

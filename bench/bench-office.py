@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""bench-office.py — pp -k zip on real docx, xlsx and pptx files.
+"""bench-office.py — drea -k zip on real docx, xlsx and pptx files.
 
     python3 bench/bench-office.py [-s hold] [-j N] [-o out.csv] [name...]
 
 Fetches the archive named in office-corpus.json once, checks every file by
-SHA-256, compresses it with pp, xz and zstd (where installed), restores what pp
+SHA-256, compresses it with drea, xz and zstd (where installed), restores what drea
 made and compares. One row a file."""
 import argparse
 import csv
@@ -61,15 +61,15 @@ def timed(cmd, out=None):
     return round(time.time() - t, 2)
 
 
-def measure(pp, f):
+def measure(drea, f):
     src, rows = os.path.join(KEEP, f["sha256"]), []
     with tempfile.TemporaryDirectory() as td:
         arc, back = td + "/a", td + "/b"
-        c = timed([pp, "c", "-q", "-t", "1", "--no-verify", "-k", "zip", src, arc])
-        d = timed([pp, "d", "-q", "-t", "1", arc, back])
+        c = timed([drea, "c", "-q", "-t", "1", "--no-verify", "-k", "zip", src, arc])
+        d = timed([drea, "d", "-q", "-t", "1", arc, back])
         if sha(open(back, "rb").read()) != f["sha256"]:
             sys.exit(f["name"] + ": came back different")
-        rows.append(("pp -k zip", os.path.getsize(arc), c, d))
+        rows.append(("drea -k zip", os.path.getsize(arc), c, d))
         for tool, cmd in (("xz -9e", ["xz", "-9e", "-c", src]), ("zstd -19 --ultra", ["zstd", "-19", "--ultra", "-c", src])):
             if shutil.which(cmd[0]):
                 with open(arc, "wb") as out:
@@ -83,7 +83,7 @@ def main():
     ap.add_argument("-s", "--set", default="hold", choices=("hold", "tune", "all"))
     ap.add_argument("-j", "--jobs", type=int, default=1, help="files at a time; more makes the times less reliable")
     ap.add_argument("-o", "--out", default="-")
-    ap.add_argument("--pp", default="./pp")
+    ap.add_argument("--drea", default="./drea")
     ap.add_argument("name", nargs="*", help="only files whose name matches")
     a = ap.parse_args()
     files = [f for f in SPEC["files"] if a.set in ("all", f["set"])
@@ -93,7 +93,7 @@ def main():
     out.writerow(FIELDS)
     total = {}
     with ThreadPoolExecutor(a.jobs) as pool:
-        for rows in pool.map(lambda f: measure(a.pp, f), sorted(files, key=lambda f: f["bytes"])):
+        for rows in pool.map(lambda f: measure(a.drea, f), sorted(files, key=lambda f: f["bytes"])):
             for r in rows:
                 out.writerow(r)
                 n, m = total.get(r[3], (0, 0))

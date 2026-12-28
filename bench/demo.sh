@@ -1,11 +1,11 @@
 #!/bin/sh
-# demo.sh — pied-piper first demo, one shot: build -> verify -> benchmark -> scale.
+# demo.sh — drea first demo, one shot: build -> verify -> benchmark -> scale.
 # Run from the repo root:  sh bench/demo.sh
 set -e
 cd "$(dirname "$0")/.."
 
 echo "==============================================================="
-echo " pied-piper — lossless middle-out block-parallel compressor (C)"
+echo " drea — lossless middle-out block-parallel compressor (C)"
 echo "==============================================================="
 echo
 echo "[1/4] build"
@@ -24,18 +24,18 @@ echo "[4/4] middle-out scaling: 64 MB mixed telemetry, 1 -> 16 threads"
 C=bench/corpus
 cat "$C/pv-power.f64" "$C/grid-freq.f64" "$C/battery-soc.f64" \
     "$C/pv-power.f64" "$C/grid-freq.f64" "$C/battery-soc.f64" \
-    "$C/pv-power.f64" "$C/grid-freq.f64" > /tmp/pp-demo-64mb.f64
+    "$C/pv-power.f64" "$C/grid-freq.f64" > /tmp/drea-demo-64mb.f64
 for t in 1 2 4 8 16; do
-    ./pp c -k ts -t "$t" /tmp/pp-demo-64mb.f64 /tmp/pp-demo.pp 2>&1 \
-        | grep ratio | sed "s/^pp:/  t=$t /"
+    ./drea c -k ts -t "$t" /tmp/drea-demo-64mb.f64 /tmp/drea-demo.drea 2>&1 \
+        | grep ratio | sed "s/^drea:/  t=$t /"
 done
-./pp d -q /tmp/pp-demo.pp /tmp/pp-demo.out
-cmp /tmp/pp-demo-64mb.f64 /tmp/pp-demo.out && echo "  round-trip: bit-exact, CRC verified"
-rm -f /tmp/pp-demo-64mb.f64 /tmp/pp-demo.pp /tmp/pp-demo.out
+./drea d -q /tmp/drea-demo.drea /tmp/drea-demo.out
+cmp /tmp/drea-demo-64mb.f64 /tmp/drea-demo.out && echo "  round-trip: bit-exact, CRC verified"
+rm -f /tmp/drea-demo-64mb.f64 /tmp/drea-demo.drea /tmp/drea-demo.out
 echo
 echo "honesty box"
 echo "  * no universal ratio exists (pigeonhole principle); ratios are per-corpus"
-echo "  * pp does NOT compress mp4/h.264. The ~1.00x on video-*.mp4 is the correct"
+echo "  * drea does NOT compress mp4/h.264. The ~1.00x on video-*.mp4 is the correct"
 echo "    answer, not a failure: that data is already an entropy coder's output."
 echo "    The y4m figures are RAW uncompressed video, a different question entirely."
 echo "  * the adversarial noise file shows the floor (~1.06x)"

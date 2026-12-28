@@ -133,16 +133,16 @@ static int within(const pk_t *k, size_t *sum, size_t more) {
 /* The bytes behind a stream of `used` bytes that holds these n. */
 static size_t trailer(int kind, const uint8_t *p, size_t n, size_t used, uint8_t t[16]) {
     if (kind == P_ZLIB) { put_be32(t, adler32(p, n)); return 4; }
-    if (kind == P_GZIP) { put_le32(t, pp_crc32(0, p, n)); put_le32(t + 4, (uint32_t)n); return 8; }
+    if (kind == P_GZIP) { put_le32(t, drea_crc32(0, p, n)); put_le32(t + 4, (uint32_t)n); return 8; }
     if (kind != P_ZIPLATE) return 0;
     memcpy(t, "PK\7\10", 4);
-    put_le32(t + 4, pp_crc32(0, p, n)); put_le32(t + 8, (uint32_t)used); put_le32(t + 12, (uint32_t)n);
+    put_le32(t + 4, drea_crc32(0, p, n)); put_le32(t + 8, (uint32_t)used); put_le32(t + 12, (uint32_t)n);
     return 16;
 }
 
 #define ZIP_SUMS 14            /* where a header keeps them, 12 bytes in all */
 static void zip_sums(uint8_t f[12], const uint8_t *p, size_t n, size_t used) {
-    put_le32(f, pp_crc32(0, p, n)); put_le32(f + 4, (uint32_t)used); put_le32(f + 8, (uint32_t)n);
+    put_le32(f, drea_crc32(0, p, n)); put_le32(f + 4, (uint32_t)used); put_le32(f + 8, (uint32_t)n);
 }
 
 /* The header of the entry whose data starts at `at`: the nearest that says so. */
@@ -377,7 +377,7 @@ static size_t try_png(pk_t *k, const uint8_t *p, size_t from, size_t at, size_t 
     }
     if (!end || !count || count > MAX_CHUNKS || sum < 8) return 0;
     k->wasted += end - at;
-    for (q = at + 8; q < end; q += be32(p + q) + 12) if (pp_crc32(0, p + q + 4, be32(p + q) + 4) != be32(p + q + 8 + be32(p + q))) return 0;
+    for (q = at + 8; q < end; q += be32(p + q) + 12) if (drea_crc32(0, p + q + 4, be32(p + q) + 4) != be32(p + q + 8 + be32(p + q))) return 0;
     const size_t rest = end - at - 20;                   /* more than the text will take */
     if (rest > k->budget) return 0;
     uint8_t *t = malloc(rest + 8), *z = malloc(sum);
@@ -441,7 +441,7 @@ static size_t try_idat(pk_t *k, const uint8_t *p, size_t from, size_t at, size_t
     size_t q = at, sum = 0, count = 0;
     while (n - q >= 12 && !memcmp(p + q + 4, "IDAT", 4) && count < MAX_CHUNKS) {
         size_t l = be32(p + q);
-        if (l > n - q - 12 || pp_crc32(0, p + q + 4, l + 4) != be32(p + q + 8 + l)) break;
+        if (l > n - q - 12 || drea_crc32(0, p + q + 4, l + 4) != be32(p + q + 8 + l)) break;
         sum += l; q += l + 12; count++;
     }
     if (!count || sum < MIN_STREAM || sum > k->budget) return 0;
@@ -668,7 +668,7 @@ static uint32_t *chunk_sizes(pk_t *k, size_t most, size_t *count, size_t *sum) {
 static size_t put_chunk(uint8_t *o, const uint8_t *data, size_t l) {
     put_be32(o, (uint32_t)l);
     if (l) memmove(o + 8, data, l);
-    put_be32(o + 8 + l, pp_crc32(0, o + 4, l + 4));
+    put_be32(o + 8 + l, drea_crc32(0, o + 4, l + 4));
     return l + 12;
 }
 static uint8_t *put_idat(uint8_t *o, const uint8_t *z, const uint32_t *size, size_t count) {

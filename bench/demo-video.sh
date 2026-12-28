@@ -1,7 +1,7 @@
 #!/bin/sh
-# demo-video.sh — what actually happens when pp compresses video, and why.
+# demo-video.sh — what actually happens when drea compresses video, and why.
 #
-# Runs three content types against pp, FFV1 and x264-lossless, then measures the
+# Runs three content types against drea, FFV1 and x264-lossless, then measures the
 # mechanism that explains the result: how long an exact byte match LZ can find,
 # versus how cheap a spatial predictor makes the same pixels.
 #
@@ -10,7 +10,7 @@ set -e
 cd "$(dirname "$0")/.."
 command -v ffmpeg >/dev/null || { echo "ffmpeg required"; exit 1; }
 
-PP=./pp
+DREA=./drea
 TD=$(mktemp -d)
 trap 'rm -rf "$TD"' EXIT
 make -s
@@ -18,7 +18,7 @@ make -s
 W=640; H=480; SECS=5
 
 echo "==============================================================="
-echo " pied-piper on video: measured behaviour, not a claim"
+echo " drea on video: measured behaviour, not a claim"
 echo "==============================================================="
 echo
 echo "generating ${W}x${H} yuv420p, ${SECS}s, three content classes..."
@@ -52,11 +52,11 @@ row() { # row <label> <tool> <srcbytes> <outbytes> <t0> <t1>
 for NAME in static-scene fine-detail sensor-noise; do
     F="$TD/$NAME.y4m"; S=$(wc -c < "$F" | tr -d ' ')
 
-    T0=$(secs); $PP c -q -k vid "$F" "$TD/o.pp"; T1=$(secs)
-    row "$NAME" "pp -k vid" "$S" "$(wc -c < "$TD/o.pp" | tr -d ' ')" "$T0" "$T1"
+    T0=$(secs); $DREA c -q -k vid "$F" "$TD/o.drea"; T1=$(secs)
+    row "$NAME" "drea -k vid" "$S" "$(wc -c < "$TD/o.drea" | tr -d ' ')" "$T0" "$T1"
 
-    T0=$(secs); $PP c -q -k lz "$F" "$TD/olz.pp"; T1=$(secs)
-    row "" "pp -k lz" "$S" "$(wc -c < "$TD/olz.pp" | tr -d ' ')" "$T0" "$T1"
+    T0=$(secs); $DREA c -q -k lz "$F" "$TD/olz.drea"; T1=$(secs)
+    row "" "drea -k lz" "$S" "$(wc -c < "$TD/olz.drea" | tr -d ' ')" "$T0" "$T1"
 
     T0=$(secs); ffmpeg -loglevel error -y -i "$F" -c:v ffv1 -level 3 "$TD/o.mkv"; T1=$(secs)
     row "" "FFV1 (video)" "$S" "$(wc -c < "$TD/o.mkv" | tr -d ' ')" "$T0" "$T1"
@@ -64,14 +64,14 @@ for NAME in static-scene fine-detail sensor-noise; do
     T0=$(secs); ffmpeg -loglevel error -y -i "$F" -c:v libx264 -qp 0 -preset medium "$TD/o264.mkv"; T1=$(secs)
     row "" "x264 lossless" "$S" "$(wc -c < "$TD/o264.mkv" | tr -d ' ')" "$T0" "$T1"
 
-    $PP d -q "$TD/o.pp" "$TD/o.out"
-    cmp -s "$F" "$TD/o.out" || { echo "  !! pp round-trip FAILED"; exit 1; }
+    $DREA d -q "$TD/o.drea" "$TD/o.out"
+    cmp -s "$F" "$TD/o.out" || { echo "  !! drea round-trip FAILED"; exit 1; }
     echo
 done
 
 S=$(wc -c < "$TD/delivered.mp4" | tr -d ' ')
-T0=$(secs); $PP c -q -k lz "$TD/delivered.mp4" "$TD/o.pp"; T1=$(secs)
-row "delivered.mp4" "pp (general LZ)" "$S" "$(wc -c < "$TD/o.pp" | tr -d ' ')" "$T0" "$T1"
+T0=$(secs); $DREA c -q -k lz "$TD/delivered.mp4" "$TD/o.drea"; T1=$(secs)
+row "delivered.mp4" "drea -k lz" "$S" "$(wc -c < "$TD/o.drea" | tr -d ' ')" "$T0" "$T1"
 T0=$(secs); zstd -3 -q -f "$TD/delivered.mp4" -o "$TD/o.zst"; T1=$(secs)
 row "(H.264 already" "zstd -3" "$S" "$(wc -c < "$TD/o.zst" | tr -d ' ')" "$T0" "$T1"
 echo " compressed)     every lossless tool lands on ~1.00x. That is the correct"
@@ -138,6 +138,6 @@ where this lands
   by about 10% and on sensor noise by about 4%, while running faster.
   vs x264 -qp 0: level on static scenes, clearly behind on detail.
   For archival of photographic footage, FFV1 and x264 are still the right tools.
-  pp earns its place where the frames are flat or static, or where you want
+  drea earns its place where the frames are flat or static, or where you want
   block-parallel throughput and random access into the middle of a file.
 TXT

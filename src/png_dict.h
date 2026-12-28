@@ -1,8 +1,8 @@
 /* png_dict.h — what the chunks of a PNG say besides the image, as codec_pack
  * writes them: size and name, no checksum. Part of the format: archives of PNG
  * files start from it. */
-#ifndef PP_PNG_DICT_H
-#define PP_PNG_DICT_H
+#ifndef DREA_PNG_DICT_H
+#define DREA_PNG_DICT_H
 
 static const char dict_png[] =
     "\0\0\0\x0c" "acTL\0\0\0\0\0\0\0\0\0\0\0\x1a" "fcTL\0\0\0\0\0\0\0\0eXIfMM\0*\0\0\0\x08\0\0\0\0eXIfII*\0\x08\0\0\0"
@@ -30,4 +30,4 @@ static const char dict_png[] =
     "\0\0\0\x09pHYs\0\0\x0b\x13\0\0\x0b\x13\x01\0\0\0\0IDAT\0\0\0\rIHDR\0\0\2\0\0\0\2\0\x08\2\0\0\0\0\0\0\0IDAT"
     "\0\0\0\rIHDR\0\0\0\x80\0\0\0\x80\x08\6\0\0\0\0\0\0\x01sRGB\0\0\0\0\x04sBIT\x08\x08\x08\x08\0\0\0\0IDAT";
 
-#endif /* PP_PNG_DICT_H */
+#endif /* DREA_PNG_DICT_H */

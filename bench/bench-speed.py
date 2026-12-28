@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""bench-speed.py — how fast is each mode of pp on this machine, next to others?
+"""bench-speed.py — how fast is each mode of drea on this machine, next to others?
 
   bench-speed.py make DIR                      the inputs; made once and taken to every
                                                machine, so that all of them do the same work
-  bench-speed.py run DIR OUT.csv NAME=PP...    times every pp given, in turns
+  bench-speed.py run DIR OUT.csv NAME=DREA...  times every drea given, in turns
   bench-speed.py table RUN.csv...              MB/s side by side, and against the first
 
 The inputs are real files, taken by SHA-256 from the corpora of bench-max.py and
@@ -140,12 +140,12 @@ def run(args):
             t = ["-q", "-t", str(threads or cpus)]
             times = {b: ([], []) for b, _ in builds}
             for r in range(args.rounds):
-                for b, pp in builds if r % 2 == 0 else builds[::-1]:
-                    arc, back = os.path.join(tmp, b + ".pp"), os.path.join(tmp, b + ".back")
-                    times[b][0].append(clock([pp, "c", "--no-verify"] + t + opts + [src, arc]))
-                    times[b][1].append(clock([pp, "d"] + t + [arc, back]))
+                for b, drea in builds if r % 2 == 0 else builds[::-1]:
+                    arc, back = os.path.join(tmp, b + ".drea"), os.path.join(tmp, b + ".back")
+                    times[b][0].append(clock([drea, "c", "--no-verify"] + t + opts + [src, arc]))
+                    times[b][1].append(clock([drea, "d"] + t + [arc, back]))
             for b, _ in builds:
-                arc, back = os.path.join(tmp, b + ".pp"), os.path.join(tmp, b + ".back")
+                arc, back = os.path.join(tmp, b + ".drea"), os.path.join(tmp, b + ".back")
                 assert sha256(back) == sha256(src), (b, case)
                 row(b, case, os.path.getsize(src), os.path.getsize(arc), sha256(arc), *times[b])
         if not args.case:

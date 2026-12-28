@@ -4,8 +4,8 @@
  * minutes. By the time it is a double it has been multiplied, shifted, rounded
  * to some decimals and rounded again to 53 bits. Undoing that leaves the count,
  * which is small and moves little, and now and then a correction. */
-#ifndef PP_TS_GRID_H
-#define PP_TS_GRID_H
+#ifndef DREA_TS_GRID_H
+#define DREA_TS_GRID_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -43,4 +43,4 @@ int tsg_decode_joined(const uint8_t *in, size_t inlen, double *out, size_t n, ts
 size_t tsg_write_mixed(tsg_column_t *c, tsj_from_t *from, uint8_t *out, size_t cap);
 int tsg_decode_mixed(const uint8_t *in, size_t inlen, double *out, size_t n, tsj_from_t *from);
 
-#endif /* PP_TS_GRID_H */
+#endif /* DREA_TS_GRID_H */

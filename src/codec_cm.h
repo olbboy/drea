@@ -4,8 +4,8 @@
  * vote decide which of them to believe (see cm.h). There is no match/literal
  * split and no choice of context to get wrong; the price is that decoding does
  * the same work as encoding. */
-#ifndef PP_CODEC_CM_H
-#define PP_CODEC_CM_H
+#ifndef DREA_CODEC_CM_H
+#define DREA_CODEC_CM_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -37,4 +37,4 @@ size_t cmc_encode_segs(int how, size_t most, const uint8_t *dict, size_t nd, con
 int cmc_decode_segs(int how, size_t most, const uint8_t *dict, size_t nd, const uint8_t *in, size_t inlen,
                     const cmc_seg_t *seg, size_t nseg, uint8_t *out, size_t n);
 
-#endif /* PP_CODEC_CM_H */
+#endif /* DREA_CODEC_CM_H */

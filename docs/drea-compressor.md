@@ -1,12 +1,12 @@
-# pied-piper: bộ nén lossless middle-out block-parallel (C99)
+# drea: bộ nén lossless middle-out block-parallel (C99)
 
 Build `make`, test `make test`, test file nặng `make test-heavy`, demo trọn gói `make demo`.
 
 ## Sản phẩm là gì
 
-Tài liệu này nói về chế độ thường. Chế độ tỷ lệ cao `-x`, codec `mp3`, lệnh `pp t`/`pp v` và container v3 ở [max-mode.md](max-mode.md).
+Tài liệu này nói về chế độ thường. Chế độ tỷ lệ cao `-x`, codec `mp3`, lệnh `drea t`/`drea v` và container v3 ở [max-mode.md](max-mode.md).
 
-CLI `pp` nén/giải nén lossless, viết bằng C99 thuần, không phụ thuộc thư viện ngoài. Ba codec của chế độ thường:
+CLI `drea` nén/giải nén lossless, viết bằng C99 thuần, không phụ thuộc thư viện ngoài. Ba codec của chế độ thường:
 
 | Codec | Dữ liệu mục tiêu | Kỹ thuật |
 |---|---|---|
@@ -35,11 +35,11 @@ Nếu các số từng là float32, `v` được đưa về float32 và `u` đ�
 | Ít hiệu số khác nhau | liệt kê tối đa 255 hiệu số hay gặp, rồi gọi bằng số thứ tự |
 | Cột không đổi hoặc trống | vài byte mỗi block |
 
-Byte đầu payload: 0 là thô, 1 là cách cũ, 2 là lưới, 3 là một giá trị duy nhất. `pp` cũ từ chối 2 và 3 bằng báo lỗi, còn `pp` mới đọc được mọi loại. `ts` mặc định tự giải lại và so sau khi nén; tắt bằng `--no-verify`.
+Byte đầu payload: 0 là thô, 1 là cách cũ, 2 là lưới, 3 là một giá trị duy nhất. `pp` cũ từ chối 2 và 3 bằng báo lỗi, còn `drea` mới đọc được mọi loại. `ts` mặc định tự giải lại và so sau khi nén; tắt bằng `--no-verify`.
 
 #### Bảng nhiều cột
 
-Nếu file là các hàng của một bảng, `src/ts_table.c` dò số cột (tới 1.024), lấy block theo hàng (65.536 hàng, tối đa 32 MB), rồi mã hoá riêng từng cột bằng cách trên. Payload: byte 4, số cột, cỡ từng cột, rồi các cột nối nhau. Với `-x` là phương pháp 9, mỗi cột tự chọn mô hình. Một block bảng dùng được nhiều luồng, nên `pp` giữ ít block hơn trong bộ nhớ.
+Nếu file là các hàng của một bảng, `src/ts_table.c` dò số cột (tới 1.024), lấy block theo hàng (65.536 hàng, tối đa 32 MB), rồi mã hoá riêng từng cột bằng cách trên. Payload: byte 4, số cột, cỡ từng cột, rồi các cột nối nhau. Với `-x` là phương pháp 9, mỗi cột tự chọn mô hình. Một block bảng dùng được nhiều luồng, nên `drea` giữ ít block hơn trong bộ nhớ.
 
 #### Đoán cột này từ cột kia
 
@@ -80,7 +80,7 @@ Cái giá phải trả: không match xuyên block, nên dữ liệu có dư th�
 
 Bảng này đo bằng `ts` đời đầu. Số hiện nay ở [báo cáo 26/12/2026](../plans/reports/benchmark-261226-0400-pied-piper-ts-grid-report.md).
 
-| Corpus | Nguồn gốc | pp ratio | gzip | zstd -3 |
+| Corpus | Nguồn gốc | drea ratio | gzip | zstd -3 |
 |---|---|---:|---:|---:|
 | sensor-resting.f64 | cảm biến đứng yên | **2034.07x** | 545.55x | 867.40x |
 | battery-soc.f64 | SoC pin | **150.25x** | 27.87x | 33.27x |
@@ -105,7 +105,7 @@ Trên corpus 4 cột xen kẽ: **17.61x với stride tự dò, 3.48x nếu ép s
 
 ### Luồng ngoại lệ cho NaN
 
-Mẫu mất được ghi thành NaN, mà NaN không scale thành số nguyên được. Trước đây chỉ một NaN là đủ đẩy cả block sang XOR mode: trên trace có 5% NaN, pp đạt **1.11x trong khi gzip đạt 5.27x**.
+Mẫu mất được ghi thành NaN, mà NaN không scale thành số nguyên được. Trước đây chỉ một NaN là đủ đẩy cả block sang XOR mode: trên trace có 5% NaN, drea đạt **1.11x trong khi gzip đạt 5.27x**.
 
 Giờ những giá trị đó đi qua một kênh phụ (cờ ngoại lệ thích ứng, giá trị mã hoá theo từng byte nên các NaN giống nhau gần như miễn phí), còn luồng số nguyên giữ nguyên giá trị trước đó xuyên qua chúng để residual hai bên vẫn nhỏ. Kết quả **13.58x**, tức vượt gzip 2,6 lần.
 
@@ -140,12 +140,12 @@ Một phát hiện phụ trong lúc truy nguyên: **bảng giá của range code
 
 ### Dữ liệu tổng quát (codec lz)
 
-| Corpus | Loại | pp ratio | gzip | zstd -3 | pp Weissman |
+| Corpus | Loại | drea ratio | gzip | zstd -3 | drea Weissman |
 |---|---|---:|---:|---:|---:|
 | reports-text.dat | thật (repo này), markdown | **4.58x** | 3.12x | 3.92x | 1.36 |
 | sqlite-db.dat | thật (repo này), binary | **4.70x** | 3.81x | 4.17x | 0.95 |
 
-So với `xz -6` ở cùng cửa sổ 1 MB (4.93x và 5.08x), pp còn kém 7%. Trước khi có optimal parsing khoảng cách đó là 11%.
+So với `xz -6` ở cùng cửa sổ 1 MB (4.93x và 5.08x), drea còn kém 7%. Trước khi có optimal parsing khoảng cách đó là 11%.
 
 ### Optimal parsing
 
@@ -157,7 +157,7 @@ Giá phải trả là tốc độ: 4,5 MB/s mỗi block thay vì 54 MB/s của g
 
 ### Dữ liệu đã nén sẵn: zip, mp4, jpeg
 
-| File | pp | gzip | zstd | xz -1 |
+| File | drea | gzip | zstd | xz -1 |
 |---|---:|---:|---:|---:|
 | zip 701 MB (blend + png) | 1.095x | 1.091x | 1.094x | 1.106x |
 | zip 135 MB (jpg) | 1.000x | 1.000x | 1.000x | 1.000x |
@@ -167,10 +167,10 @@ Mọi công cụ **tổng quát** đều đứng ở 1.0x–1.1x. Đó là kết
 
 Nhưng đó không phải giới hạn của dữ liệu. Bộ nén hiểu định dạng giải ngược lớp entropy coding rồi mã hoá lại bằng mô hình tốt hơn, vẫn khôi phục khớp từng byte:
 
-| Dữ liệu | `pp -k lz` | Bộ nén hiểu định dạng |
+| Dữ liệu | `drea -k lz` | Bộ nén hiểu định dạng |
 |---|---:|---:|
-| JPEG, 54 ảnh | giảm 2,87% | giảm 18,30% (Lepton), **22,19%** (`pp -k jpg`) |
-| MP3, 15 file | giảm 0,68% | giảm 15,21% (dx-audio V2), **18,05%** (`pp -k mp3`) |
+| JPEG, 54 ảnh | giảm 2,87% | giảm 18,30% (Lepton), **22,19%** (`drea -k jpg`) |
+| MP3, 15 file | giảm 0,68% | giảm 15,21% (dx-audio V2), **18,05%** (`drea -k mp3`) |
 
 H.264 chưa được đo theo cách này.
 
@@ -186,7 +186,7 @@ Nếu lưu nguyên token thì phải giữ **cả** token (7,4 MB) **lẫn** n�
 
 **Dự đoán rồi lưu phần sai.** Đoán bộ encode gần đúng nhất, chạy lại, và chỉ lưu những chỗ nó khác luồng gốc. Bộ encode không cần khớp hoàn toàn. Đo bằng `preflate-rs` 0.7.6, khôi phục khớp từng byte:
 
-| Nguồn deflate | zlib tái tạo đúng | Phần sửa sai / deflate | Lãi ròng, nội dung nén bằng `xz -9e` | Bằng `pp -k lz` |
+| Nguồn deflate | zlib tái tạo đúng | Phần sửa sai / deflate | Lãi ròng, nội dung nén bằng `xz -9e` | Bằng `drea -k lz` |
 |---|---:|---:|---:|---:|
 | 7-Zip -mx9 | 0/27 | 12,4% | 1,172x | 1,150x |
 | Zopfli | 0/27 | 11,9% | 1,175x | 1,154x |
@@ -196,13 +196,13 @@ Nếu lưu nguyên token thì phải giữ **cả** token (7,4 MB) **lẫn** n�
 
 Lãi ròng đã trừ phần sửa sai, chưa tính khung zip, và nội dung được nén gộp nên hưởng cả trùng lặp giữa các file. Archive docx 7,5 MB ở trên **chưa** được thử bằng cách này. Bảng đầy đủ ở [báo cáo kiểm định dx-audio](../plans/reports/benchmark-261225-0906-pied-piper-dx-audio-independent-audit-report.md).
 
-Trong 1,72x của archive docx, phần 1,18x chỉ đơn giản là cửa sổ 64 MB so với block 1 MB của pp. Đó là cái giá của tính độc lập block, không phải chuyện deflate.
+Trong 1,72x của archive docx, phần 1,18x chỉ đơn giản là cửa sổ 64 MB so với block 1 MB của drea. Đó là cái giá của tính độc lập block, không phải chuyện deflate.
 
 ## Video: codec `vid`
 
 Chạy `make demo-video` để tái lập. So với FFV1 và x264-lossless, tức những công cụ người ta thực sự dùng cho video raw:
 
-| Nội dung (640×480 yuv420p, 5s) | pp -k vid | pp -k lz | FFV1 | x264 -qp 0 |
+| Nội dung (640×480 yuv420p, 5s) | drea -k vid | drea -k lz | FFV1 | x264 -qp 0 |
 |---|---:|---:|---:|---:|
 | Cảnh tĩnh, vùng chuyển động nhỏ | 252.21x | 263.14x | 126.10x | **320.96x** |
 | Chi tiết dày kiểu ảnh chụp | **4.36x** | 3.07x | 3.64x | **5.32x** |
@@ -220,15 +220,15 @@ Trên nội dung tổng hợp cực phẳng, `-k lz` vẫn nhỉnh hơn `-k vid`
 | Công cụ | Kết quả | Tỷ lệ | Thời gian |
 |---|---:|---:|---:|
 | x264 -qp 0 | 204.489.322 B | **27.36x** | 6.3s |
-| **pp -k vid** | **384.733.106 B** | **14.54x** | 9.6s |
+| **drea -k vid** | **384.733.106 B** | **14.54x** | 9.6s |
 | FFV1 -level 3 | 774.771.832 B | 7.22x | 3.5s |
 | zstd -3 -T18 | 1.629.567.277 B | 3.43x | 1.0s |
 
-pp vượt FFV1 **101%**. x264 vẫn hơn pp 1,9 lần. RSS 466 MB trên file 5,21 GB, round-trip khớp từng bit.
+drea vượt FFV1 **101%**. x264 vẫn hơn drea 1,9 lần. RSS 466 MB trên file 5,21 GB, round-trip khớp từng bit.
 
 **Con số này đi theo cửa sổ 30 giây được chọn**, mà lần đo trên không ghi lại mốc cắt. Cắt lại từ cùng file nguồn: lấy từ giây 0 (dính intro gần như trống) cho 16.887x, lấy từ giây 300 (giữa trận) cho 9.611x. Ai đo lại nên ghi kèm mốc `-ss`, vì chênh lệch giữa hai cửa sổ lớn hơn mọi thay đổi codec từng đo được.
 
-**Con số 14,54x bị thổi lên** vì nguồn đã qua nén lossy rồi giải ra: encoder H.264 ở 4,33 Mbps đã xóa phần lớn nhiễu tần số cao nên frame giải ra dễ dự đoán hơn raw camera thật nhiều. Đối chiếu với corpus có nhiễu cảm biến, pp chỉ đạt 1,54x. Cũng nên nhớ nén lossless đoạn này cho 367 MB trong khi chính nó ở dạng H.264 chỉ 11,0 MB, tức lớn hơn 33 lần. Lossless là để lưu trữ và làm trung gian sản xuất, không phải để phân phối.
+**Con số 14,54x bị thổi lên** vì nguồn đã qua nén lossy rồi giải ra: encoder H.264 ở 4,33 Mbps đã xóa phần lớn nhiễu tần số cao nên frame giải ra dễ dự đoán hơn raw camera thật nhiều. Đối chiếu với corpus có nhiễu cảm biến, drea chỉ đạt 1,54x. Cũng nên nhớ nén lossless đoạn này cho 367 MB trong khi chính nó ở dạng H.264 chỉ 11,0 MB, tức lớn hơn 33 lần. Lossless là để lưu trữ và làm trung gian sản xuất, không phải để phân phối.
 
 ### Codec làm gì
 
@@ -329,11 +329,11 @@ LZ trả một khoản cố định khoảng 28 bit cho mỗi match token. Khi m
 
 ### Định dạng đầu vào
 
-Y4M tự mô tả nên chỉ cần `pp c -k vid in.y4m out.pp`. Video raw không header, dạng mà cảm biến và card capture thường xuất ra, dùng `-g`:
+Y4M tự mô tả nên chỉ cần `drea c -k vid in.y4m out.drea`. Video raw không header, dạng mà cảm biến và card capture thường xuất ra, dùng `-g`:
 
 ```bash
-pp c -g 1920x1080 raw.yuv out.pp        # mặc định 420
-pp c -g 640x480:422 raw.yuv out.pp      # 420 | 422 | 444 | mono
+drea c -g 1920x1080 raw.yuv out.drea        # mặc định 420
+drea c -g 640x480:422 raw.yuv out.drea      # 420 | 422 | 444 | mono
 ```
 
 Header Y4M và các marker `FRAME\n` được lưu trong meta section của container rồi tái tạo lúc giải nén, nên chúng không tốn byte nào trên mỗi frame. Marker có tham số thì codec từ chối và nói rõ, thay vì đoán.
@@ -341,10 +341,10 @@ Header Y4M và các marker `FRAME\n` được lưu trong meta section của cont
 ## Cấu trúc mã
 
 ```
-pied-piper/
+drea/
 ├── Makefile                      # make / test / test-heavy / corpus / demo
 ├── src/
-│   ├── pp_main.c      # CLI, container PPMO v2, wave streaming, CRC combine
+│   ├── drea_main.c    # CLI, container PPMO v2, wave streaming, CRC combine
 │   ├── bitio.h        # bit reader/writer MSB-first
 │   ├── crc32.h        # CRC-32 slice-by-8 + crc32_combine
 │   ├── huffman.h      # canonical Huffman dùng chung (ts và lz)
@@ -362,21 +362,23 @@ pied-piper/
 │   ├── codec_cm.{h,c}, codec_tsx.{h,c}, codec_vidx.{h,c}   # lz, ts, vid của -x
 │   └── codec_mp3.{h,c}, mp3_*.{h,c}   # tháo khung MP3, dự đoán, bảng Huffman
 ├── tests/
-│   ├── test-roundtrip.sh   # 27 test: edge case, mọi chroma, corruption sweep
-│   ├── test-max.sh         # 58 test cho -x, mp3, t, v, tự nhận codec
-│   ├── test-ts.sh          # 13 test cho ts: cột đủ kiểu, bảng, archive đời cũ, archive bị phá
+│   ├── test-roundtrip.sh   # 30 test: edge case, mọi chroma, corruption sweep
+│   ├── test-max.sh         # 65 test cho -x, mp3, t, v, tự nhận codec
+│   ├── test-ts.sh          # 15 test cho ts: cột đủ kiểu, bảng, archive đời cũ, archive bị phá
 │   ├── test-fuzz.sh, fuzz-decode.c   # phá bộ giải dưới ASan + UBSan
 │   └── test-heavy.sh       # 4GB round-trip + trần RSS
 └── bench/
     ├── gen_corpus.py       # corpus telemetry tổng hợp, có manifest
     ├── gen_video_corpus.sh # corpus video qua ffmpeg (raw y4m + mp4 đã nén)
-    ├── demo-video.sh       # pp vs FFV1 vs x264 trên 3 lớp nội dung
+    ├── demo-video.sh       # drea vs FFV1 vs x264 trên 3 lớp nội dung
     ├── bench-max.py, max-corpus.json # đo -x và mp3 trên corpus có SHA-256
     ├── benchmark.py        # ratio/throughput/Weissman vs gzip/zstd/lz4
     └── demo.sh             # demo một lệnh
 ```
 
 ## Định dạng container PPMO v2
+
+Magic `PPMO` có từ khi dự án còn tên pied-piper. Nó được giữ nguyên để archive cũ vẫn mở được và archive mới trùng từng byte với bản đã công bố.
 
 Header 32 byte (magic, version, codec, orig_size, crc32, block_bytes, nblocks, tail_len) + `u32 meta_len` và meta bytes (rỗng với ts/lz, chứa geometry và header Y4M với vid) + bảng `u32 comp_size[nblocks]` + payload các block + tail raw (phần dư <8 byte của ts). Bảng size chính là chỉ mục random-access. Khi nén streaming, bảng được ghi placeholder rồi patch bằng `fseek` ngược, nên định dạng trên đĩa không đổi.
 

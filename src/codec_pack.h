@@ -6,8 +6,8 @@
  * choices of the deflate encoder with codec_dfl, and everything else, the
  * bytes in between included, with codec_cm as one text. What comes out of a
  * deflate stream is searched again, so a photo in a docx is found too. */
-#ifndef PP_CODEC_PACK_H
-#define PP_CODEC_PACK_H
+#ifndef DREA_CODEC_PACK_H
+#define DREA_CODEC_PACK_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -23,4 +23,4 @@ enum { PACK_NONE, PACK_JPG, PACK_ZIP };
 /* Does the file start like something this codec is for? */
 int pack_probe(const uint8_t *in, size_t n);
 
-#endif /* PP_CODEC_PACK_H */
+#endif /* DREA_CODEC_PACK_H */

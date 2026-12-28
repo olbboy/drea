@@ -2,8 +2,8 @@
  * small ones need not spell it out: the markers of a JPEG with the Huffman
  * tables of the standard (ITU-T T.81, annex K), and the skeleton of an office
  * document. Part of the format: changing a byte here orphans archives. */
-#ifndef PP_PACK_DICT_H
-#define PP_PACK_DICT_H
+#ifndef DREA_PACK_DICT_H
+#define DREA_PACK_DICT_H
 
 #include <stddef.h>
 #include <stdint.h>
@@ -75,4 +75,4 @@ static const uint8_t dict_ac1[] = {
 };
 static const uint8_t dict_jpeg_b[] = {0xFF, 0xDA, 0x00, 0x0C, 0x03, 0x01, 0x00, 0x02, 0x11, 0x03, 0x11, 0x00, 0x3F, 0x00, 0xFF, 0xD9};
 
-#endif /* PP_PACK_DICT_H */
+#endif /* DREA_PACK_DICT_H */

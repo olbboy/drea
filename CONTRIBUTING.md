@@ -1,12 +1,12 @@
-# Đóng góp cho pied-piper
+# Đóng góp cho drea
 
-Ba thứ có ích nhất, theo thứ tự: **một file làm pp hỏng**, **một phép đo cho thấy số ở đây sai**, và **một cải tiến kèm số đo**.
+Ba thứ có ích nhất, theo thứ tự: **một file làm drea hỏng**, **một phép đo cho thấy số ở đây sai**, và **một cải tiến kèm số đo**.
 
 ## Trước khi gửi mã
 
 Dự án theo [PolyForm Noncommercial](LICENSE) và có bán giấy phép thương mại, nên mọi đóng góp mã cần đồng ý với [CLA](CLA.md). Bạn giữ bản quyền, nhưng cho phép chủ dự án cấp phép lại phần đó, kể cả có thu tiền. Trong pull request đầu tiên, hãy đăng đúng câu này:
 
-> I have read the pied-piper CLA (CLA.md) and I agree to it for this and all my future contributions.
+> I have read the drea CLA (CLA.md) and I agree to it for this and all my future contributions.
 
 Báo lỗi, gửi số đo và góp ý không cần CLA.
 
@@ -16,7 +16,7 @@ Với thay đổi lớn, xin mở issue trước để khỏi mất công. [ROAD
 
 Ghi lệnh đã chạy, thông báo lỗi, hệ điều hành và compiler. Nếu được, kèm file nhỏ nhất còn gây lỗi, miễn là bạn có quyền chia sẻ nó.
 
-Lỗi khôi phục sai dữ liệu được ưu tiên trước mọi việc khác. Nếu lỗi có thể bị lợi dụng để tấn công (chẳng hạn ghi ra ngoài bộ nhớ khi giải một file `.pp`), xin gửi riêng tới minhdatplus@gmail.com thay vì mở issue công khai.
+Lỗi khôi phục sai dữ liệu được ưu tiên trước mọi việc khác. Nếu lỗi có thể bị lợi dụng để tấn công (chẳng hạn ghi ra ngoài bộ nhớ khi giải một file `.drea`), xin gửi riêng tới minhdatplus@gmail.com thay vì mở issue công khai.
 
 ## Yêu cầu với mã
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""bench-sensor.py — pp against numeric codecs on measurements from real plants.
+"""bench-sensor.py — drea against numeric codecs on measurements from real plants.
 
   bench-sensor.py fetch                     download the corpus, check SHA-256
   bench-sensor.py run  <out.csv> [options]  numbers: every tool gets the same columns
@@ -9,9 +9,9 @@
 Options: -g NAME  only this table (repeatable)      -t TOOL  only this tool
          --alp FILE  alp-shim.so (see alp-shim.cpp) --zli FILE  OpenZL's command
 
-Needs numpy, pyarrow, pcodec, zstandard, and `pp` built by make.
+Needs numpy, pyarrow, pcodec, zstandard, and `drea` built by make.
 
-What is held equal: the input is the same 64-bit values, already in memory (pp
+What is held equal: the input is the same 64-bit values, already in memory (drea
 and zli, being commands, read and write /dev/shm); one thread; each column is
 compressed on its own where the tool works on columns; time is the best of
 three, or of one where a single pass takes longer than ten seconds. Everything
@@ -35,7 +35,7 @@ import urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, "corpus", "sensor")
 LIMIT = 600                                     # seconds; training goes on past --max-time-secs
-PP = os.environ.get("PP", os.path.join(HERE, "..", "pp"))
+DREA = os.environ.get("DREA", os.path.join(HERE, "..", "drea"))
 
 
 def corpus():
@@ -201,7 +201,7 @@ class Parquet:
     size = staticmethod(len)
 
 
-class Pp:
+class Drea:
     """The command itself. `rows`: one file with the rows of the table one after
     the other, which lets it see how columns follow each other; otherwise one
     file per column. Times are those it reports: reading, coding, writing."""
@@ -210,9 +210,9 @@ class Pp:
 
     @staticmethod
     def run(*args):
-        r = subprocess.run([PP, *args], capture_output=True, text=True)
+        r = subprocess.run([DREA, *args], capture_output=True, text=True)
         if r.returncode:
-            sys.exit("pp: " + r.stderr)
+            sys.exit("drea: " + r.stderr)
         return float(re.search(r"([\d.]+) ms", r.stdout + r.stderr).group(1)) / 1000
 
     def compress(self, cols):
@@ -222,8 +222,8 @@ class Pp:
         with tempfile.TemporaryDirectory(dir="/dev/shm") as d:
             for a in parts:
                 a.tofile(d + "/a.f64")
-                total += self.run("c", "--no-verify", "-t", "1", "-k", "ts", *self.flags, d + "/a.f64", d + "/a.pp")
-                blob.append(open(d + "/a.pp", "rb").read())
+                total += self.run("c", "--no-verify", "-t", "1", "-k", "ts", *self.flags, d + "/a.f64", d + "/a.drea")
+                blob.append(open(d + "/a.drea", "rb").read())
         return blob, total
 
     def restore(self, blob, cols):
@@ -231,8 +231,8 @@ class Pp:
         out, total = [], 0
         with tempfile.TemporaryDirectory(dir="/dev/shm") as d:
             for b in blob:
-                open(d + "/a.pp", "wb").write(b)
-                total += self.run("d", "-t", "1", d + "/a.pp", d + "/a.f64")
+                open(d + "/a.drea", "wb").write(b)
+                total += self.run("d", "-t", "1", d + "/a.drea", d + "/a.f64")
                 out.append(np.fromfile(d + "/a.f64", "f8"))
         if self.rows:
             t = out[0].reshape(-1, len(cols))
@@ -299,8 +299,8 @@ def tools(o):
     def zs(level):
         return Bytes(zstandard.ZstdCompressor(level=level).compress, zstandard.ZstdDecompressor().decompress)
     t = {
-        "pp": lambda: Pp(True), "pp, by column": lambda: Pp(False),
-        "pp -x": lambda: Pp(True, "-x"), "pp -x, by column": lambda: Pp(False, "-x"),
+        "drea": lambda: Drea(True), "drea, by column": lambda: Drea(False),
+        "drea -x": lambda: Drea(True, "-x"), "drea -x, by column": lambda: Drea(False, "-x"),
         "pcodec 8": lambda: Pcodec(8), "pcodec 12": lambda: Pcodec(12),
         "parquet zstd 3": lambda: Parquet(3), "parquet zstd 19": lambda: Parquet(19),
         "parquet split zstd 3": lambda: Parquet(3, split=True), "parquet split zstd 19": lambda: Parquet(19, split=True),
@@ -363,14 +363,14 @@ def text(o):
             continue
         raw = open(os.path.join(DATA, e["file"]), "rb").read()
 
-        def pp(*flags):
+        def drea(*flags):
             def go():
                 with tempfile.TemporaryDirectory(dir="/dev/shm") as d:
                     open(d + "/a", "wb").write(raw)
-                    c = Pp.run("c", "--no-verify", "-t", "1", *flags, d + "/a", d + "/a.pp")
-                    r = Pp.run("d", "-t", "1", d + "/a.pp", d + "/b")
+                    c = Drea.run("c", "--no-verify", "-t", "1", *flags, d + "/a", d + "/a.drea")
+                    r = Drea.run("d", "-t", "1", d + "/a.drea", d + "/b")
                     assert open(d + "/b", "rb").read() == raw
-                    return os.path.getsize(d + "/a.pp"), c, r
+                    return os.path.getsize(d + "/a.drea"), c, r
             return go
 
         def lib(comp, dec):
@@ -386,7 +386,7 @@ def text(o):
                 open(d + "/a.csv", "wb").write(raw)
                 b, c, r = OpenZL(o.zli, seconds, "csv").file(d + "/a.csv", raw)
                 return len(b), c, r
-        todo = {"pp": pp("-k", "lz"), "pp -x": pp("-x", "-k", "lz"), "pp -x -b 64": pp("-x", "-k", "lz", "-b", "64"),
+        todo = {"drea": drea("-k", "lz"), "drea -x": drea("-x", "-k", "lz"), "drea -x -b 64": drea("-x", "-k", "lz", "-b", "64"),
                 "zstd 19": lib(zstandard.ZstdCompressor(level=19).compress, zstandard.ZstdDecompressor().decompress),
                 "xz 9e": lib(lambda b: lzma.compress(b, preset=9 | lzma.PRESET_EXTREME), lzma.decompress)}
         if o.zli:

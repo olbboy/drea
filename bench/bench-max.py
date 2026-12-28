@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """bench-max.py — reproducible measurements of the -x, mp3, jpg and zip modes.
 
-Every input is named by its SHA-256 in max-corpus.json, and every archive pp
+Every input is named by its SHA-256 in max-corpus.json, and every archive drea
 writes is a pure function of the input, so a result can be checked rather than
 believed:
 
@@ -11,7 +11,7 @@ believed:
   bench-max.py check RUN.csv    compress again and compare archive hashes
 
 `run` restores every archive and compares hashes before it writes a row. Sizes
-and hashes of pp's archives are exact and machine independent. Times are one run each with
+and hashes of drea's archives are exact and machine independent. Times are one run each with
 several processes side by side (-j), which is good for an order of magnitude and
 nothing finer.
 
@@ -19,7 +19,7 @@ Telemetry inputs are the first bytes of the files `make corpus` generates, and
 video inputs are frames decoded from public H.264 clips, which needs ffmpeg but
 gives the same pixels with any version of it.
 
-The PP environment variable names another build of pp to use, so `check` can
+The DREA environment variable names another build of drea to use, so `check` can
 show that a different compiler or machine writes the same archives.
 
 -g GROUP limits any of them to one group of the corpus, -j sets how many files
@@ -30,6 +30,7 @@ import csv
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -39,7 +40,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PP = os.path.abspath(os.environ.get("PP", os.path.join(HERE, "..", "pp")))
+DREA = os.path.abspath(os.environ.get("DREA", os.path.join(HERE, "..", "drea")))
 CORPUS = os.path.join(HERE, "corpus", "max")
 FIELDS = ["group", "name", "bytes", "sha256", "tuned_on", "tool", "out_bytes",
           "saved_pct", "out_sha256", "compress_s", "restore_s"]
@@ -164,7 +165,7 @@ def cmd_fetch(args):
 
 # ---------------- run and check ----------------
 
-def pp_flags(e, best):
+def drea_flags(e, best):
     if e["codec"] == "vid":
         return (["-x"] if best else []) + ["-g", e["geometry"]]
     if e["codec"] in ("mp3", "jpg", "zip"):
@@ -174,10 +175,10 @@ def pp_flags(e, best):
 
 def tools(e):
     for best in (True, False):
-        flags = pp_flags(e, best)
-        yield "pp " + " ".join("vid" if f == "-g" else f for f in flags if f != e.get("geometry")), \
-            [PP, "c", "-q", "-t", "1", "--no-verify"] + flags + ["{in}", "{out}"], \
-            [PP, "d", "-q", "-t", "1", "{out}", "{back}"]
+        flags = drea_flags(e, best)
+        yield "drea " + " ".join("vid" if f == "-g" else f for f in flags if f != e.get("geometry")), \
+            [DREA, "c", "-q", "-t", "1", "--no-verify"] + flags + ["{in}", "{out}"], \
+            [DREA, "d", "-q", "-t", "1", "{out}", "{back}"]
     if e["codec"] == "vid" and shutil.which("ffmpeg"):
         raw = ["-f", "rawvideo", "-pix_fmt", "yuv420p", "-s", e["geometry"]]
         for name, opts in (("ffv1", ["-c:v", "ffv1", "-level", "3", "-coder", "1", "-context", "1", "-g", "300"]),
@@ -227,7 +228,7 @@ def measure(job):
     return {"group": e["group"], "name": e["name"], "bytes": e["bytes"], "sha256": e["sha256"],
             "tuned_on": int(e["tuned_on"]), "tool": name, "out_bytes": size,
             "saved_pct": "%.2f" % (100 - 100 * size / e["bytes"]),
-            "out_sha256": digest if name.startswith("pp") else "",
+            "out_sha256": digest if name.startswith("drea") else "",
             "compress_s": "%.2f" % (t1 - t0), "restore_s": "%.2f" % (t3 - t2)}
 
 
@@ -265,9 +266,10 @@ def cmd_check(args):
     if args.path is None:
         raise SystemExit("check needs the CSV of an earlier run")
     with open(args.path, newline="") as f:
-        old = {(r["sha256"], r["tool"]): r for r in csv.DictReader(f)}
+        # runs from before the program was renamed call it pp
+        old = {(r["sha256"], re.sub("^pp ", "drea ", r["tool"])): r for r in csv.DictReader(f)}
     jobs = [(e, p, *t) for e, p in present(args.group) for t in tools(e)
-            if t[0].startswith("pp") and (e["sha256"], t[0]) in old]
+            if t[0].startswith("drea") and (e["sha256"], t[0]) in old]
     bad = 0
     with ThreadPoolExecutor(args.jobs) as pool:
         for r in pool.map(measure, jobs):

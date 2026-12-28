@@ -5,8 +5,8 @@
  * finished block are in the stream, so once those are known the same search can
  * be run again, and nearly every token lies on a cheapest path. Which of several
  * equally cheap ones is a matter of the order in which the search goes. */
-#ifndef PP_DFL_PATH_H
-#define PP_DFL_PATH_H
+#ifndef DREA_DFL_PATH_H
+#define DREA_DFL_PATH_H
 
 #include "deflate.h"
 
@@ -47,4 +47,4 @@ uint32_t dpt_guess(const dpt_t *d, size_t at);
 /* All that could be done there, cheapest first. Returns how many. */
 int    dpt_options(const dpt_t *d, size_t at, dpt_opt_t o[DPT_OPTS]);
 
-#endif /* PP_DFL_PATH_H */
+#endif /* DREA_DFL_PATH_H */

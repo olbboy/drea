@@ -4,8 +4,8 @@
  * photographs by predicting numbers, drawings and screenshots by what the pixels
  * around looked like before. Which filter each row had is told afterwards, when
  * the row is known and so is what most encoders would have picked. */
-#ifndef PP_CODEC_PIX_H
-#define PP_CODEC_PIX_H
+#ifndef DREA_CODEC_PIX_H
+#define DREA_CODEC_PIX_H
 
 #include "cm.h"
 
@@ -27,4 +27,4 @@ int     pixc_palette(pixc_t *m, cm_ac_t *ac, uint8_t *rgb, size_t n);
 /* And how opaque they are; colours past n are entirely. */
 void    pixc_alpha(pixc_t *m, const uint8_t *alpha, size_t n);
 
-#endif /* PP_CODEC_PIX_H */
+#endif /* DREA_CODEC_PIX_H */

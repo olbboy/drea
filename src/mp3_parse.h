@@ -4,8 +4,8 @@
  * Covers MPEG-1, MPEG-2 and MPEG-2.5, any bitrate except free format. Nothing
  * here interprets sound: the only question is which field each bit belongs to,
  * because knowing that is what makes the bit predictable. */
-#ifndef PP_MP3_PARSE_H
-#define PP_MP3_PARSE_H
+#ifndef DREA_MP3_PARSE_H
+#define DREA_MP3_PARSE_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -101,4 +101,4 @@ int mp3_table_max(int table);
 
 uint16_t mp3_crc16(const uint8_t *hdr, const uint8_t *side, int side_len);
 
-#endif /* PP_MP3_PARSE_H */
+#endif /* DREA_MP3_PARSE_H */

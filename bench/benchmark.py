@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""benchmark.py — ratio / throughput / Weissman score for pied-piper vs baselines.
+"""benchmark.py — ratio / throughput / Weissman score for drea vs baselines.
 
 Weissman score: W = alpha * (r / r_bar) * (ln T_bar / ln T)
   alpha = 1, baseline = gzip -6, T = median COMPRESSION wall time in ms.
@@ -23,7 +23,7 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CORPUS = os.path.join(HERE, "corpus")
-PP = os.path.join(HERE, "..", "pp")
+DREA = os.path.join(HERE, "..", "drea")
 REPS = 5
 
 
@@ -53,12 +53,12 @@ class Tool:
 
 
 def tools_for(codec, td):
-    def pp_tool(k):
-        return Tool(f"pp({k})",
-                    [PP, "c", "-q", "-k", k], [PP, "d", "-q"], ".pp")
-    out = [pp_tool(codec)]
+    def drea_tool(k):
+        return Tool(f"drea({k})",
+                    [DREA, "c", "-q", "-k", k], [DREA, "d", "-q"], ".drea")
+    out = [drea_tool(codec)]
     if codec == "ts":
-        out.append(pp_tool("lz"))  # show what the TS model buys vs generic LZ
+        out.append(drea_tool("lz"))  # show what the TS model buys vs generic LZ
     out += [
         Tool("gzip -6", ["gzip", "-6", "-k", "-f"], ["gzip", "-d", "-k", "-f"], ".gz"),
         Tool("zstd -3", ["zstd", "-3", "-q", "-f"], ["zstd", "-d", "-q", "-f"], ".zst"),
@@ -76,7 +76,7 @@ def bench_file(path, codec, td):
     for tool in tools_for(codec, td):
         comp = base + tool.ext
         dec = comp + ".out"
-        if tool.name.startswith("pp"):
+        if tool.name.startswith("drea"):
             ccmd = tool.comp_cmd + [base, comp]
             dcmd = tool.decomp_cmd + [comp, dec]
         else:
@@ -85,7 +85,7 @@ def bench_file(path, codec, td):
             dcmd = None  # handled below
         # verify round-trip once
         run(ccmd)
-        if tool.name.startswith("pp"):
+        if tool.name.startswith("drea"):
             run(dcmd)
             rt = dec
         else:
@@ -100,7 +100,7 @@ def bench_file(path, codec, td):
             if a.read() != b.read():
                 print(f"!! {tool.name} round-trip FAILED on {path}", file=sys.stderr)
                 continue
-        csize = os.path.getsize(comp if tool.name.startswith("pp") else base + tool.ext)
+        csize = os.path.getsize(comp if tool.name.startswith("drea") else base + tool.ext)
         ct = timed(ccmd)
         dt = timed(dcmd) if dcmd else None
         rows.append({

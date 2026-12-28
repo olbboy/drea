@@ -4,8 +4,8 @@
  * followed by the Y, U and V planes. Frame markers may legally carry per-frame
  * parameters; this parser accepts only the plain 6-byte form and says so
  * clearly when it meets anything else, rather than guessing. */
-#ifndef PP_Y4M_H
-#define PP_Y4M_H
+#ifndef DREA_Y4M_H
+#define DREA_Y4M_H
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -89,4 +89,4 @@ static inline int y4m_parse_geometry(const char *spec, y4m_info_t *info) {
     return 0;
 }
 
-#endif /* PP_Y4M_H */
+#endif /* DREA_Y4M_H */

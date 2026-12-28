@@ -3,16 +3,16 @@
  * Each does exactly what the plain C next to its caller does, bit for bit; the
  * tests hold the two against each other. Which one runs is decided once, by
  * cm_init, so one binary serves all processors. */
-#ifndef PP_CM_AVX2_H
-#define PP_CM_AVX2_H
+#ifndef DREA_CM_AVX2_H
+#define DREA_CM_AVX2_H
 
 #include "cm.h"
 
 /* gcc for Windows spills vectors to a stack that is not aligned for them, and some
  * builds of it do so with instructions that crash then. The Makefile has the
  * assembler write others, and says so. */
-#if defined(__x86_64__) && defined(__GNUC__) && !defined(PP_NO_CLONES) && \
-    (!defined(_WIN32) || defined(__clang__) || defined(PP_ANY_ALIGNMENT))
+#if defined(__x86_64__) && defined(__GNUC__) && !defined(DREA_NO_CLONES) && \
+    (!defined(_WIN32) || defined(__clang__) || defined(DREA_ANY_ALIGNMENT))
 #define CM_AVX2 1
 #include <immintrin.h>
 #define CM_V static __attribute__((noinline, unused, target("avx2")))
@@ -71,4 +71,4 @@ CM_VI void v_train(int32_t *w, const int32_t *x, int n, int32_t err) {
 }
 #endif
 
-#endif /* PP_CM_AVX2_H */
+#endif /* DREA_CM_AVX2_H */

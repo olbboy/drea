@@ -3,7 +3,7 @@
 # damaged, and video frames of awkward sizes. Run from the repo root (make test).
 set -e
 
-PP=${PP:-./pp}
+DREA=${DREA:-./drea}
 TD="$(mktemp -d)"
 trap 'rm -rf "$TD"' EXIT
 PASS=0
@@ -18,25 +18,25 @@ python3 tests/gen_packed.py "$TD/small" small
 # --- every file comes back, whatever its state ---
 cat > "$TD/rt.sh" <<'EOF'
 f=$2; b=$3/rt-$(basename "$f"); opt=$4
-$1 c -q -t 1 --no-verify $opt "$f" "$b.pp" && $5 $1 d -q -t 1 "$b.pp" "$b.out" && cmp -s "$f" "$b.out" || { echo "$f"; exit 1; }
-[ "$(wc -c < "$b.pp")" -le $(($(wc -c < "$f") + 64)) ] || { echo "$f grew"; exit 1; }
-rm -f "$b.pp" "$b.out"
+$1 c -q -t 1 --no-verify $opt "$f" "$b.drea" && $5 $1 d -q -t 1 "$b.drea" "$b.out" && cmp -s "$f" "$b.out" || { echo "$f"; exit 1; }
+[ "$(wc -c < "$b.drea")" -le $(($(wc -c < "$f") + 64)) ] || { echo "$f grew"; exit 1; }
+rm -f "$b.drea" "$b.out"
 EOF
 all() { # all <dir> <options> <before the command that restores>
-    find "$1" -type f | sort | xargs -P "$JOBS" -I{} sh "$TD/rt.sh" "$PP" {} "$TD" "$2" "$3" || fail "round trip ($2)"
+    find "$1" -type f | sort | xargs -P "$JOBS" -I{} sh "$TD/rt.sh" "$DREA" {} "$TD" "$2" "$3" || fail "round trip ($2)"
 }
 all "$TD/in" ""
 ok "$(ls "$TD/in" | wc -l | tr -d ' ') files, codec chosen automatically"
-all "$TD/small" "-k zip" "env PP_PLAIN=1"          # what AVX2 wrote, read without it
+all "$TD/small" "-k zip" "env DREA_PLAIN=1"          # what AVX2 wrote, read without it
 all "$TD/small" "-k jpg"
 all "$TD/small" "-x -k lz"
 ok "small files with -k zip, -k jpg and -x"
 
 # --- known by content, and worth it ---
-size() { $PP c -q "$@" "$TD/c.pp"; wc -c < "$TD/c.pp"; }
+size() { $DREA c -q "$@" "$TD/c.drea"; wc -c < "$TD/c.drea"; }
 is() { # is <codec> <file> <at most this many percent of the original>
-    $PP c "$TD/in/$2" "$TD/c.pp" 2>&1 | grep -q "codec=$1 .*verified" || fail "$2 not recognised as $1"
-    [ $(($(wc -c < "$TD/c.pp") * 100)) -le $(($(wc -c < "$TD/in/$2") * $3)) ] || fail "$2: only $(wc -c < "$TD/c.pp") bytes"
+    $DREA c "$TD/in/$2" "$TD/c.drea" 2>&1 | grep -q "codec=$1 .*verified" || fail "$2 not recognised as $1"
+    [ $(($(wc -c < "$TD/c.drea") * 100)) -le $(($(wc -c < "$TD/in/$2") * $3)) ] || fail "$2: only $(wc -c < "$TD/c.drea") bytes"
 }
 is jpg j-420.jpg 72; is jpg j-prog.jpg 75; is jpg j-cmyk.jpg 76; is jpg j-422-restart.jpg 77
 is zip z-level1.gz 65; is zip z-level9.gz 68; is zip z-document.docx 75; is zip z-picture.png 80
@@ -49,7 +49,7 @@ case $(python3 -c 'import zlib; print(zlib.ZLIB_RUNTIME_VERSION)') in
        ok "the level of zlib, though the beginning does not tell" ;;
 esac
 # the archive says whether long repeats were gone over in one go (8), next to the sign of PNG (16)
-how() { $PP c -q -k zip "$TD/in/$1" "$TD/c.pp"; od -An -tu1 -j42 -N1 "$TD/c.pp" | tr -d ' '; }
+how() { $DREA c -q -k zip "$TD/in/$1" "$TD/c.drea"; od -An -tu1 -j42 -N1 "$TD/c.drea" | tr -d ' '; }
 [ "$(how p-layers.png)" = 24 ] && [ "$(how p-chunks.png)" = 16 ] || fail "layers that are mostly empty"
 ok "a PNG with empty layers, gone over in one go"
 # pixels are seen for what they are, whichever filter they went through
@@ -59,12 +59,12 @@ for i in 0 1 2 3 any; do [ $(($(size "$TD/in/p-filter-$i.png") - a)) -le 16 ] ||
 ok "PNG of any filter, and seen before"
 is zip n-1.png 78; is zip n-6.png 90
 # before there was a model for photographs, all of them went through the other one
-python3 -c 'import base64, sys; sys.stdout.buffer.write(base64.b64decode(open("tests/photo.b64").read()))' > "$TD/old.pp"
-$PP d -q "$TD/old.pp" "$TD/old.png" && [ "$(cksum < "$TD/old.png")" = "3614051010 9616" ] || fail "archive of a photograph from before its model"
-$PP c -q -k zip "$TD/old.png" "$TD/c.pp" && ! cmp -s "$TD/c.pp" "$TD/old.pp" || fail "a photograph is not taken for one"
+python3 -c 'import base64, sys; sys.stdout.buffer.write(base64.b64decode(open("tests/photo.b64").read()))' > "$TD/old.drea"
+$DREA d -q "$TD/old.drea" "$TD/old.png" && [ "$(cksum < "$TD/old.png")" = "3614051010 9616" ] || fail "archive of a photograph from before its model"
+$DREA c -q -k zip "$TD/old.png" "$TD/c.drea" && ! cmp -s "$TD/c.drea" "$TD/old.drea" || fail "a photograph is not taken for one"
 ok "photographs, and those in older archives"
 head -c 8388608 /dev/zero > "$TD/pad"; cat "$TD/in/j-420.jpg" "$TD/pad" > "$TD/huge.jpg"
-$PP c "$TD/huge.jpg" "$TD/c.pp" > "$TD/log" 2>&1; grep -q "codec=lz" "$TD/log" && grep -q "pp: -k jpg would" "$TD/log" || fail "large files are for the user to decide"
+$DREA c "$TD/huge.jpg" "$TD/c.drea" > "$TD/log" 2>&1; grep -q "codec=lz" "$TD/log" && grep -q "drea: -k jpg would" "$TD/log" || fail "large files are for the user to decide"
 ok "a large JPEG takes the fast way, and says so"
 # the same data inside a second archive is seen for what it is
 [ "$(size "$TD/in/z-nested.zip")" -lt $(($(size "$TD/in/z-document.docx") * 110 / 100)) ] || fail "nested archives"
@@ -81,12 +81,12 @@ z.extractall(sys.argv[1] + "/office")
 EOF
 plain=$(size -k zip "$TD/office/zlib.zip")
 for e in 7z5 7z9 libdeflate zopfli; do
-    sh "$TD/rt.sh" "$PP" "$TD/office/$e.zip" "$TD" "-k zip" || fail "$e"
+    sh "$TD/rt.sh" "$DREA" "$TD/office/$e.zip" "$TD" "-k zip" || fail "$e"
     [ "$(size -k zip "$TD/office/$e.zip")" -lt $((plain * 122 / 100)) ] || fail "$e: its choices cost too much"
 done
 ok "zip files by 7-Zip, libdeflate and Zopfli, foreseen"
-$PP d -q "$TD/office/old.pp" "$TD/old.zip" && cmp -s "$TD/old.zip" "$TD/office/7z9.zip" || fail "archive of the older text model"
-$PP d -q "$TD/office/old2.pp" "$TD/old.zip" && cmp -s "$TD/old.zip" "$TD/office/zopfli.zip" || fail "archive without jumps"
+$DREA d -q "$TD/office/old.pp" "$TD/old.zip" && cmp -s "$TD/old.zip" "$TD/office/7z9.zip" || fail "archive of the older text model"
+$DREA d -q "$TD/office/old2.pp" "$TD/old.zip" && cmp -s "$TD/old.zip" "$TD/office/zopfli.zip" || fail "archive without jumps"
 ok "archives from before the office dictionaries, and from before the jumps"
 
 # --- screenshots are mostly nothing, and unfold to hundreds of times their size ---
@@ -107,7 +107,7 @@ with zipfile.ZipFile(sys.argv[1] + "/shots.zip", "w", zipfile.ZIP_DEFLATED) as z
     for i in range(2):
         z.writestr(zipfile.ZipInfo("shot%d.png" % i), png(1600, 900 + i, 60))
 EOF
-sh "$TD/rt.sh" "$PP" "$TD/shots.zip" "$TD" "-k zip" || fail "screenshots"
+sh "$TD/rt.sh" "$DREA" "$TD/shots.zip" "$TD" "-k zip" || fail "screenshots"
 [ $(($(size -k zip "$TD/shots.zip") * 4)) -lt "$(wc -c < "$TD/shots.zip")" ] || fail "screenshots were not opened"
 ok "screenshots, unfolded all the way"
 
@@ -116,15 +116,15 @@ MALLOC_PERTURB_=77 "$TD/segs" || fail "parts of text with long repeats"
 ok "parts of text with long repeats"
 
 # --- a damaged archive never comes back as a wrong file ---
-python3 - "$PP" "$TD" <<'EOF' || fail "damage accepted"
+python3 - "$DREA" "$TD" <<'EOF' || fail "damage accepted"
 import os, random, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
-pp, td = sys.argv[1:]
+drea, td = sys.argv[1:]
 r = random.Random(9)
 jobs = []
 for name in ("../office/7z9.zip", "../office/zopfli.zip", "j-420.jpg", "j-prog.jpg", "z-document.docx", "z-picture.png", "p-3-8.png", "p-4-16.png", "p-many.zip", "n-0.png", "n-mixed.zip", "z-level9.gz", "z-fixed.zz"):
-    arc, orig = td + "/x.pp", open(td + "/small/" + name, "rb").read()
-    subprocess.run([pp, "c", "-q", "-k", "zip", td + "/small/" + name, arc], check=True)
+    arc, orig = td + "/x.drea", open(td + "/small/" + name, "rb").read()
+    subprocess.run([drea, "c", "-q", "-k", "zip", td + "/small/" + name, arc], check=True)
     good = open(arc, "rb").read()
     for i in range(40):
         d = bytearray(good)
@@ -134,9 +134,9 @@ for name in ("../office/7z9.zip", "../office/zopfli.zip", "j-420.jpg", "j-prog.j
 
 def attempt(job):
     n, name, d, orig = job
-    src, dst = "%s/y%d.pp" % (td, n), "%s/y%d.out" % (td, n)
+    src, dst = "%s/y%d.drea" % (td, n), "%s/y%d.out" % (td, n)
     open(src, "wb").write(d)
-    rc = subprocess.run([pp, "d", "-q", "-t", "1", src, dst], capture_output=True).returncode
+    rc = subprocess.run([drea, "d", "-q", "-t", "1", src, dst], capture_output=True).returncode
     if rc not in (0, 1):
         return "%s: exit %d" % (name, rc)
     if rc == 0 and open(dst, "rb").read() != orig:
@@ -161,17 +161,17 @@ r = random.Random(2)
 row = bytes((x * x // 97 & 31) + r.randrange(4) for x in range(9000))
 sys.stdout.buffer.write(b"".join(row[y % 7:] + row[:y % 7] for y in range(8000)))
 EOF
-$PP c -q --no-verify -g 9000x8000:mono "$TD/big" "$TD/c.pp" || fail "large frame: compress"
-$PP v -q "$TD/c.pp" "$TD/big" || fail "large frame: cannot be read back"
+$DREA c -q --no-verify -g 9000x8000:mono "$TD/big" "$TD/c.drea" || fail "large frame: compress"
+$DREA v -q "$TD/c.drea" "$TD/big" || fail "large frame: cannot be read back"
 ok "video blocks over 64 MB"
 python3 tests/gen_video.py 4k > "$TD/4k"
-$PP c -q --no-verify -g 3840x2160 "$TD/4k" "$TD/c.pp" || fail "4K: compress"
-$PP d -q "$TD/c.pp" "$TD/4k.out"                     || fail "4K: cannot be read back"
+$DREA c -q --no-verify -g 3840x2160 "$TD/4k" "$TD/c.drea" || fail "4K: compress"
+$DREA d -q "$TD/c.drea" "$TD/4k.out"                     || fail "4K: cannot be read back"
 cmp -s "$TD/4k" "$TD/4k.out"                         || fail "4K: comes back different"
 rm -f "$TD/4k" "$TD/4k.out"
 ok "4K video, 9 frames"
 head -c 70000 "$TD/big" > "$TD/line"
-! $PP c -q -g 70000x1:mono "$TD/line" "$TD/c.pp" 2>/dev/null || fail "a width that does not fit its field"
+! $DREA c -q -g 70000x1:mono "$TD/line" "$TD/c.drea" 2>/dev/null || fail "a width that does not fit its field"
 ok "frames too wide for the format are refused"
 
 echo "ALL $PASS PACK TESTS PASSED"

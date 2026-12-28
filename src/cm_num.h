@@ -7,8 +7,8 @@
  * opinion of every context on each of them.
  *
  * Integer only, for the reason given in cm.h. */
-#ifndef PP_CM_NUM_H
-#define PP_CM_NUM_H
+#ifndef DREA_CM_NUM_H
+#define DREA_CM_NUM_H
 
 #include "cm.h"
 #include "cm_avx2.h"
@@ -220,4 +220,4 @@ CM_INLINE int num_qsgn(int64_t v) {       /* the same, signed, centred on 128 */
     return v < 0 ? 128 - num_qmag(0 - (uint64_t)v) : 128 + num_qmag((uint64_t)v);
 }
 
-#endif /* PP_CM_NUM_H */
+#endif /* DREA_CM_NUM_H */

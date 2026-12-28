@@ -21,8 +21,8 @@
  *   Length 258 has two legal codings, symbol 285 and symbol 284 with an extra
  *   field of 31. Tokens therefore record the SYMBOL, never the decoded length.
  */
-#ifndef PP_DEFLATE_H
-#define PP_DEFLATE_H
+#ifndef DREA_DEFLATE_H
+#define DREA_DEFLATE_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -182,4 +182,4 @@ static inline void dfl_fixed_lengths(uint8_t *lit, uint8_t *dist) {
     for (i = 0; i < DFL_NDIST; i++) dist[i] = 5;
 }
 
-#endif /* PP_DEFLATE_H */
+#endif /* DREA_DEFLATE_H */

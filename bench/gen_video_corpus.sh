@@ -5,7 +5,7 @@
 # compression claims become dishonest:
 #
 #   *.mp4  ALREADY COMPRESSED (H.264). Expected ratio ~1.00x. The value of this
-#          case is proving the FLOOR: pp must not expand the file, and its raw
+#          case is proving the FLOOR: drea must not expand the file, and its raw
 #          fallback must engage. Any tool claiming to shrink an H.264 file by a
 #          meaningful factor, losslessly, is lying.
 #

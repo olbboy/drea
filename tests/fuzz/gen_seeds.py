@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""gen_seeds.py <pp> <fixtures> <out> — starting points for the three fuzzers,
+"""gen_seeds.py <drea> <fixtures> <out> — starting points for the three fuzzers,
 made from the small inputs of tests/gen_fixtures.py."""
 import os
 import random
@@ -7,7 +7,7 @@ import struct
 import subprocess
 import sys
 
-pp, fx, out = sys.argv[1:]
+drea, fx, out = sys.argv[1:]
 for d in ("block", "archive", "roundtrip"):
     os.makedirs(os.path.join(out, d), exist_ok=True)
 
@@ -68,8 +68,8 @@ for name, data, plain, best in cases:
         open(tmp, "wb").write(data)
         flags = {0: ["-k", "ts"], 1: ["-k", "lz"], 2: ["-g", "%dx%d" % (w, h)], 3: ["-x", "-k", "ts"],
                  4: ["-x", "-k", "lz"], 5: ["-x", "-g", "%dx%d" % (w, h)], 6: ["-k", "mp3"]}[sel]
-        subprocess.run([pp, "c", "-q", *flags, tmp, tmp + ".pp"], check=True)
-        arc = open(tmp + ".pp", "rb").read()
+        subprocess.run([drea, "c", "-q", *flags, tmp, tmp + ".drea"], check=True)
+        arc = open(tmp + ".drea", "rb").read()
         put("archive", "%s-%d" % (name, sel), arc)
         meta, = struct.unpack("<I", arc[32:36])
         size, = struct.unpack("<I", arc[36 + meta:40 + meta])
@@ -96,8 +96,8 @@ for name, size in (("holes", 800), ("table-7", 960), ("related-few", 4800), ("re
     open(tmp, "wb").write(data)
     got = []
     for flags in ([], ["-x"]):
-        subprocess.run([pp, "c", "-q", *flags, "-k", "ts", tmp, tmp + ".pp"], check=True)
-        got.append(open(tmp + ".pp", "rb").read())
+        subprocess.run([drea, "c", "-q", *flags, "-k", "ts", tmp, tmp + ".drea"], check=True)
+        got.append(open(tmp + ".drea", "rb").read())
     meta, = struct.unpack("<I", got[1][32:36])
     p = got[0][40 + struct.unpack("<I", got[0][32:36])[0]:]
     if p[0] == 4:
@@ -113,12 +113,12 @@ for name, size in (("holes", 800), ("table-7", 960), ("related-few", 4800), ("re
     else:
         p = b"\x0b" + put_num(len(p)) + p
     arc = got[1][:36 + meta] + struct.pack("<I", len(p)) + p
-    open(tmp + ".pp", "wb").write(arc)
-    subprocess.run([pp, "d", "-q", tmp + ".pp", tmp + ".out"], check=True)
+    open(tmp + ".drea", "wb").write(arc)
+    subprocess.run([drea, "d", "-q", tmp + ".drea", tmp + ".out"], check=True)
     assert open(tmp + ".out", "rb").read() == data, name
     put("archive", name + "-parts", arc)
     if size < 1024:
         put("block", name + "-parts", bytes([3, size & 255, size >> 8, 0, 0, 1]) + p)
 os.remove(tmp + ".out")
 os.remove(tmp)
-os.remove(tmp + ".pp")
+os.remove(tmp + ".drea")

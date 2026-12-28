@@ -27,9 +27,9 @@
  * encoder and store only where it mispredicts. Measured with preflate-rs, the
  * corrections cost 2-12% of the deflate size, even for encoders zlib never
  * reproduced, and the net gain was 1.17x or better. Not implemented here; see
- * "Dữ liệu đã nén sẵn" in docs/pied-piper-compressor.md.
+ * "Dữ liệu đã nén sẵn" in docs/drea-compressor.md.
  *
- * Of the 1.72x, a 1.18x share is simply a 64 MB window against pp's 1 MB block,
+ * Of the 1.72x, a 1.18x share is simply a 64 MB window against drea's 1 MB block,
  * which is the block-independence trade-off, not a deflate question.
  *
  * Build: cc -O2 -std=c99 -I. -o verify verify-roundtrip.c

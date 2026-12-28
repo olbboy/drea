@@ -6,8 +6,8 @@
  * And of the upper half of a value, what the predictions leave no doubt about is
  * not asked for at all. The predictions are the same, and so is what is learned
  * about them. */
-#ifndef PP_PIX_PHOTO_H
-#define PP_PIX_PHOTO_H
+#ifndef DREA_PIX_PHOTO_H
+#define DREA_PIX_PHOTO_H
 
 #define PCTX   6               /* contexts */
 #define PRUN   3               /* the first of them also say what came last */
@@ -234,4 +234,4 @@ static int code_photo(pixc_t *m, const img_t *g, const uint8_t *x, uint32_t col,
     return got;
 }
 
-#endif /* PP_PIX_PHOTO_H */
+#endif /* DREA_PIX_PHOTO_H */

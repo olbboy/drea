@@ -5,8 +5,8 @@
  * each column gets its own grid, its own prediction and its own model, and comes
  * out as small as it would from a file of its own; smaller where the columns
  * before it do say something (ts_join.h). */
-#ifndef PP_TS_TABLE_H
-#define PP_TS_TABLE_H
+#ifndef DREA_TS_TABLE_H
+#define DREA_TS_TABLE_H
 
 #include "ts_grid.h"
 #include <stdint.h>
@@ -52,4 +52,4 @@ int    tst_decode_parts(const uint8_t *in, size_t inlen, double *out, size_t n, 
 
 extern const tst_coder_t tst_plain;             /* in codec_ts.c */
 
-#endif /* PP_TS_TABLE_H */
+#endif /* DREA_TS_TABLE_H */

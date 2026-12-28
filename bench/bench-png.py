@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""bench-png.py — pp -k zip on real PNG files, next to WebP lossless and JPEG XL.
+"""bench-png.py — drea -k zip on real PNG files, next to WebP lossless and JPEG XL.
 
     python3 bench/bench-png.py [-s hold] [-j N] [-o out.csv] [name...]
 
 Fetches the packages named in png-corpus.json once (420 MB for `hold`, 65 MB for
 `other`, which does not come from Ubuntu, 510 MB for `photo`, which takes minutes
-a picture), checks every file by SHA-256, compresses it with pp, restores and compares; cwebp
+a picture), checks every file by SHA-256, compresses it with drea, restores and compares; cwebp
 and cjxl, where installed, get the same picture. They keep the pixels and not the
-file, so they are spared what pp also has to write down. One row a file."""
+file, so they are spared what drea also has to write down. One row a file."""
 import argparse
 import csv
 import hashlib
@@ -65,15 +65,15 @@ def timed(cmd):
     return round(time.time() - t, 2)
 
 
-def measure(pp, f):
+def measure(drea, f):
     src, rows = os.path.join(KEEP, f["sha256"]), []
     with tempfile.TemporaryDirectory() as td:
         arc, back, png = td + "/a", td + "/b", td + "/a.png"
-        c = timed([pp, "c", "-q", "-t", "1", "--no-verify", "-k", "zip", src, arc])
-        d = timed([pp, "d", "-q", "-t", "1", arc, back])
+        c = timed([drea, "c", "-q", "-t", "1", "--no-verify", "-k", "zip", src, arc])
+        d = timed([drea, "d", "-q", "-t", "1", arc, back])
         if sha(back) != f["sha256"]:
             sys.exit(f["name"] + ": came back different")
-        rows.append(("pp -k zip", os.path.getsize(arc), c, d))
+        rows.append(("drea -k zip", os.path.getsize(arc), c, d))
         shutil.copyfile(src, png)
         for tool, cmd in (("cwebp -lossless -exact -m 6 -q 100", ["cwebp", "-quiet", "-lossless", "-exact", "-m", "6", "-q", "100", png, "-o", arc]),
                           ("cjxl -d 0 -e 9", ["cjxl", "-d", "0", "-e", "9", "--num_threads=0", png, arc])):
@@ -88,7 +88,7 @@ def main():
     ap.add_argument("-s", "--set", default="hold", choices=("hold", "tune", "other", "photo", "all"))
     ap.add_argument("-j", "--jobs", type=int, default=1, help="files at a time; more makes the times less reliable")
     ap.add_argument("-o", "--out", default="-")
-    ap.add_argument("--pp", default="./pp")
+    ap.add_argument("--drea", default="./drea")
     ap.add_argument("name", nargs="*", help="only files whose name matches")
     a = ap.parse_args()
     files = [f for f in SPEC["files"] if a.set in ("all", f["set"])
@@ -98,7 +98,7 @@ def main():
     out.writerow(FIELDS)
     total = {}
     with ThreadPoolExecutor(a.jobs) as pool:
-        for rows in pool.map(lambda f: measure(a.pp, f), sorted(files, key=lambda f: f["name"])):
+        for rows in pool.map(lambda f: measure(a.drea, f), sorted(files, key=lambda f: f["name"])):
             for r in rows:
                 out.writerow(r)
                 n, m = total.get(r[3], (0, 0))

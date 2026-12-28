@@ -10,8 +10,8 @@
  * The estimate only steers probabilities, so a wrong one costs bits and never
  * correctness. It does have to be the SAME wrong one on every machine, which is
  * why this is fixed point throughout. */
-#ifndef PP_MP3_PREDICT_H
-#define PP_MP3_PREDICT_H
+#ifndef DREA_MP3_PREDICT_H
+#define DREA_MP3_PREDICT_H
 
 #include <stdint.h>
 
@@ -44,4 +44,4 @@ void mp3p_push(mp3_pred_t *p, int ch, int block_type, int mixed, const int32_t x
 void mp3p_rotate(int32_t *a, int32_t *b, int n);
 void mp3p_toggle_ms(mp3_pred_t *p);
 
-#endif /* PP_MP3_PREDICT_H */
+#endif /* DREA_MP3_PREDICT_H */

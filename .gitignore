@@ -1,8 +1,8 @@
 # build + benchmark artifacts (regenerable: make / gen_corpus.py / benchmark.py)
-pp
+drea
 bench/corpus/
 bench/results.json
-pp-san
+drea-san
 fuzz-decode
 fuzz-block
 fuzz-archive
@@ -16,3 +16,4 @@ oom-*
 fuzz-corpus/
 __pycache__/
 *.exe
+*.dSYM/

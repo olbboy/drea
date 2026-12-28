@@ -4,17 +4,17 @@ Mỗi mục ghi điều đã đo được và mốc cần vượt, để biết 
 
 ## 1. PNG và ảnh không mất dữ liệu
 
-**Đã biết:** từ 27/12/2026, PNG có mô hình riêng cho điểm ảnh. Trên 87 ảnh thật giữ riêng để kiểm, `pp` giảm 50,07%, nhỏ hơn WebP lossless 28,1% và JPEG XL 23,0%, mà vẫn dựng lại đúng file ([báo cáo](plans/reports/benchmark-261227-2300-pied-piper-png-report.md)). Từ khi có mô hình riêng cho ảnh chụp thì là 49,90%. Trên 55 ảnh từ PyPI, một nguồn khác hẳn: giảm 56,07%, nhỏ hơn WebP 26,6% và JPEG XL 21,6%. Ngày 28/12/2026, 87 ảnh đó nén nhanh hơn 2,07 lần và giải nhanh hơn 1,45 lần, kích thước gần như không đổi; 55 ảnh từ PyPI thì 1,84 và 1,27 lần (báo cáo [mô hình điểm ảnh](plans/reports/benchmark-261228-1300-pied-piper-png-speed-report.md), [dữ liệu ngoài điểm ảnh](plans/reports/benchmark-261228-1330-pied-piper-png-layers-report.md)).
+**Đã biết:** từ 27/12/2026, PNG có mô hình riêng cho điểm ảnh. Trên 87 ảnh thật giữ riêng để kiểm, `drea` giảm 50,07%, nhỏ hơn WebP lossless 28,1% và JPEG XL 23,0%, mà vẫn dựng lại đúng file ([báo cáo](plans/reports/benchmark-261227-2300-pied-piper-png-report.md)). Từ khi có mô hình riêng cho ảnh chụp thì là 49,90%. Trên 55 ảnh từ PyPI, một nguồn khác hẳn: giảm 56,07%, nhỏ hơn WebP 26,6% và JPEG XL 21,6%. Ngày 28/12/2026, 87 ảnh đó nén nhanh hơn 2,07 lần và giải nhanh hơn 1,45 lần, kích thước gần như không đổi; 55 ảnh từ PyPI thì 1,84 và 1,27 lần (báo cáo [mô hình điểm ảnh](plans/reports/benchmark-261228-1300-pied-piper-png-speed-report.md), [dữ liệu ngoài điểm ảnh](plans/reports/benchmark-261228-1330-pied-piper-png-layers-report.md)).
 
 **Còn thiếu:** mốc nhanh gấp đôi đạt trên bộ giữ riêng, chưa đạt trên bộ PyPI. Ảnh interlace đi đường cũ. Ảnh chụp cỡ lớn nhỏ hơn JPEG XL 16,0% (28/12/2026), nhưng mất khoảng 40 giây tới hơn 3 phút mỗi chiều, còn JPEG XL giải trong vài giây (báo cáo [phép đo](plans/reports/benchmark-261228-1700-pied-piper-png-photo-report.md), [mức zlib](plans/reports/benchmark-261228-1830-pied-piper-png-level-report.md)).
 
-**Mốc:** ~~nén 87 ảnh giữ riêng nhanh gấp đôi bản ngày 27/12/2026 mà không lớn thêm quá 0,5%~~ (đạt), ~~và có số đo trên ảnh chụp cỡ lớn~~ (đạt). ~~`pp` không lớn hơn JPEG XL ở ảnh nào của bộ ảnh chụp~~ (đạt: nhỏ hơn ở cả 15 ảnh). ~~Nén và giải ảnh chụp nhanh hơn~~ (đạt ở 16 trong 21 ảnh: 2,1–2,8 lần, [báo cáo](plans/reports/benchmark-261228-2100-pied-piper-png-photo-speed-report.md)). Mốc tiếp theo: năm ảnh chụp còn lại, có nhiều vùng lặp, cũng nhanh gấp đôi mà không lớn thêm quá 0,5%.
+**Mốc:** ~~nén 87 ảnh giữ riêng nhanh gấp đôi bản ngày 27/12/2026 mà không lớn thêm quá 0,5%~~ (đạt), ~~và có số đo trên ảnh chụp cỡ lớn~~ (đạt). ~~`drea` không lớn hơn JPEG XL ở ảnh nào của bộ ảnh chụp~~ (đạt: nhỏ hơn ở cả 15 ảnh). ~~Nén và giải ảnh chụp nhanh hơn~~ (đạt ở 16 trong 21 ảnh: 2,1–2,8 lần, [báo cáo](plans/reports/benchmark-261228-2100-pied-piper-png-photo-speed-report.md)). Mốc tiếp theo: năm ảnh chụp còn lại, có nhiều vùng lặp, cũng nhanh gấp đôi mà không lớn thêm quá 0,5%.
 
 ## 2. Zip và docx thật
 
 **Đã biết:** từ 26/12/2026, 84 file văn phòng thật giữ riêng để kiểm giảm 58,49%, so với 48,10% của preflate + Lepton + `zpaq -m5` ([báo cáo](plans/reports/benchmark-261226-1100-pied-piper-office-report.md)). Phần đoán sai của 7-Zip còn 1–2% cỡ luồng. Cả hai mốc cũ đều đạt; archive docx 7,5 MB từng thất bại thì chưa đo được vì không có file. Mọi file đo đều từ một nguồn (Apache POI).
 
-**Đã sửa:** file duy nhất từng thua, một pptx nhiều ảnh chụp màn hình, nay còn 37.000 byte so với 62.108 của đối thủ ([báo cáo](plans/reports/benchmark-261226-1400-pied-piper-jumps-report.md)). Cả 84 file giảm 59,06%, và `pp` nhỏ hơn đối thủ ở mọi file. Với mô hình điểm ảnh cho PNG thì giảm 62,02%.
+**Đã sửa:** file duy nhất từng thua, một pptx nhiều ảnh chụp màn hình, nay còn 37.000 byte so với 62.108 của đối thủ ([báo cáo](plans/reports/benchmark-261226-1400-pied-piper-jumps-report.md)). Cả 84 file giảm 59,06%, và `drea` nhỏ hơn đối thủ ở mọi file. Với mô hình điểm ảnh cho PNG thì giảm 62,02%.
 
 **Mốc:** đo trên file từ một nguồn khác POI, và nhanh gấp đôi mà không lớn thêm quá 0,5%.
 
@@ -38,7 +38,7 @@ Mỗi mục ghi điều đã đo được và mốc cần vượt, để biết 
 
 ## 6. Những file còn thua
 
-| File | `pp` | Đối thủ | Ghi chú |
+| File | `drea` | Đối thủ | Ghi chú |
 |---|---:|---:|---|
 | Go Lucky (MP3) | 907.440 | **885.366** (dx-audio V2) | chưa rõ nguyên nhân |
 | tsc.js, block 4 MB | 500.703 | **491.716** (`zpaq -m5`) | với `-b 16` thì 487.674 |
@@ -92,6 +92,6 @@ Hai clip video ảnh trượt đều trong tập phát triển cũng còn thua x
 
 ## Đã thử và bỏ
 
-Trước khi bắt đầu, xin xem [docs/pied-piper-compressor.md](docs/pied-piper-compressor.md) và mục 8 của [báo cáo gần nhất](plans/reports/benchmark-261225-1130-pied-piper-context-mixing-mp3-verify-report.md). Nhiều ý tưởng nghe hợp lý đã được đo và không có lãi.
+Trước khi bắt đầu, xin xem [docs/drea-compressor.md](docs/drea-compressor.md) và mục 8 của [báo cáo gần nhất](plans/reports/benchmark-261225-1130-pied-piper-context-mixing-mp3-verify-report.md). Nhiều ý tưởng nghe hợp lý đã được đo và không có lãi.
 
 - **SSM siêu nhỏ trong `-x`** (26/12/2026): chỉ thêm khoảng 0,2% trên tập dữ liệu dùng để chỉnh, mốc là 2%, và chỉ hoà với các bộ đoán thông thường cùng chi phí ([báo cáo](plans/reports/research-261226-2200-pied-piper-ts-ssm-report.md)).

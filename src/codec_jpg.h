@@ -4,8 +4,8 @@
  * average brightness of the block before. In truth its neighbours say a great
  * deal: the picture runs on across the block edge, detail comes where there was
  * detail, and the colour planes follow the brightness plane. */
-#ifndef PP_CODEC_JPG_H
-#define PP_CODEC_JPG_H
+#ifndef DREA_CODEC_JPG_H
+#define DREA_CODEC_JPG_H
 
 #include "cm.h"
 #include "jpg_parse.h"
@@ -20,4 +20,4 @@ void jpgc_free(jpgc_model_t *m);
 /* Writes all coefficients to `ac`, or reads them into j. 0 on success. */
 int jpgc_code(jpgc_model_t *m, cm_ac_t *ac, jpg_t *j);
 
-#endif /* PP_CODEC_JPG_H */
+#endif /* DREA_CODEC_JPG_H */

@@ -1,5 +1,5 @@
 name: speed
-# Times pp on every kind of machine there is. By hand, or when the way it is
+# Times drea on every kind of machine there is. By hand, or when the way it is
 # measured or what cm.h asks of the compiler changes; the numbers are in the log of the last job.
 on:
   push:
@@ -24,10 +24,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {os: ubuntu-24.04, builds: "gcc:gcc:-O2 plain:gcc:-O2,-DPP_NO_CLONES clang:clang:-O2"}
-          - {os: ubuntu-24.04-arm, builds: "gcc:gcc:-O2 plain:gcc:-O2,-DPP_NO_CLONES gcc-O3:gcc:-O3 clang:clang:-O2"}
+          - {os: ubuntu-24.04, builds: "gcc:gcc:-O2 plain:gcc:-O2,-DDREA_NO_CLONES clang:clang:-O2"}
+          - {os: ubuntu-24.04-arm, builds: "gcc:gcc:-O2 plain:gcc:-O2,-DDREA_NO_CLONES gcc-O3:gcc:-O3 clang:clang:-O2"}
           - {os: macos-15, builds: "clang:clang:-O2 clang-O3:clang:-O3"}
-          - {os: macos-15-intel, builds: "clang:clang:-O2 plain:clang:-O2,-DPP_NO_CLONES"}
+          - {os: macos-15-intel, builds: "clang:clang:-O2 plain:clang:-O2,-DDREA_NO_CLONES"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -36,8 +36,8 @@ jobs:
       - run: |
           for b in ${{ matrix.builds }}; do
             name=${b%%:*}; rest=${b#*:}; cc=${rest%%:*}; flags=$(echo "${rest#*:}" | tr , ' ')
-            make -B CC=$cc BIN=pp-$name CFLAGS="$flags -std=c99 -Wall -Wextra -pthread"
-            echo "$name=./pp-$name" >> builds
+            make -B CC=$cc BIN=drea-$name CFLAGS="$flags -std=c99 -Wall -Wextra -pthread"
+            echo "$name=./drea-$name" >> builds
           done
           python3 bench/bench-speed.py run speed ${{ matrix.os }}.csv $(cat builds)
       - uses: actions/upload-artifact@v4
@@ -53,10 +53,10 @@ jobs:
       - uses: actions/download-artifact@v4
         with: {name: speed-inputs, path: speed}
       - shell: msys2 {0}
-        run: make CC=gcc BIN=pp-gcc.exe && make CC=clang BIN=pp-clang.exe
+        run: make CC=gcc BIN=drea-gcc.exe && make CC=clang BIN=drea-clang.exe
       - run: powershell -c "(Get-CimInstance Win32_Processor).Name"
       # not from MSYS2, where starting a program takes long
-      - run: python bench/bench-speed.py run speed windows-2025.csv gcc=$PWD\pp-gcc.exe clang=$PWD\pp-clang.exe
+      - run: python bench/bench-speed.py run speed windows-2025.csv gcc=$PWD\drea-gcc.exe clang=$PWD\drea-clang.exe
         env: {PYTHONUTF8: 1}
       - uses: actions/upload-artifact@v4
         with: {name: speed-windows-2025, path: windows-2025.csv, retention-days: 30}

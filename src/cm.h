@@ -88,6 +88,8 @@ typedef struct {
     size_t   cap, pos;
     size_t   past;       /* decoder: bytes requested beyond the end */
     int      overflow;
+    uint32_t *log;       /* encoder: what cm_tree.h coded, to be coded again elsewhere */
+    size_t   nlog, clog;
 } cm_ac_t;
 
 static inline void cm_enc_init(cm_ac_t *a, uint8_t *out, size_t cap) {
@@ -179,6 +181,9 @@ CM_INLINE void cm_slot_update(cm_slot_t *s, int bit, int limit) {
     *s = ((uint32_t)p << 10) | (uint32_t)(n < limit ? n + 1 : n);
 }
 
+/* n fresh slots for a big table, to be freed; in pages as large as there are, as
+ * nearly every look into it goes somewhere else. NULL if out of memory. */
+cm_slot_t *cm_slots_new(size_t n);
 static inline void cm_slots_init(cm_slot_t *s, size_t n) {
     for (size_t i = 0; i < n; i++) s[i] = CM_SLOT_INIT;
 }

@@ -3,8 +3,8 @@
 
     python3 bench/bench-png.py [-s hold] [-j N] [-o out.csv] [name...]
 
-Fetches the Ubuntu packages named in png-corpus.json once (420 MB for `hold`),
-checks every file by SHA-256, compresses it with pp, restores and compares; cwebp
+Fetches the packages named in png-corpus.json once (420 MB for `hold`, 65 MB for
+`other`, which does not come from Ubuntu), checks every file by SHA-256, compresses it with pp, restores and compares; cwebp
 and cjxl, where installed, get the same picture. They keep the pixels and not the
 file, so they are spared what pp also has to write down. One row a file."""
 import argparse
@@ -16,6 +16,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
 import urllib.request
@@ -42,11 +43,16 @@ def fetch(files):
         url = SPEC["packages"][name]
         with tempfile.TemporaryDirectory(dir=KEEP) as td:
             print("fetching", url, file=sys.stderr)
-            with urllib.request.urlopen(url, timeout=300) as r, open(td + "/deb", "wb") as out:
+            with urllib.request.urlopen(url, timeout=300) as r, open(td + "/pkg", "wb") as out:
                 shutil.copyfileobj(r, out)
-            subprocess.run(["dpkg-deb", "-x", td + "/deb", td + "/x"], check=True)
+            if url.endswith(".deb"):
+                subprocess.run(["dpkg-deb", "-x", td + "/pkg", td + "/x"], check=True)
             for f in fs:
                 src = os.path.join(td, "x", f["path"])
+                if not url.endswith(".deb"):
+                    src = td + "/one"
+                    with tarfile.open(td + "/pkg") as t, open(src, "wb") as out:
+                        shutil.copyfileobj(t.extractfile(f["path"]), out)
                 if sha(src) != f["sha256"]:
                     sys.exit(f["path"] + ": not the file that was measured")
                 os.replace(src, os.path.join(KEEP, f["sha256"]))
@@ -78,7 +84,7 @@ def measure(pp, f):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("-s", "--set", default="hold", choices=("hold", "tune", "all"))
+    ap.add_argument("-s", "--set", default="hold", choices=("hold", "tune", "other", "all"))
     ap.add_argument("-j", "--jobs", type=int, default=1, help="files at a time; more makes the times less reliable")
     ap.add_argument("-o", "--out", default="-")
     ap.add_argument("--pp", default="./pp")

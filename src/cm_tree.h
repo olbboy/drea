@@ -23,6 +23,18 @@ static inline void cm_tree_init(cm_tree_t *t) {
         }
 }
 
+/* A decision and how likely it was thought, noted for cm_tree_again. */
+static inline int cm_tree_bit(cm_ac_t *ac, int bit, uint32_t p) {
+    if (ac->log && ac->nlog < ac->clog) ac->log[ac->nlog] = (uint32_t)bit << 16 | p;
+    ac->nlog++;
+    return cm_ac_code(ac, bit, p);
+}
+/* Codes for `ac` what was coded for another. The trees have to be brought to where
+ * they were then. */
+static inline void cm_tree_again(cm_ac_t *ac, const uint32_t *log, size_t n) {
+    for (size_t i = 0; i < n; i++) cm_ac_code(ac, (int)(log[i] >> 16), log[i] & 65535);
+}
+
 /* `v` of `nbits` <= 16 bits, or returns the one decoded. */
 static inline uint32_t cm_tree_code(cm_tree_t *t, cm_ac_t *ac, uint32_t v, int nbits, int id,
                                     const uint32_t ctx[CT_N]) {
@@ -39,7 +51,7 @@ static inline uint32_t cm_tree_code(cm_tree_t *t, cm_ac_t *ac, uint32_t v, int n
         x[CT_N] = 128;
         int32_t *w0 = t->w0[id][node & 255], *w1 = t->w1[id][b];
         int o0 = cm_dot(x, w0, CT_N + 1), o1 = cm_dot(x, w1, CT_N + 1);
-        bit = cm_ac_code(ac, bit, (uint32_t)cm_squash((o0 + o1) / 2));
+        bit = cm_tree_bit(ac, bit, (uint32_t)cm_squash((o0 + o1) / 2));
         int g = bit ? 65535 : 0;
         cm_train(w0, x, CT_N + 1, (g - cm_squash(o0)) >> 3);
         cm_train(w1, x, CT_N + 1, (g - cm_squash(o1)) >> 4);
@@ -54,7 +66,7 @@ static inline uint32_t cm_tree_big(cm_tree_t *t, cm_ac_t *ac, uint32_t v, int id
     uint32_t l = v ? 32 - (uint32_t)__builtin_clz(v) : 0, r = 1;
     l = cm_tree_code(t, ac, l, 6, id, ctx);
     if (!l || l > 32) return 0;
-    for (int b = (int)l - 2; b >= 0; b--) r = r * 2 + (uint32_t)cm_ac_code(ac, (int)(v >> b & 1), 32768);
+    for (int b = (int)l - 2; b >= 0; b--) r = r * 2 + (uint32_t)cm_tree_bit(ac, (int)(v >> b & 1), 32768);
     return r;
 }
 

@@ -35,6 +35,14 @@ CM_VI int32_t v_st(int32_t s) {
     return s > CM_ST_MAX ? CM_ST_MAX : s < -CM_ST_MAX ? -CM_ST_MAX : s;
 }
 
+/* cm_rate_tab[n] for eight counts, worked out: looking things up eight at a time is
+ * very slow on many processors. The quotient is at least 1 / (2n + 3) short of the
+ * next whole number, and rounding moves it by a 64th of that. */
+CM_VI __m256i v_rate(__m256i n) {
+    const __m256i d = _mm256_add_epi32(_mm256_add_epi32(n, n), _mm256_set1_epi32(3));
+    return _mm256_cvttps_epi32(_mm256_div_ps(_mm256_set1_ps(131072), _mm256_cvtepi32_ps(d)));
+}
+
 /* cm_slot_update for eight. All move the same way, so it is done by size: that
  * is below 2^22, and a rate below 2^16. */
 CM_VI __m256i v_update(__m256i s, __m256i rate, int bit, __m256i limit) {

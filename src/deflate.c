@@ -152,7 +152,7 @@ static int read_block(dfl_t *d, rd_t *r, size_t limit) {
         while (r->cnt >= 8) { r->cnt -= 8; r->pos--; }    /* give loaded bytes back */
         r->acc = 0; r->cnt = 0;
         if (len > r->n - r->pos || d->n + len > limit || room((void **)&d->plain, &d->cap, d->n + len, 1)) return -1;
-        memcpy(d->plain + d->n, r->in + r->pos, len);
+        if (len) memcpy(d->plain + d->n, r->in + r->pos, len);      /* or there may be no memory yet */
         r->pos += len; d->n += len;
         b->count = len;
         return 0;

@@ -8,6 +8,7 @@
 #ifndef PP_DEFLATE_H
 #define PP_DEFLATE_H
 
+#include <string.h>
 #include <stdint.h>
 #include <stddef.h>
 
@@ -63,5 +64,19 @@ int  dfl_len_extra(int code);            /* bits that follow the code */
 int  dfl_dist_extra(int code);
 void dfl_fixed(uint8_t lit[288], uint8_t dist[32]);    /* lengths of the fixed codes */
 extern const uint8_t dfl_bl_order[19];
+
+/* How far two places agree, of which the first `l` bytes are known to; at most `max`. */
+static inline int dfl_agree(const uint8_t *a, const uint8_t *b, int l, int max) {
+    for (uint64_t x, y; l + 8 <= max; l += 8) {
+        memcpy(&x, a + l, 8); memcpy(&y, b + l, 8);
+#if defined(__GNUC__) && defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+        if (x != y) return l + (__builtin_ctzll(x ^ y) >> 3);
+#else
+        if (x != y) break;
+#endif
+    }
+    while (l < max && a[l] == b[l]) l++;
+    return l;
+}
 
 #endif /* PP_DEFLATE_H */

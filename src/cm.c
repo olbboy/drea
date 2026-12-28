@@ -1,4 +1,8 @@
 /* cm.c — the shared tables behind cm.h, built without floating point. */
+#ifdef __linux__
+#define _DEFAULT_SOURCE                              /* for madvise */
+#include <sys/mman.h>
+#endif
 #include "cm.h"
 #include "cm_avx2.h"
 #include <stdlib.h>
@@ -38,4 +42,15 @@ void cm_init(void) {
     cm_avx2 = __builtin_cpu_supports("avx2") && !getenv("PP_PLAIN");      /* the tests compare */
 #endif
     cm_ready = 1;
+}
+
+cm_slot_t *cm_slots_new(size_t n) {
+    cm_slot_t *s = malloc(n * sizeof *s);
+    if (!s) return NULL;
+#if defined(__linux__) && defined(MADV_HUGEPAGE)
+    const uintptr_t page = (uintptr_t)2 << 20, from = ((uintptr_t)s + page - 1) & ~(page - 1), to = (uintptr_t)(s + n) & ~(page - 1);
+    if (to > from) (void)madvise((void *)from, to - from, MADV_HUGEPAGE);       /* no harm if it cannot */
+#endif
+    cm_slots_init(s, n);
+    return s;
 }

@@ -4,7 +4,8 @@
     python3 bench/bench-png.py [-s hold] [-j N] [-o out.csv] [name...]
 
 Fetches the packages named in png-corpus.json once (420 MB for `hold`, 65 MB for
-`other`, which does not come from Ubuntu), checks every file by SHA-256, compresses it with pp, restores and compares; cwebp
+`other`, which does not come from Ubuntu, 510 MB for `photo`, which takes minutes
+a picture), checks every file by SHA-256, compresses it with pp, restores and compares; cwebp
 and cjxl, where installed, get the same picture. They keep the pixels and not the
 file, so they are spared what pp also has to write down. One row a file."""
 import argparse
@@ -84,7 +85,7 @@ def measure(pp, f):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("-s", "--set", default="hold", choices=("hold", "tune", "other", "all"))
+    ap.add_argument("-s", "--set", default="hold", choices=("hold", "tune", "other", "photo", "all"))
     ap.add_argument("-j", "--jobs", type=int, default=1, help="files at a time; more makes the times less reliable")
     ap.add_argument("-o", "--out", default="-")
     ap.add_argument("--pp", default="./pp")

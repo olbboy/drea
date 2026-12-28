@@ -1,5 +1,5 @@
 {
- "note": "PNG files from packages of Ubuntu 24.04, and from source packages on PyPI for 'other'. 'tune' was looked at while the pixel model was written, 'hold' and 'other' were measured once, after the code was final. 'other': of each package the first 12 by SHA-256 of the files between 2 kB and 1.5 MB.",
+ "note": "PNG files from packages of Ubuntu 24.04, and from source packages on PyPI for 'other'. 'tune' was looked at while the pixel model was written, 'hold' and 'other' were measured once, after the code was final. 'other': of each package the first 12 by SHA-256 of the files between 2 kB and 1.5 MB. 'photo': the photographs among all PNG files of 4 megapixels or more in 49 packages of wallpapers for Ubuntu, picked by eye before anything was measured; one has 16 bits, of which cwebp keeps 8.",
  "packages": {
   "gnome-user-docs": "http://archive.ubuntu.com/ubuntu/pool/main/g/gnome-user-docs/gnome-user-docs_46.0-1ubuntu1_all.deb",
   "freeciv-data": "http://archive.ubuntu.com/ubuntu/pool/universe/f/freeciv/freeciv-data_3.1.0%2bds-1build5_all.deb",
@@ -19,7 +19,14 @@
   "matplotlib": "https://files.pythonhosted.org/packages/e7/c8/9aa712a0afb882649424dd8de8ad9aa6235e796e84c6052e8f6dc1598d0d/matplotlib-3.11.2.tar.gz",
   "pygame": "https://files.pythonhosted.org/packages/49/cc/08bba60f00541f62aaa252ce0cfbd60aebd04616c0b9574f755b583e45ae/pygame-2.6.1.tar.gz",
   "sphinx": "https://files.pythonhosted.org/packages/64/d4/413466f0be8b1cb0e3e43893a148b96d7462d0923d82b4166b21afc5f30c/sphinx-9.2.0.tar.gz",
-  "orange3": "https://files.pythonhosted.org/packages/37/84/491b51ff7f56e07a3cdd6d7526e25f4d454ddb4f787c5ffd2fe8de1e8c55/orange3-3.41.0.tar.gz"
+  "orange3": "https://files.pythonhosted.org/packages/37/84/491b51ff7f56e07a3cdd6d7526e25f4d454ddb4f787c5ffd2fe8de1e8c55/orange3-3.41.0.tar.gz",
+  "ubuntu-wallpapers-plucky": "http://archive.ubuntu.com/ubuntu/pool/universe/u/ubuntu-wallpapers/ubuntu-wallpapers-plucky_25.10.2_all.deb",
+  "ubuntu-wallpapers-noble": "http://archive.ubuntu.com/ubuntu/pool/main/u/ubuntu-wallpapers/ubuntu-wallpapers-noble_24.04.2_all.deb",
+  "kubuntu-wallpapers": "http://archive.ubuntu.com/ubuntu/pool/universe/k/kubuntu-wallpapers/kubuntu-wallpapers_24.04.2_all.deb",
+  "ubuntu-wallpapers-mantic": "http://archive.ubuntu.com/ubuntu/pool/universe/u/ubuntu-wallpapers/ubuntu-wallpapers-mantic_25.10.2_all.deb",
+  "ubuntucinnamon-wallpapers-kinetic": "http://archive.ubuntu.com/ubuntu/pool/universe/u/ubuntucinnamon-wallpapers/ubuntucinnamon-wallpapers-kinetic_25.10_all.deb",
+  "ubuntu-wallpapers-questing": "http://archive.ubuntu.com/ubuntu/pool/main/u/ubuntu-wallpapers/ubuntu-wallpapers-questing_25.10.2_all.deb",
+  "xubuntu-community-wallpapers-xenial": "http://archive.ubuntu.com/ubuntu/pool/universe/x/xubuntu-community-artwork/xubuntu-community-wallpapers-xenial_22.04.0_all.deb"
  },
  "files": [
   {"set": "hold", "name": "gimp-00.png", "package": "gimp-help-en", "path": "usr/share/gimp/2.0/help/en/images/warning.png", "bytes": 2806, "sha256": "f2fb3aff0e21513084df4fe02868e4c679d4c5f23811e3b118b0aa28408552af"},
@@ -238,6 +245,21 @@
   {"set": "other", "name": "orange3-04.png", "package": "orange3", "path": "orange3-3.41.0/Orange/canvas/icons/statistics-request.png", "bytes": 44731, "sha256": "2e2e9e2a6c8173a09eaffb2f1c9962d82931a1c96793bc670896ef1d353e3627"},
   {"set": "other", "name": "orange3-05.png", "package": "orange3", "path": "orange3-3.41.0/Orange/canvas/icons/orange-splash-screen-01.png", "bytes": 98329, "sha256": "590a616d8da10571c57fc08ba0b9c467ef4d961063bb38b4024f49f71a053e10"},
   {"set": "other", "name": "orange3-06.png", "package": "orange3", "path": "orange3-3.41.0/Orange/widgets/data/icons/paintdata/lasso-transparent_42px.png", "bytes": 7390, "sha256": "6b16368c73e1acf292ef1197f9618d07f2579ce3c83389ce6c739097a4b8921c"},
-  {"set": "other", "name": "orange3-07.png", "package": "orange3", "path": "orange3-3.41.0/Orange/canvas/icons/orange-splash-screen-03.png", "bytes": 125506, "sha256": "845fba39bc41bda0b9236e6dbe07cdaf9754daa590844a14f2932399dbffee76"}
+  {"set": "other", "name": "orange3-07.png", "package": "orange3", "path": "orange3-3.41.0/Orange/canvas/icons/orange-splash-screen-03.png", "bytes": 125506, "sha256": "845fba39bc41bda0b9236e6dbe07cdaf9754daa590844a14f2932399dbffee76"},
+  {"set": "photo", "name": "photo-atlantic-wave.png", "package": "ubuntu-wallpapers-plucky", "path": "usr/share/backgrounds/Atlantic_wave_by_gulfie.png", "bytes": 8673929, "sha256": "a002266997e010b485adad401073dd25d979010a062f9afc207b0f9ce4a62069"},
+  {"set": "photo", "name": "photo-autumn.png", "package": "ubuntu-wallpapers-plucky", "path": "usr/share/backgrounds/Autumn_by_mendhak.png", "bytes": 14076445, "sha256": "f556a644a437501c61837cf66d2380267fdb901f97cde18dff39a4b218cfec38"},
+  {"set": "photo", "name": "photo-fuji-san.png", "package": "ubuntu-wallpapers-noble", "path": "usr/share/backgrounds/Fuji_san_by_amaral.png", "bytes": 6340600, "sha256": "24240b4e8a78b2ca17b9fd257f8fc012da79ad0078dda8fc1ca1144edd261d1c"},
+  {"set": "photo", "name": "photo-gregorio-001.png", "package": "kubuntu-wallpapers", "path": "usr/share/wallpapers/Gregorio_001.png", "bytes": 8210734, "sha256": "9c176c9280444384c1836dd52a561012f3be8ccbca0fae681174e93c470fcc19"},
+  {"set": "photo", "name": "photo-gregorio-002.png", "package": "kubuntu-wallpapers", "path": "usr/share/wallpapers/Gregorio_002.png", "bytes": 10196666, "sha256": "2d907870d91e561c106f99be38ff1e69ebc4df9ec48ac02c4b1c1eea99b12fb4"},
+  {"set": "photo", "name": "photo-gregorio-003.png", "package": "kubuntu-wallpapers", "path": "usr/share/wallpapers/Gregorio_003.png", "bytes": 6457836, "sha256": "c58617d81e6a02b295ce6e3bf10f2c3f2760995c7d9627b8a1579766fd73d2f6"},
+  {"set": "photo", "name": "photo-gregorio-004.png", "package": "kubuntu-wallpapers", "path": "usr/share/wallpapers/Gregorio_004.png", "bytes": 24328452, "sha256": "203107d0c00f2d7a2c0a8a12d0119aec8a0353d202aab309657c1c72c1d161b6"},
+  {"set": "photo", "name": "photo-gregorio-005.png", "package": "kubuntu-wallpapers", "path": "usr/share/wallpapers/Gregorio_005.png", "bytes": 16944155, "sha256": "935f51b8f551631fb48a43351ebba76433ac66b826dcdc7054e396b21adf75cd"},
+  {"set": "photo", "name": "photo-haukelivegen-norway.png", "package": "ubuntu-wallpapers-mantic", "path": "usr/share/backgrounds/Haukelivegen_norway_by_madsrh.png", "bytes": 10639680, "sha256": "a6f0900da2bb837bd39e70a9c053872ddef9d9fbdfb5fb627ea06cb5c5d789f0"},
+  {"set": "photo", "name": "photo-iceland-dock.png", "package": "ubuntucinnamon-wallpapers-kinetic", "path": "usr/share/backgrounds/ubuntucinnamon/kinetic/Iceland-Dock-by-Samuel-Ryklin.png", "bytes": 14447357, "sha256": "7a1fcabb6c6a4fe745fb988308d5db5693aec887155bcaa76e4133b0c670bccf"},
+  {"set": "photo", "name": "photo-milkyway.png", "package": "ubuntu-wallpapers-mantic", "path": "usr/share/backgrounds/Milkyway_by_mizuno_as.png", "bytes": 14449254, "sha256": "a7434c1d4f2bc69411de4381fd3ea619e88551deb1d002546059eba69fffcbd4"},
+  {"set": "photo", "name": "photo-northern-lights.png", "package": "ubuntu-wallpapers-plucky", "path": "usr/share/backgrounds/Northern_lights_by_matthieugo.png", "bytes": 11407899, "sha256": "eb422da91dba2ca2c8e91a24ee306573673d3c3c562d7a77068c178869a7c5db"},
+  {"set": "photo", "name": "photo-rainbow-lightbulb.png", "package": "ubuntu-wallpapers-noble", "path": "usr/share/backgrounds/Rainbow_lightbulb_by_Daniel_Micallef.png", "bytes": 6810694, "sha256": "7b91121d959fa571540117cba08f03a97dc658332bcb0db072ae6fe24e5dc071"},
+  {"set": "photo", "name": "photo-the-web.png", "package": "ubuntu-wallpapers-questing", "path": "usr/share/backgrounds/The_Web_by_nkhdiscovery.png", "bytes": 7600879, "sha256": "e816f0f2a0e4ecdd962c517912ff170a389c2e95b8806426b6596bb07ad43d73"},
+  {"set": "photo", "name": "photo-yellow-jacket.png", "package": "xubuntu-community-wallpapers-xenial", "path": "usr/share/xfce4/backdrops/Yellow_Jacket_by_Manuel_Frei.png", "bytes": 2845192, "sha256": "3de3d3b6af9de005923708ffc61f046dea0eb04471125203002b564886d88239"}
  ]
 }

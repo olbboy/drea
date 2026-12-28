@@ -36,6 +36,8 @@ make test
 make test-fuzz
 ```
 
+CI không có máy Mac chip Apple. Nếu bạn có, hãy chạy `make test` trên đó và ghi kết quả vào pull request.
+
 Nếu đụng tới mã C, chạy cả bộ test trên bản có sanitizer:
 
 ```bash

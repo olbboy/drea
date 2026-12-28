@@ -1,6 +1,7 @@
 name: speed
-# Times drea on every kind of machine there is. By hand, or when the way it is
-# measured or what cm.h asks of the compiler changes; the numbers are in the log of the last job.
+# Times drea on every kind of machine there is, but for Macs with Apple silicon (see
+# test.yml). By hand, or when the way it is measured or what cm.h asks of the compiler
+# changes; the numbers are in the log of the last job.
 on:
   push:
     branches-ignore: [main]
@@ -26,7 +27,6 @@ jobs:
         include:
           - {os: ubuntu-24.04, builds: "gcc:gcc:-O2 plain:gcc:-O2,-DDREA_NO_CLONES clang:clang:-O2"}
           - {os: ubuntu-24.04-arm, builds: "gcc:gcc:-O2 plain:gcc:-O2,-DDREA_NO_CLONES gcc-O3:gcc:-O3 clang:clang:-O2"}
-          - {os: macos-15, builds: "clang:clang:-O2 clang-O3:clang:-O3"}
           - {os: macos-15-intel, builds: "clang:clang:-O2 plain:clang:-O2,-DDREA_NO_CLONES"}
     steps:
       - uses: actions/checkout@v4

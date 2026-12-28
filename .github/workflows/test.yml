@@ -1,5 +1,7 @@
 name: test
 # Once for each commit: a branch is tested through its pull request, or by hand.
+# Macs with Apple silicon are not here: GitHub too often has none free, and the run
+# fails without having begun. Run `make test` on one before merging.
 on:
   push:
     branches: [main]
@@ -20,7 +22,6 @@ jobs:
         os: [ubuntu-24.04, ubuntu-24.04-arm]
         cc: [gcc, clang]
         include:
-          - {os: macos-15, cc: clang}
           - {os: macos-15-intel, cc: clang}
     steps:
       - uses: actions/checkout@v4
@@ -54,7 +55,6 @@ jobs:
         cc: [gcc, clang]
         include:
           - {os: ubuntu-24.04, cc: clang}
-          - {os: macos-15, cc: clang}
           - {os: macos-15-intel, cc: clang}
     steps:
       - uses: actions/checkout@v4

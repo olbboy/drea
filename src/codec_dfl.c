@@ -373,19 +373,21 @@ static size_t covers(const dfl_t *d, const dfl_block_t *b) {
 static int find_rule(dflc_model_t *m, const dfl_t *d, int wbits, size_t sample, size_t bad) {
     size_t seen = 0, wrong[DPT_RULES] = {0};
     int best = 0;
-    dpt_begin(m->path, d->plain, d->n, 1u << wbits);
+    dpt_begin(m->path, d->plain, d->n, 1u << wbits, 1);
     for (size_t b = 0; b < d->nblk && seen < sample; b++) {
         const dfl_block_t *q = &d->blk[b];
         size_t n = covers(d, q);
         uint8_t lit[288], dist[32];
         if (dpt_block(m->path, n)) return -1;
         if (q->type) lengths_of(q, lit, dist);
-        for (int r = 0; r < DPT_RULES && q->type; r++) {
-            dpt_solve(m->path, lit, 288, dist, 32, DPT_FAR, r);
-            for (size_t i = 0, k = 0; i < q->count && seen + i < sample; i++) {
+        for (int k = 0; k < DPT_RULES && q->type; k++) {
+            /* that with costs of its own at the end, as the others share a part of the work */
+            const int r = k < DPT_FINE ? k : k + 1 < DPT_RULES ? k + 1 : DPT_FINE;
+            if (k) dpt_solve_as(m->path, r); else dpt_solve(m->path, lit, 288, dist, 32, DPT_FAR, r);
+            for (size_t i = 0, to = 0; i < q->count && seen + i < sample; i++) {
                 uint32_t t = d->tok[q->from + i];
-                wrong[r] += t != dpt_guess(m->path, k);
-                k += t ? (size_t)DFL_LEN(t) : 1;
+                wrong[r] += t != dpt_guess(m->path, to);
+                to += t ? (size_t)DFL_LEN(t) : 1;
             }
         }
         if (q->type) seen += q->count;
@@ -447,7 +449,8 @@ static int run_paths(dflc_model_t *m, cm_ac_t *ac, const dfl_t *d, const uint8_t
     size_t at = 0, tcap = 0;
     int rc = -1, last = 0;
     dfl_fixed(lit, dist);
-    dpt_begin(m->path, p, n, 1u << wbits);
+    /* the encoder comes here from find_rule */
+    if (dec) dpt_begin(m->path, p, n, 1u << wbits, 0); else dpt_again(m->path);
     m->hist = ~0u; m->lastkind = m->lastrank = 0;
     for (size_t bi = 0; !last; bi++) {
         dfl_block_t mine, *b = &mine;
@@ -586,14 +589,45 @@ static int run_either(dflc_model_t *m, cm_ac_t *ac, const dfl_t *d, int wbits, i
     return run(m, ac, d, d->plain, d->n, wbits, param, NULL);
 }
 
-/* The size a stream comes to with a setting, leaving the model as it was. */
-static size_t trial(dflc_model_t *m, const dfl_t *d, int wbits, int param, const cm_tree_t *was, uint8_t *sink, size_t cap) {
+/* The size a stream comes to with a setting, if that is no more than `cap`; ~0 if
+ * it is, or if something went wrong. What was coded is noted in `log`, where there
+ * is room. */
+static size_t trial(dflc_model_t *m, const dfl_t *d, int wbits, int param, uint8_t *sink, size_t cap, uint32_t *log, size_t *nlog) {
     cm_ac_t ac;
     cm_enc_init(&ac, sink, cap);
+    ac.log = log; ac.clog = *nlog;
     int rc = run_either(m, &ac, d, wbits, param);
     size_t n = rc ? 0 : cm_enc_flush(&ac);
-    m->t = *was;
+    *nlog = ac.nlog;
     return n ? n : ~(size_t)0;
+}
+
+/* Codes the stream with `param` or with the rule, whichever is smaller. The trial
+ * that wins need not be run again if there was room to note all of it. */
+static int run_smaller(dflc_model_t *m, cm_ac_t *ac, const dfl_t *d, int wbits, int param, int rule) {
+    const size_t cap = d->ntok * 4 + 65536, most = (size_t)8 << 20, room = d->ntok < most / 16 ? d->ntok * 16 + 65536 : most;
+    cm_tree_t *was = malloc(2 * sizeof *was);            /* the trees before, and after the first trial */
+    uint8_t *sink = malloc(cap);
+    uint32_t *log = malloc(2 * room * sizeof *log);
+    int rc = -1;
+    if (was && sink) {
+        size_t n[2] = {log ? room : 0, log ? room : 0};
+        was[0] = m->t;
+        const size_t a = trial(m, d, wbits, param, sink, cap, log, &n[0]);
+        was[1] = m->t; m->t = was[0];
+        const int second = trial(m, d, wbits, rule, sink, a < cap ? a : cap, log ? log + room : NULL, &n[1]) < a;
+        if (second) m->room -= d->n;
+        if (log && n[second] <= room && (second || a != ~(size_t)0)) {      /* all of it, to the end */
+            if (!second) m->t = was[1];
+            cm_tree_again(ac, log + (second ? room : 0), n[second]);
+            rc = ac->overflow ? -1 : 0;
+        } else {
+            m->t = was[0];
+            rc = run_either(m, ac, d, wbits, second ? rule : param);
+        }
+    }
+    free(was); free(sink); free(log);
+    return rc;
 }
 
 int dflc_encode(dflc_model_t *m, cm_ac_t *ac, const dfl_t *d, int wbits) {
@@ -616,20 +650,7 @@ int dflc_encode(dflc_model_t *m, cm_ac_t *ac, const dfl_t *d, int wbits) {
     for (size_t b = 0; b < d->nblk && fits; b++) fits = covers(d, &d->blk[b]) <= DPT_MAX_BLOCK;
     int rule = -1;
     if (fits) rule = find_rule(m, d, wbits, 30000, misses(m, d, wbits, param, 30000, ~(size_t)0));
-    if (rule >= 0) {
-        size_t cap = d->ntok * 4 + 65536;
-        cm_tree_t *was = malloc(sizeof *was);
-        uint8_t *sink = malloc(cap);
-        if (was && sink) {
-            *was = m->t;
-            size_t a = trial(m, d, wbits, param, was, sink, cap);
-            if (trial(m, d, wbits, RULE0 + rule, was, sink, cap) < a) param = RULE0 + rule;
-        }
-        free(was); free(sink);
-        if (!was || !sink) return -1;
-    }
-    if (param >= RULE0) m->room -= d->n;
-    return run_either(m, ac, d, wbits, param);
+    return rule < 0 ? run_either(m, ac, d, wbits, param) : run_smaller(m, ac, d, wbits, param, RULE0 + rule);
 }
 
 int dflc_decode(dflc_model_t *m, cm_ac_t *ac, const uint8_t *plain, size_t nplain, int wbits,

@@ -29,11 +29,17 @@ typedef struct { int32_t regret; uint32_t tok; } dpt_opt_t;
 
 dpt_t *dpt_new(void);
 void   dpt_free(dpt_t *d);
-void   dpt_begin(dpt_t *d, const uint8_t *p, size_t n, uint32_t wsize);
+/* With `keep`, what is found is kept, as far as memory allows. */
+void   dpt_begin(dpt_t *d, const uint8_t *p, size_t n, uint32_t wsize, int keep);
+/* Back to the start of the same stream, which is to be cut into the same blocks. */
+void   dpt_again(dpt_t *d);
 /* Finds the matches of the next `len` bytes. -1 if too many or out of memory. */
 int    dpt_block(dpt_t *d, size_t len);
 /* Solves that block for these code lengths; symbols of length 0 cost `unused` bits. */
 void   dpt_solve(dpt_t *d, const uint8_t *lit, int nlit, const uint8_t *dist, int ndist, int unused, int rule);
+/* The same block with the same code lengths by another rule. DPT_FINE leaves costs
+ * that no other rule can use, so it comes last. */
+void   dpt_solve_as(dpt_t *d, int rule);
 /* How often each symbol occurs on the path found. */
 void   dpt_count(const dpt_t *d, uint32_t *fl, uint32_t *fd);
 /* The token expected `at` bytes into the block. */

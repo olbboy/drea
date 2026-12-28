@@ -22,6 +22,7 @@
 #define WHOLE  11              /* the first of five that know whole pixels */
 #define NPR    8               /* predictions of the value */
 #define NLOG   (NPR + 2)       /* distributions: around each, and two around all of them together */
+#define NLOG4  ((NLOG + 3) / 4 * 4)
 #define NCOL   3               /* what the colours of a palette suggest */
 #define AT_LOG (3 * NCTX)      /* where these start among the inputs */
 #define AT_COL (AT_LOG + NLOG)
@@ -140,10 +141,9 @@ pixc_t *pixc_new(size_t total) {
     while (m->lines < 1u << 21 && m->lines < total * 16) m->lines *= 2;
     m->mbits = 14;
     while (m->mbits < 20 && (size_t)1 << m->mbits < total * 4) m->mbits++;
-    m->slot = malloc((size_t)m->lines * 16 * sizeof(cm_slot_t));
+    m->slot = cm_slots_new((size_t)m->lines * 16);
     m->mtab = calloc((size_t)1 << m->mbits, sizeof *m->mtab);
     if (!m->slot || !m->mtab) { pixc_free(m); return NULL; }
-    cm_slots_init(m->slot, (size_t)m->lines * 16);
     for (int k = 0; k < 256; k++) m->trust[k] = (2 * k + 1) * 4096 / (2 * k + 4);
     for (int i = 0; i < 1024; i++)
         for (int s = 0; s < NSETS; s++) m->wf[0][i][s] = m->wf[1][i][s] = CM_W_ONE / NSETS;
@@ -335,15 +335,15 @@ CM_INLINE int colour_sums(const pixc_t *m, const near_t *v, int top, uint32_t su
 typedef struct {
     cm_slot_t *line[NCTX8], *head[NCTX8];
     int32_t   last[NCTX8], seen[NCTX8];
+    uint32_t  h[NCTX];         /* what they are found by: memory is slow, so it is told early */
+    cm_slot_t now[NCTX8], run[NCTX8];    /* for the bit under way: the slot in each line, how often it comes again */
 } say_t;
 
-CM_INLINE void find_lines(pixc_t *m, say_t *y, const uint32_t *cx, int first, int c0, int bits) {
-    uint32_t h[NCTX];
-    for (int k = 0; k < NCTX; k++) {
-        h[k] = first ? cx[k] : cm_hash(cx[k], (uint32_t)c0);
-        __builtin_prefetch(m->slot + (size_t)((h[k] * 0x9E3779B1u >> 7) & (m->lines - 1)) * 16);
-    }
-    for (int k = 0; k < NCTX; k++) y->line[k] = cm_line(m->slot, m->lines, h[k] * 0x9E3779B1u >> 7, h[k]);
+CM_INLINE void call_lines(const pixc_t *m, const say_t *y) {
+    for (int k = 0; k < NCTX; k++) __builtin_prefetch(m->slot + (size_t)((y->h[k] * 0x9E3779B1u >> 7) & (m->lines - 1)) * 16);
+}
+CM_INLINE void find_lines(pixc_t *m, say_t *y, int first, int bits) {
+    for (int k = 0; k < NCTX; k++) y->line[k] = cm_line(m->slot, m->lines, y->h[k] * 0x9E3779B1u >> 7, y->h[k]);
     if (!first) return;
     for (int k = 0; k < NCTX; k++) {
         y->head[k] = y->line[k];
@@ -357,11 +357,11 @@ CM_INLINE void find_lines(pixc_t *m, say_t *y, const uint32_t *cx, int first, in
 /* The three views of all contexts, for the bit with b below it; the plain C and the
  * other do the same. Two contexts may share a line: then what the later one learns
  * stays, which is why all are read before any is written. */
-CM_INLINE int views_c(const pixc_t *m, const say_t *y, int node, int b, int c0, int32_t *x) {
+CM_INLINE int views_c(const pixc_t *m, say_t *y, int node, int b, int c0, int32_t *x) {
     int sure = 0;
     for (int k = 0; k < NCTX; k++) {
-        const cm_slot_t s = y->line[k][node];
-        const int t = m->trust[s & 255], v = cm_slot_st(m->run[k][y->seen[k] + b]);
+        const cm_slot_t s = y->now[k] = y->line[k][node];
+        const int t = m->trust[s & 255], v = cm_slot_st(y->run[k] = m->run[k][y->seen[k] + b]);
         x[k] = cm_slot_st(s) * t / 4096;
         x[NCTX + k] = (((int32_t)(s >> 16) - 32768) / 64) * t / 4096;
         x[2 * NCTX + k] = y->last[k] >> (b + 1) != c0 ? 0 : y->last[k] >> b & 1 ? v : -v;
@@ -370,23 +370,56 @@ CM_INLINE int views_c(const pixc_t *m, const say_t *y, int node, int b, int c0, 
     return sure;
 }
 CM_INLINE void learn_c(pixc_t *m, const say_t *y, int node, int b, int c0, int bit, int32_t *const *w, const int32_t *x, const int32_t *err) {
-    cm_slot_t s[NCTX];
     for (int i = 0; i < NSETS; i++) if (!cm_idle(err[i])) cm_train(w[i], x, NIN8, err[i]);
-    for (int k = 0; k < NCTX; k++) s[k] = y->line[k][node];
-    for (int k = 0; k < NCTX; k++) cm_slot_update(&s[k], bit, 250);
-    for (int k = 0; k < NCTX; k++) y->line[k][node] = s[k];
+    for (int k = 0; k < NCTX; k++) { cm_slot_t s = y->now[k]; cm_slot_update(&s, bit, 250); y->line[k][node] = s; }
     for (int k = 0; k < NCTX; k++)
         if (y->last[k] >> (b + 1) == c0) cm_slot_update(&m->run[k][y->seen[k] + b], bit == (y->last[k] >> b & 1), 1000);
 }
+/* The distributions as inputs. All a bit chooses between is the interval from lo to
+ * hi: how much of it lies above `mid`? F0 and F1 are the functions at its ends, Fm
+ * gets that in the middle. A little is spread evenly. */
+typedef struct { int32_t at[NLOG4]; double byd[NLOG4]; int64_t by[NLOG4]; uint32_t F0[NLOG4], F1[NLOG4], Fm[NLOG4]; } lies_t;
+CM_INLINE void lies_c(const pixc_t *m, lies_t *g, int lo, int mid, int hi, int32_t *x) {
+    for (int k = 0; k < NLOG; k++) {
+        int64_t z = ((int64_t)(mid * 16 - 8 - g->at[k]) * g->by[k]) >> 16;
+        z = z > CM_ST_MAX ? CM_ST_MAX : z < -CM_ST_MAX ? -CM_ST_MAX : z;
+        const uint32_t f = g->Fm[k] = m->cdf[z + CM_ST_MAX];
+        const uint32_t a = (f > g->F0[k] ? f - g->F0[k] : 0) + (uint32_t)(mid - lo) * 64;
+        const uint32_t d = (g->F1[k] > f ? g->F1[k] - f : 0) + (uint32_t)(hi - mid) * 64;
+        x[k] = cm_stretch_tab[((uint64_t)d << 15) / (a + d)];
+    }
+}
 #ifdef CM_AVX2
-CM_V int views_v(const pixc_t *m, const say_t *y, int node, int b, int c0, int32_t *x) {
+/* The same in doubles, which hold all of it: the products stay below 2^53, and a
+ * quotient that is not whole is farther from the next whole number than rounding
+ * could move it. */
+CM_V void lies_v(const pixc_t *m, lies_t *g, int lo, int mid, int hi, int32_t *x) {
+    const __m128i below = _mm_set1_epi32((mid - lo) * 64), above = _mm_set1_epi32((hi - mid) * 64);
+    const __m128i place = _mm_set1_epi32(mid * 16 - 8), zero = _mm_setzero_si128();
+    const __m256d top = _mm256_set1_pd(CM_ST_MAX), low = _mm256_set1_pd(-CM_ST_MAX);
+    for (int k = 0; k < NLOG4; k += 4) {
+        const __m256d from = _mm256_cvtepi32_pd(_mm_sub_epi32(place, _mm_loadu_si128((const __m128i *)(g->at + k))));
+        __m256d z = _mm256_floor_pd(_mm256_mul_pd(_mm256_mul_pd(from, _mm256_loadu_pd(g->byd + k)), _mm256_set1_pd(1.0 / 65536)));
+        z = _mm256_max_pd(_mm256_min_pd(z, top), low);
+        const __m128i f = _mm_i32gather_epi32((const int *)m->cdf + CM_ST_MAX, _mm256_cvttpd_epi32(z), 4);
+        const __m128i f0 = _mm_loadu_si128((const __m128i *)(g->F0 + k)), f1 = _mm_loadu_si128((const __m128i *)(g->F1 + k));
+        _mm_storeu_si128((__m128i *)(g->Fm + k), f);
+        const __m128i a = _mm_add_epi32(_mm_max_epi32(_mm_sub_epi32(f, f0), zero), below);
+        const __m128i d = _mm_add_epi32(_mm_max_epi32(_mm_sub_epi32(f1, f), zero), above);
+        const __m256d q = _mm256_div_pd(_mm256_mul_pd(_mm256_cvtepi32_pd(d), _mm256_set1_pd(32768)), _mm256_cvtepi32_pd(_mm_add_epi32(a, d)));
+        int32_t i[4];
+        _mm_storeu_si128((__m128i *)i, _mm256_cvttpd_epi32(q));
+        for (int j = 0; j < 4 && k + j < NLOG; j++) x[k + j] = cm_stretch_tab[i[j]];
+    }
+}
+CM_V int views_v(const pixc_t *m, say_t *y, int node, int b, int c0, int32_t *x) {
     int32_t st[NCTX8] = {0}, tr[NCTX8] = {0}, rs[NCTX8] = {0};
-    cm_slot_t s[NCTX8] = {0};
+    cm_slot_t *s = y->now;
     int sure = 0;
     for (int k = 0; k < NCTX; k++) {
         const cm_slot_t v = y->line[k][node];
         s[k] = v; st[k] = cm_slot_st(v); tr[k] = m->trust[v & 255];
-        rs[k] = cm_slot_st(m->run[k][y->seen[k] + b]);
+        rs[k] = cm_slot_st(y->run[k] = m->run[k][y->seen[k] + b]);
     }
     for (int k = WHOLE; k < WHOLE + 5; k++) sure += (s[k] & 255) != 0;
     const __m256i zero = _mm256_setzero_si256();
@@ -414,13 +447,20 @@ CM_V void sums_v(const int32_t *x, int32_t *const *w, int32_t *o) {
 }
 CM_V void learn_v(pixc_t *m, const say_t *y, int node, int b, int c0, int bit, int32_t *const *w, const int32_t *x, const int32_t *err) {
     for (int s = 0; s < NSETS; s++) if (!cm_idle(err[s])) v_train(w[s], x, NIN8, err[s]);
-    cm_slot_t s[NCTX8] = {0};
-    int32_t rate[NCTX8] = {0};
-    for (int k = 0; k < NCTX; k++) { s[k] = y->line[k][node]; rate[k] = cm_rate_tab[s[k] & 1023]; }
-    for (int j = 0; j < NCTX8; j += 8) v_store(s + j, v_update(v_load(s + j), v_load(rate + j), bit, _mm256_set1_epi32(250)));
-    for (int k = 0; k < NCTX; k++) y->line[k][node] = s[k];
-    for (int k = 0; k < NCTX; k++)
-        if (y->last[k] >> (b + 1) == c0) cm_slot_update(&m->run[k][y->seen[k] + b], bit == (y->last[k] >> b & 1), 1000);
+    const __m256i none = _mm256_setzero_si256(), one = _mm256_set1_epi32(1), n = _mm256_set1_epi32(1023);
+    const __m128i by = _mm_cvtsi32_si128(b + 1), here = _mm_cvtsi32_si128(b);
+    cm_slot_t s[NCTX8], r[NCTX8];
+    for (int j = 0; j < NCTX8; j += 8) {
+        const __m256i was = v_load(y->now + j), rep = v_load(y->run + j), last = v_load(y->last + j);
+        v_store(s + j, v_update(was, _mm256_i32gather_epi32(cm_rate_tab, _mm256_and_si256(was, n), 4), bit, _mm256_set1_epi32(250)));
+        /* where the last value fits so far: did it come again? */
+        const __m256i fit = _mm256_cmpeq_epi32(_mm256_srl_epi32(last, by), _mm256_set1_epi32(c0));
+        const __m256i yes = _mm256_cmpeq_epi32(_mm256_and_si256(_mm256_srl_epi32(last, here), one), bit ? one : none);
+        const __m256i rate = _mm256_i32gather_epi32(cm_rate_tab, _mm256_and_si256(rep, n), 4), most = _mm256_set1_epi32(1000);
+        const __m256i to = _mm256_blendv_epi8(v_update(rep, rate, 0, most), v_update(rep, rate, 1, most), yes);
+        v_store(r + j, _mm256_blendv_epi8(rep, to, fit));
+    }
+    for (int k = 0; k < NCTX; k++) { y->line[k][node] = s[k]; m->run[k][y->seen[k] + b] = r[k]; }
 }
 #endif
 
@@ -447,18 +487,22 @@ static int code_value(pixc_t *m, const img_t *g, const uint8_t *x, uint32_t col,
 
     if (guess) foretell(m, g, &v, x, c, e, d1, d2, d3);
     uint32_t cx[NCTX], sum[NCOL][257];
+    say_t y;
+    memset(&y, 0, sizeof y);
     if (num) contexts_of_value(cx, &v, c, top); else contexts_of_index(cx, &v, x, col, guess);
-    for (int k = 0; k < NCTX; k++) cx[k] = cm_hash(cx[k], (uint32_t)(k * 16 + c + num * 8) * 0x3D4D51CBu + 1);
+    for (int k = 0; k < NCTX; k++) cx[k] = y.h[k] = cm_hash(cx[k], (uint32_t)(k * 16 + c + num * 8) * 0x3D4D51CBu + 1);
+    call_lines(m, &y);
     const int lively = g->palette ? colour_sums(m, &v, top, sum) : 0;
 
     /* where the distributions lie, and how wide they are */
-    int at[NLOG], qs[NLOG];
-    int64_t by[NLOG];
+    int qs[NLOG];
+    lies_t li;
+    memset(&li, 0, sizeof li);
     for (int k = 0; k < NLOG && guess; k++) {
-        at[k] = k < NPR ? v.pr[k] : v.pred;
+        li.at[k] = k < NPR ? v.pr[k] : v.pred;
         qs[k] = k < NPR ? v.qk[k] : k == NPR ? v.qe : qmag((uint32_t)(iabs(v.W - v.NW) + iabs(v.N - v.NW) + iabs(v.N - v.NE) + iabs(v.W - v.WW)) * 4);
         if (qs[k] >= NERR) qs[k] = NERR - 1;
-        by[k] = ((int64_t)1 << 32) / (m->size[c][k][qs[k]] * 3 / 4 + 128);      /* the mean error is 2 ln 2 times the scale */
+        li.byd[k] = (double)(li.by[k] = ((int64_t)1 << 32) / (m->size[c][k][qs[k]] * 3 / 4 + 128));      /* the mean error is 2 ln 2 times the scale */
     }
     const int ml = g->len > 31 ? 31 : g->len, want = g->len ? g->from[c] : 0;
     int good = g->len > 0;                               /* so far in this pixel */
@@ -468,12 +512,9 @@ static int code_value(pixc_t *m, const img_t *g, const uint8_t *x, uint32_t col,
     m->done += m->done < 1u << 30;
 
     int c0 = 1, lo = 0, hi = top + 1;
-    uint32_t F0[NLOG] = {0}, F1[NLOG], Fm[NLOG];
-    for (int k = 0; k < NLOG; k++) F1[k] = 1u << F_ONE;
-    say_t y;
-    memset(&y, 0, sizeof y);
+    for (int k = 0; k < NLOG4; k++) li.F1[k] = 1u << F_ONE;
     for (int b = bits - 1, i = 0; b >= 0; b--, i++) {
-        if (i == 0 || i == 4) find_lines(m, &y, cx, !i, c0, bits);
+        if (i == 0 || i == 4) find_lines(m, &y, !i, bits);
         const int node = i < 4 ? c0 : (c0 & ((1 << (i - 4)) - 1)) | 1 << (i - 4), mid = (lo + hi) >> 1;
         int32_t in[NIN8 + 8];
         int sure;
@@ -482,16 +523,11 @@ static int code_value(pixc_t *m, const img_t *g, const uint8_t *x, uint32_t col,
         else
 #endif
         sure = views_c(m, &y, node, b, c0, in);
-        for (int k = 0; k < NLOG; k++) {
-            if (!guess) { in[AT_LOG + k] = 0; continue; }
-            /* how much of what is left lies in the upper half; a little is spread evenly */
-            int64_t z = ((int64_t)(mid * 16 - 8 - at[k]) * by[k]) >> 16;
-            z = z > CM_ST_MAX ? CM_ST_MAX : z < -CM_ST_MAX ? -CM_ST_MAX : z;
-            Fm[k] = m->cdf[z + CM_ST_MAX];
-            const uint32_t a = (Fm[k] > F0[k] ? Fm[k] - F0[k] : 0) + (uint32_t)(mid - lo) * 64;
-            const uint32_t d = (F1[k] > Fm[k] ? F1[k] - Fm[k] : 0) + (uint32_t)(hi - mid) * 64;
-            in[AT_LOG + k] = cm_stretch_tab[((uint64_t)d << 15) / (a + d)];
-        }
+        if (!guess) memset(in + AT_LOG, 0, NLOG * sizeof *in);
+#ifdef CM_AVX2
+        else if (cm_avx2) lies_v(m, &li, lo, mid, hi, in + AT_LOG);
+#endif
+        else lies_c(m, &li, lo, mid, hi, in + AT_LOG);
         for (int k = 0; k < NCOL; k++) {
             const uint32_t *q = sum[k];
             in[AT_COL + k] = g->palette ? cm_stretch_tab[((uint64_t)(q[hi] - q[mid]) * 32767 + 16384) / (q[hi] - q[lo] + 1)] : 0;
@@ -524,6 +560,10 @@ static int code_value(pixc_t *m, const img_t *g, const uint8_t *x, uint32_t col,
         const int pf = (2 * p + q0 + q1 + 2) >> 2;
         const int bit = cm_ac_code(m->ac, value >> b & 1, (uint32_t)(pf < 1 ? 1 : pf > 65535 ? 65535 : pf)), t = bit ? 65535 : 0;
 
+        if (i == 3 && b) {
+            for (int k = 0; k < NCTX; k++) y.h[k] = cm_hash(cx[k], (uint32_t)(c0 * 2 + bit));
+            call_lines(m, &y);
+        }
         for (int s = 0; s < NSETS; s++) err[s] = (t - cm_squash(o[s])) * rate / 16;
         cm_train(wf, o, NSETS, (t - p) >> 4);
         cm_apm_update(&a0, bit, 6); cm_apm_update(&a1, bit, 6);
@@ -533,7 +573,7 @@ static int code_value(pixc_t *m, const img_t *g, const uint8_t *x, uint32_t col,
 #endif
         learn_c(m, &y, node, b, c0, bit, w, in, err);
         if (on) cm_slot_update(rs, bit == eb, 250);
-        if (bit) { lo = mid; memcpy(F0, Fm, sizeof F0); } else { hi = mid; memcpy(F1, Fm, sizeof F1); }
+        if (bit) { lo = mid; memcpy(li.F0, li.Fm, sizeof li.F0); } else { hi = mid; memcpy(li.F1, li.Fm, sizeof li.F1); }
         c0 = c0 * 2 + bit;
     }
     const int got = c0 & top;
@@ -544,7 +584,7 @@ static int code_value(pixc_t *m, const img_t *g, const uint8_t *x, uint32_t col,
         for (int k = 0; k < NLOG; k++) {
             uint8_t *n = &m->seen[c][k][qs[k]];
             int32_t *s = &m->size[c][k][qs[k]];
-            *s += (iabs(got * 16 - at[k]) * 256 - *s) * 2 / (2 * *n + 3);
+            *s += (iabs(got * 16 - li.at[k]) * 256 - *s) * 2 / (2 * *n + 3);
             *n += *n < 64;
         }
         cm_ols_t *ols = &m->ols[c];

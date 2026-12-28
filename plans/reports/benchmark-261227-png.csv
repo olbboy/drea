@@ -1,0 +1,262 @@
+set,name,bytes,tool,out_bytes,comp_s,decomp_s
+hold,gimp-00.png,2806,pp -k zip,1504,0.14,0.12
+hold,gimp-00.png,2806,cwebp -lossless -exact -m 6 -q 100,1918,0.19,
+hold,gimp-00.png,2806,cjxl -d 0 -e 9,1679,0.13,
+hold,gimp-01.png,4113,pp -k zip,2971,0.48,0.26
+hold,gimp-01.png,4113,cwebp -lossless -exact -m 6 -q 100,3754,0.49,
+hold,gimp-01.png,4113,cjxl -d 0 -e 9,3932,0.3,
+hold,gimp-02.png,5831,pp -k zip,2727,2.11,0.78
+hold,gimp-02.png,5831,cwebp -lossless -exact -m 6 -q 100,4914,0.98,
+hold,gimp-02.png,5831,cjxl -d 0 -e 9,3988,0.95,
+hold,gimp-03.png,7007,pp -k zip,3336,0.17,0.16
+hold,gimp-03.png,7007,cwebp -lossless -exact -m 6 -q 100,4882,0.48,
+hold,gimp-03.png,7007,cjxl -d 0 -e 9,4967,0.21,
+hold,gimp-04.png,10039,pp -k zip,7130,0.13,0.22
+hold,gimp-04.png,10039,cwebp -lossless -exact -m 6 -q 100,9376,0.93,
+hold,gimp-04.png,10039,cjxl -d 0 -e 9,9802,0.86,
+hold,gimp-05.png,11618,pp -k zip,8079,0.27,0.25
+hold,gimp-05.png,11618,cwebp -lossless -exact -m 6 -q 100,10070,0.46,
+hold,gimp-05.png,11618,cjxl -d 0 -e 9,8811,0.24,
+hold,gimp-06.png,15287,pp -k zip,4958,4.07,2.16
+hold,gimp-06.png,15287,cwebp -lossless -exact -m 6 -q 100,7904,1.19,
+hold,gimp-06.png,15287,cjxl -d 0 -e 9,8388,1.6,
+hold,gimp-07.png,20187,pp -k zip,12731,2.24,0.89
+hold,gimp-07.png,20187,cwebp -lossless -exact -m 6 -q 100,17512,2.33,
+hold,gimp-07.png,20187,cjxl -d 0 -e 9,19719,3.72,
+hold,gimp-08.png,28589,pp -k zip,11669,6.24,2.36
+hold,gimp-08.png,28589,cwebp -lossless -exact -m 6 -q 100,16072,0.86,
+hold,gimp-08.png,28589,cjxl -d 0 -e 9,24958,4.45,
+hold,gimp-09.png,29656,pp -k zip,17158,2.35,0.63
+hold,gimp-09.png,29656,cwebp -lossless -exact -m 6 -q 100,22512,1.54,
+hold,gimp-09.png,29656,cjxl -d 0 -e 9,22092,2.44,
+hold,gimp-10.png,41302,pp -k zip,16636,1.27,0.98
+hold,gimp-10.png,41302,cwebp -lossless -exact -m 6 -q 100,22472,0.82,
+hold,gimp-10.png,41302,cjxl -d 0 -e 9,20428,7.71,
+hold,gimp-11.png,81104,pp -k zip,31747,9.82,3.77
+hold,gimp-11.png,81104,cwebp -lossless -exact -m 6 -q 100,50470,1.62,
+hold,gimp-11.png,81104,cjxl -d 0 -e 9,47067,10.22,
+hold,gnome-00.png,326,pp -k zip,144,0.06,0.05
+hold,gnome-00.png,326,cwebp -lossless -exact -m 6 -q 100,88,0.01,
+hold,gnome-00.png,326,cjxl -d 0 -e 9,91,0.01,
+hold,gnome-01.png,3834,pp -k zip,1659,0.22,0.21
+hold,gnome-01.png,3834,cwebp -lossless -exact -m 6 -q 100,2562,0.56,
+hold,gnome-01.png,3834,cjxl -d 0 -e 9,2393,0.31,
+hold,gnome-02.png,7289,pp -k zip,3862,0.22,0.2
+hold,gnome-02.png,7289,cwebp -lossless -exact -m 6 -q 100,5512,0.92,
+hold,gnome-02.png,7289,cjxl -d 0 -e 9,5656,0.58,
+hold,gnome-03.png,21275,pp -k zip,6706,0.62,0.61
+hold,gnome-03.png,21275,cwebp -lossless -exact -m 6 -q 100,11456,0.9,
+hold,gnome-03.png,21275,cjxl -d 0 -e 9,11488,1.84,
+hold,gnome-04.png,22266,pp -k zip,7638,0.65,0.37
+hold,gnome-04.png,22266,cwebp -lossless -exact -m 6 -q 100,12126,0.63,
+hold,gnome-04.png,22266,cjxl -d 0 -e 9,13270,1.18,
+hold,gnome-05.png,27252,pp -k zip,14851,0.34,0.56
+hold,gnome-05.png,27252,cwebp -lossless -exact -m 6 -q 100,10874,0.76,
+hold,gnome-05.png,27252,cjxl -d 0 -e 9,10288,0.77,
+hold,gnome-06.png,27878,pp -k zip,8519,1.28,1.2
+hold,gnome-06.png,27878,cwebp -lossless -exact -m 6 -q 100,13910,1.53,
+hold,gnome-06.png,27878,cjxl -d 0 -e 9,13838,3.44,
+hold,gnome-07.png,47336,pp -k zip,20627,2.67,2.3
+hold,gnome-07.png,47336,cwebp -lossless -exact -m 6 -q 100,34344,6.91,
+hold,gnome-07.png,47336,cjxl -d 0 -e 9,32037,2.47,
+hold,gnome-08.png,89546,pp -k zip,37906,4.85,3.73
+hold,gnome-08.png,89546,cwebp -lossless -exact -m 6 -q 100,63226,2.97,
+hold,gnome-08.png,89546,cjxl -d 0 -e 9,56018,8.16,
+hold,gnome-09.png,103602,pp -k zip,80605,2.24,2.06
+hold,gnome-09.png,103602,cwebp -lossless -exact -m 6 -q 100,84270,3.4,
+hold,gnome-09.png,103602,cjxl -d 0 -e 9,83367,2.58,
+hold,gnome-10.png,123185,pp -k zip,53520,1.85,1.77
+hold,gnome-10.png,123185,cwebp -lossless -exact -m 6 -q 100,71382,4.1,
+hold,gnome-10.png,123185,cjxl -d 0 -e 9,70074,13.5,
+hold,gnome-11.png,149752,pp -k zip,57526,4.36,4.1
+hold,gnome-11.png,149752,cwebp -lossless -exact -m 6 -q 100,85706,4.29,
+hold,gnome-11.png,149752,cjxl -d 0 -e 9,87092,10.79,
+hold,hedgewars-00.png,1190,pp -k zip,956,0.1,0.07
+hold,hedgewars-00.png,1190,cwebp -lossless -exact -m 6 -q 100,1076,0.03,
+hold,hedgewars-00.png,1190,cjxl -d 0 -e 9,1124,0.04,
+hold,hedgewars-01.png,1458,pp -k zip,823,0.04,0.04
+hold,hedgewars-01.png,1458,cwebp -lossless -exact -m 6 -q 100,836,0.02,
+hold,hedgewars-01.png,1458,cjxl -d 0 -e 9,880,0.05,
+hold,hedgewars-02.png,2061,pp -k zip,1165,0.05,0.08
+hold,hedgewars-02.png,2061,cwebp -lossless -exact -m 6 -q 100,1546,0.06,
+hold,hedgewars-02.png,2061,cjxl -d 0 -e 9,1442,0.09,
+hold,hedgewars-03.png,2318,pp -k zip,1350,0.09,0.1
+hold,hedgewars-03.png,2318,cwebp -lossless -exact -m 6 -q 100,1782,0.1,
+hold,hedgewars-03.png,2318,cjxl -d 0 -e 9,1619,0.1,
+hold,hedgewars-04.png,3799,pp -k zip,1955,0.27,0.11
+hold,hedgewars-04.png,3799,cwebp -lossless -exact -m 6 -q 100,2998,0.24,
+hold,hedgewars-04.png,3799,cjxl -d 0 -e 9,2338,0.15,
+hold,hedgewars-05.png,6007,pp -k zip,3402,0.64,0.26
+hold,hedgewars-05.png,6007,cwebp -lossless -exact -m 6 -q 100,5114,0.88,
+hold,hedgewars-05.png,6007,cjxl -d 0 -e 9,3824,0.39,
+hold,hedgewars-06.png,7516,pp -k zip,3229,0.28,0.13
+hold,hedgewars-06.png,7516,cwebp -lossless -exact -m 6 -q 100,5372,0.25,
+hold,hedgewars-06.png,7516,cjxl -d 0 -e 9,4271,0.22,
+hold,hedgewars-07.png,14017,pp -k zip,4872,14.6,4.53
+hold,hedgewars-07.png,14017,cwebp -lossless -exact -m 6 -q 100,7344,0.61,
+hold,hedgewars-07.png,14017,cjxl -d 0 -e 9,7415,4.21,
+hold,hedgewars-08.png,17387,pp -k zip,7807,2.2,0.8
+hold,hedgewars-08.png,17387,cwebp -lossless -exact -m 6 -q 100,11386,0.55,
+hold,hedgewars-08.png,17387,cjxl -d 0 -e 9,9535,0.91,
+hold,hedgewars-09.png,20786,pp -k zip,10183,1.22,0.47
+hold,hedgewars-09.png,20786,cwebp -lossless -exact -m 6 -q 100,15340,1.32,
+hold,hedgewars-09.png,20786,cjxl -d 0 -e 9,17662,1.78,
+hold,hedgewars-10.png,39186,pp -k zip,20788,0.78,0.78
+hold,hedgewars-10.png,39186,cwebp -lossless -exact -m 6 -q 100,27520,4.45,
+hold,hedgewars-10.png,39186,cjxl -d 0 -e 9,25569,2.11,
+hold,hedgewars-11.png,88405,pp -k zip,30889,22.95,6.62
+hold,hedgewars-11.png,88405,cwebp -lossless -exact -m 6 -q 100,56994,0.86,
+hold,hedgewars-11.png,88405,cjxl -d 0 -e 9,45667,10.35,
+hold,marble-00.png,34164,pp -k zip,14115,10.97,3.89
+hold,marble-00.png,34164,cwebp -lossless -exact -m 6 -q 100,21906,1.31,
+hold,marble-00.png,34164,cjxl -d 0 -e 9,21967,4.1,
+hold,marble-01.png,44799,pp -k zip,20816,9.02,3.56
+hold,marble-01.png,44799,cwebp -lossless -exact -m 6 -q 100,30486,1.66,
+hold,marble-01.png,44799,cjxl -d 0 -e 9,31797,4.85,
+hold,marble-02.png,52323,pp -k zip,19743,6.21,3.21
+hold,marble-02.png,52323,cwebp -lossless -exact -m 6 -q 100,32234,1.93,
+hold,marble-02.png,52323,cjxl -d 0 -e 9,46401,8.35,
+hold,marble-03.png,62842,pp -k zip,25770,11.84,5.49
+hold,marble-03.png,62842,cwebp -lossless -exact -m 6 -q 100,40316,2.22,
+hold,marble-03.png,62842,cjxl -d 0 -e 9,45315,9.76,
+hold,marble-04.png,160123,pp -k zip,94641,4.93,3.57
+hold,marble-04.png,160123,cwebp -lossless -exact -m 6 -q 100,146028,5.39,
+hold,marble-04.png,160123,cjxl -d 0 -e 9,152050,9.73,
+hold,marble-05.png,168079,pp -k zip,90947,7.31,3.55
+hold,marble-05.png,168079,cwebp -lossless -exact -m 6 -q 100,146832,8.42,
+hold,marble-05.png,168079,cjxl -d 0 -e 9,159164,16.53,
+hold,marble-06.png,189355,pp -k zip,109207,9.92,6.24
+hold,marble-06.png,189355,cwebp -lossless -exact -m 6 -q 100,167596,8.27,
+hold,marble-06.png,189355,cjxl -d 0 -e 9,167562,15.75,
+hold,marble-07.png,267349,pp -k zip,113087,19.93,7.78
+hold,marble-07.png,267349,cwebp -lossless -exact -m 6 -q 100,175884,3.49,
+hold,marble-07.png,267349,cjxl -d 0 -e 9,184073,21.79,
+hold,marble-08.png,320575,pp -k zip,170885,4.4,3.47
+hold,marble-08.png,320575,cwebp -lossless -exact -m 6 -q 100,232212,5.35,
+hold,marble-08.png,320575,cjxl -d 0 -e 9,209667,12.15,
+hold,marble-09.png,417784,pp -k zip,187265,7.63,8.0
+hold,marble-09.png,417784,cwebp -lossless -exact -m 6 -q 100,313278,7.17,
+hold,marble-09.png,417784,cjxl -d 0 -e 9,303369,19.45,
+hold,marble-10.png,422481,pp -k zip,218262,11.75,9.81
+hold,marble-10.png,422481,cwebp -lossless -exact -m 6 -q 100,327330,8.72,
+hold,marble-10.png,422481,cjxl -d 0 -e 9,294998,18.68,
+hold,marble-11.png,504038,pp -k zip,226235,11.01,11.57
+hold,marble-11.png,504038,cwebp -lossless -exact -m 6 -q 100,299624,14.79,
+hold,marble-11.png,504038,cjxl -d 0 -e 9,260142,21.84,
+hold,opencv-00.png,819,pp -k zip,521,0.13,0.04
+hold,opencv-00.png,819,cwebp -lossless -exact -m 6 -q 100,492,0.14,
+hold,opencv-00.png,819,cjxl -d 0 -e 9,583,0.06,
+hold,opencv-01.png,851,pp -k zip,292,0.05,0.04
+hold,opencv-01.png,851,cwebp -lossless -exact -m 6 -q 100,452,0.26,
+hold,opencv-01.png,851,cjxl -d 0 -e 9,295,0.19,
+hold,opencv-02.png,988,pp -k zip,610,0.18,0.05
+hold,opencv-02.png,988,cwebp -lossless -exact -m 6 -q 100,604,0.19,
+hold,opencv-02.png,988,cjxl -d 0 -e 9,693,0.06,
+hold,opencv-03.png,1095,pp -k zip,679,0.22,0.05
+hold,opencv-03.png,1095,cwebp -lossless -exact -m 6 -q 100,626,0.33,
+hold,opencv-03.png,1095,cjxl -d 0 -e 9,762,0.1,
+hold,opencv-04.png,1151,pp -k zip,708,0.18,0.05
+hold,opencv-04.png,1151,cwebp -lossless -exact -m 6 -q 100,564,0.18,
+hold,opencv-04.png,1151,cjxl -d 0 -e 9,658,0.09,
+hold,opencv-05.png,1245,pp -k zip,709,0.19,0.05
+hold,opencv-05.png,1245,cwebp -lossless -exact -m 6 -q 100,714,0.24,
+hold,opencv-05.png,1245,cjxl -d 0 -e 9,760,0.09,
+hold,opencv-06.png,1280,pp -k zip,713,0.19,0.05
+hold,opencv-06.png,1280,cwebp -lossless -exact -m 6 -q 100,732,0.24,
+hold,opencv-06.png,1280,cjxl -d 0 -e 9,796,0.09,
+hold,opencv-07.png,1547,pp -k zip,828,0.24,0.06
+hold,opencv-07.png,1547,cwebp -lossless -exact -m 6 -q 100,870,0.31,
+hold,opencv-07.png,1547,cjxl -d 0 -e 9,1075,0.14,
+hold,opencv-08.png,2155,pp -k zip,1055,0.06,0.06
+hold,opencv-08.png,2155,cwebp -lossless -exact -m 6 -q 100,1634,0.09,
+hold,opencv-08.png,2155,cjxl -d 0 -e 9,1339,0.06,
+hold,opencv-09.png,3943,pp -k zip,1832,0.12,0.16
+hold,opencv-09.png,3943,cwebp -lossless -exact -m 6 -q 100,2660,0.39,
+hold,opencv-09.png,3943,cjxl -d 0 -e 9,2256,0.22,
+hold,opencv-10.png,42141,pp -k zip,15958,1.03,1.01
+hold,opencv-10.png,42141,cwebp -lossless -exact -m 6 -q 100,25910,1.17,
+hold,opencv-10.png,42141,cjxl -d 0 -e 9,38618,6.31,
+hold,opencv-11.png,499052,pp -k zip,227694,9.72,6.12
+hold,opencv-11.png,499052,cwebp -lossless -exact -m 6 -q 100,381012,7.35,
+hold,opencv-11.png,499052,cjxl -d 0 -e 9,298571,12.39,
+hold,plasma-00.png,32460,pp -k zip,15317,2.93,1.58
+hold,plasma-00.png,32460,cwebp -lossless -exact -m 6 -q 100,22958,1.53,
+hold,plasma-00.png,32460,cjxl -d 0 -e 9,21330,2.13,
+hold,plasma-01.png,61163,pp -k zip,38794,3.44,3.36
+hold,plasma-01.png,61163,cwebp -lossless -exact -m 6 -q 100,49114,6.55,
+hold,plasma-01.png,61163,cjxl -d 0 -e 9,44295,3.36,
+hold,plasma-02.png,65660,pp -k zip,35421,1.9,2.19
+hold,plasma-02.png,65660,cwebp -lossless -exact -m 6 -q 100,52264,4.42,
+hold,plasma-02.png,65660,cjxl -d 0 -e 9,42684,3.47,
+hold,plasma-03.png,67455,pp -k zip,32490,2.99,3.28
+hold,plasma-03.png,67455,cwebp -lossless -exact -m 6 -q 100,45390,5.15,
+hold,plasma-03.png,67455,cjxl -d 0 -e 9,37655,4.52,
+hold,plasma-04.png,74386,pp -k zip,41262,2.68,2.6
+hold,plasma-04.png,74386,cwebp -lossless -exact -m 6 -q 100,59512,4.0,
+hold,plasma-04.png,74386,cjxl -d 0 -e 9,49573,3.93,
+hold,plasma-05.png,76872,pp -k zip,38709,3.36,3.19
+hold,plasma-05.png,76872,cwebp -lossless -exact -m 6 -q 100,56168,6.92,
+hold,plasma-05.png,76872,cjxl -d 0 -e 9,44856,5.38,
+hold,plasma-06.png,82093,pp -k zip,49582,11.32,5.17
+hold,plasma-06.png,82093,cwebp -lossless -exact -m 6 -q 100,66144,6.12,
+hold,plasma-06.png,82093,cjxl -d 0 -e 9,58071,4.13,
+hold,plasma-07.png,82128,pp -k zip,61769,2.96,2.9
+hold,plasma-07.png,82128,cwebp -lossless -exact -m 6 -q 100,71742,5.03,
+hold,plasma-07.png,82128,cjxl -d 0 -e 9,67475,3.68,
+hold,plasma-08.png,93517,pp -k zip,47362,3.33,2.76
+hold,plasma-08.png,93517,cwebp -lossless -exact -m 6 -q 100,70596,7.51,
+hold,plasma-08.png,93517,cjxl -d 0 -e 9,58471,5.05,
+hold,plasma-09.png,93978,pp -k zip,51759,2.66,2.75
+hold,plasma-09.png,93978,cwebp -lossless -exact -m 6 -q 100,69768,3.08,
+hold,plasma-09.png,93978,cjxl -d 0 -e 9,59044,3.65,
+hold,plasma-10.png,104378,pp -k zip,60791,2.53,2.89
+hold,plasma-10.png,104378,cwebp -lossless -exact -m 6 -q 100,76850,5.49,
+hold,plasma-10.png,104378,cjxl -d 0 -e 9,63909,4.55,
+hold,plasma-11.png,129629,pp -k zip,80831,3.45,3.49
+hold,plasma-11.png,129629,cwebp -lossless -exact -m 6 -q 100,102988,10.79,
+hold,plasma-11.png,129629,cjxl -d 0 -e 9,91723,6.14,
+hold,pokerth-00.png,3262,pp -k zip,2143,0.09,0.09
+hold,pokerth-00.png,3262,cwebp -lossless -exact -m 6 -q 100,2348,0.11,
+hold,pokerth-00.png,3262,cjxl -d 0 -e 9,2140,0.13,
+hold,pokerth-01.png,3344,pp -k zip,2187,0.09,0.06
+hold,pokerth-01.png,3344,cwebp -lossless -exact -m 6 -q 100,2486,0.06,
+hold,pokerth-01.png,3344,cjxl -d 0 -e 9,2292,0.08,
+hold,pokerth-02.png,3633,pp -k zip,1896,0.08,0.11
+hold,pokerth-02.png,3633,cwebp -lossless -exact -m 6 -q 100,2626,0.22,
+hold,pokerth-02.png,3633,cjxl -d 0 -e 9,2465,0.18,
+hold,pokerth-03.png,6794,pp -k zip,4177,0.14,0.14
+hold,pokerth-03.png,6794,cwebp -lossless -exact -m 6 -q 100,4974,0.33,
+hold,pokerth-03.png,6794,cjxl -d 0 -e 9,4895,0.25,
+hold,pokerth-04.png,23842,pp -k zip,14687,3.04,1.85
+hold,pokerth-04.png,23842,cwebp -lossless -exact -m 6 -q 100,1090,0.04,
+hold,pokerth-04.png,23842,cjxl -d 0 -e 9,921,0.08,
+hold,pokerth-05.png,28305,pp -k zip,16477,3.65,2.07
+hold,pokerth-05.png,28305,cwebp -lossless -exact -m 6 -q 100,982,0.09,
+hold,pokerth-05.png,28305,cjxl -d 0 -e 9,1164,0.07,
+hold,pokerth-06.png,28753,pp -k zip,16952,5.51,3.31
+hold,pokerth-06.png,28753,cwebp -lossless -exact -m 6 -q 100,1580,0.2,
+hold,pokerth-06.png,28753,cjxl -d 0 -e 9,1267,0.11,
+hold,pokerth-07.png,29404,pp -k zip,17077,3.58,2.42
+hold,pokerth-07.png,29404,cwebp -lossless -exact -m 6 -q 100,1442,0.14,
+hold,pokerth-07.png,29404,cjxl -d 0 -e 9,1318,0.11,
+hold,pokerth-08.png,29832,pp -k zip,18091,5.03,2.61
+hold,pokerth-08.png,29832,cwebp -lossless -exact -m 6 -q 100,2114,0.25,
+hold,pokerth-08.png,29832,cjxl -d 0 -e 9,1919,0.17,
+hold,pokerth-09.png,30394,pp -k zip,17559,3.56,3.27
+hold,pokerth-09.png,30394,cwebp -lossless -exact -m 6 -q 100,1664,0.25,
+hold,pokerth-09.png,30394,cjxl -d 0 -e 9,1556,0.12,
+hold,pokerth-10.png,33311,pp -k zip,21272,3.82,2.79
+hold,pokerth-10.png,33311,cwebp -lossless -exact -m 6 -q 100,3120,0.28,
+hold,pokerth-10.png,33311,cjxl -d 0 -e 9,3199,0.18,
+hold,pokerth-11.png,34545,pp -k zip,21757,5.71,2.74
+hold,pokerth-11.png,34545,cwebp -lossless -exact -m 6 -q 100,3318,0.32,
+hold,pokerth-11.png,34545,cjxl -d 0 -e 9,3217,0.25,
+hold,r-00.png,1209,pp -k zip,133,1.11,1.11
+hold,r-00.png,1209,cwebp -lossless -exact -m 6 -q 100,422,11.36,
+hold,r-00.png,1209,cjxl -d 0 -e 9,1268,22.15,
+hold,r-01.png,16285,pp -k zip,6509,2.45,1.09
+hold,r-01.png,16285,cwebp -lossless -exact -m 6 -q 100,10998,0.89,
+hold,r-01.png,16285,cjxl -d 0 -e 9,11266,1.41,
+hold,r-02.png,26293,pp -k zip,11131,8.39,2.34
+hold,r-02.png,26293,cwebp -lossless -exact -m 6 -q 100,15378,0.94,
+hold,r-02.png,26293,cjxl -d 0 -e 9,15343,2.0,

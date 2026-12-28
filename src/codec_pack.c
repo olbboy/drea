@@ -14,9 +14,11 @@
 #include "codec_cm.h"
 #include "codec_dfl.h"
 #include "codec_jpg.h"
+#include "codec_pix.h"
 #include "crc32.h"
 #include "office_dict.h"
 #include "pack_dict.h"
+#include "png_dict.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -28,6 +30,7 @@ enum {
     P_DEFLATE, P_ZLIB, P_GZIP, P_ZIP, P_ZIPLATE,
     P_IDAT,
     P_INDEX,                   /* lines of a zip's directory, which repeat its headers */
+    P_PNG,                     /* a PNG file from end to end */
     P_KINDS
 };
 
@@ -59,7 +62,8 @@ typedef struct {
     cm_ac_t    ac;
     jpgc_model_t *jm;
     dflc_model_t *dm;
-    int        pieces, bad;
+    pixc_t    *xm;
+    int        pieces, pngs, bad;
     /* reading */
     const uint8_t *pp, *pend, *tp, *tend;
 } pk_t;
@@ -67,6 +71,7 @@ typedef struct {
 /* The office formats, told by a name in their directory. */
 #define FAMILIES 3
 #define WIDE (1 << FAMILIES)   /* in the same byte: unfolded to the wider limit */
+#define PNGS (WIDE * 2)        /* and: with PNG files, taken apart as such */
 static const struct { const char *sign, *p; size_t n; } family[FAMILIES] = {
     {"word/document", dict_docx, sizeof dict_docx - 1}, {"xl/workbook", dict_xlsx, sizeof dict_xlsx - 1},
     {"ppt/presentation", dict_pptx, sizeof dict_pptx - 1},
@@ -88,10 +93,12 @@ static size_t dictionary(int which, uint8_t **out) {
     size_t n = 0, k = sizeof part / sizeof *part;
     for (size_t i = 0; i < k; i++) n += part[i].n;
     for (int i = 0; i < FAMILIES; i++) if (which >> i & 1) n += family[i].n;
+    if (which & PNGS) n += sizeof dict_png - 1;
     uint8_t *d = *out = malloc(n);
     if (!d) return 0;
     for (int i = 0; i < FAMILIES; i++) if (which >> i & 1) { memcpy(d, family[i].p, family[i].n); d += family[i].n; }
     for (size_t i = 0; i < k; i++) { memcpy(d, part[i].p, part[i].n); d += part[i].n; }
+    if (which & PNGS) memcpy(d, dict_png, sizeof dict_png - 1);
     return n;
 }
 
@@ -174,9 +181,18 @@ static size_t zip_line(const uint8_t *p, size_t n) {   /* length of a line of th
     return l <= n ? l : 0;
 }
 
+/* What the header of a PNG promises, its length and name in front. */
+static pix_shape_t png_shape(const uint8_t *h) { return (pix_shape_t){be32(h + 8), be32(h + 12), h[17], h[16]}; }
+static size_t png_size(const pix_shape_t *s) { return pix_row(s) * s->h; }
+
+static pixc_t *pixels(pk_t *k) {
+    if (!k->xm && (k->xm = pixc_new(k->total))) pixc_limit(k->xm, text_limit(k->total));
+    return k->xm;
+}
+
 static void free_pk(pk_t *k) {
     free(k->plan.p); free(k->text.p); free(k->noise.p); free(k->seg);
-    jpgc_free(k->jm); dflc_free(k->dm);
+    jpgc_free(k->jm); dflc_free(k->dm); pixc_free(k->xm);
 }
 
 /* ---------------- taking apart ---------------- */
@@ -336,6 +352,88 @@ static int zlib_header(const uint8_t *p) {
     return (p[0] & 15) == 8 && p[0] >> 4 <= 7 && p[0] >> 4 >= 1 && !(p[1] & 32) && (p[0] << 8 | p[1]) % 31 == 0;
 }
 
+/* A PNG as a whole. Its chunks become a text without checksums, without the colours
+ * of a palette and without the data of the IDAT chunks, of which only a header is
+ * left. Those hold one zlib stream between them, which should have the pixels. */
+#define PNG_START "\x89PNG\r\n\x1a\n\0\0\0\rIHDR"
+#define PNG_END   "\0\0\0\0IEND\xae" "B`\x82"
+static int is_palette(const uint8_t *h, size_t l) { return !memcmp(h + 4, "PLTE", 4) && l && l <= 768 && l % 3 == 0; }
+
+static size_t try_png(pk_t *k, const uint8_t *p, size_t from, size_t at, size_t n, int depth, shape_t shape) {
+    size_t q = at + 8, idat = 0, count = 0, sum = 0, end = 0, other = 0;
+    const uint8_t *colours = NULL, *clear = NULL;
+    if (depth + 2 >= MAX_DEPTH || k->wasted > k->total * 8 + (1 << 24)) return 0;
+    for (size_t l; n - q >= 12; q += l + 12, other++) {
+        l = be32(p + q);
+        k->wasted += 16;
+        if (l > n - q - 12 || other > MAX_CHUNKS * 2) return 0;
+        if (!memcmp(p + q + 4, "IEND", 4)) { if (!memcmp(p + q, PNG_END, 12)) end = q + 12; break; }
+        if (memcmp(p + q + 4, "IDAT", 4)) continue;
+        if (count && other != count) return 0;           /* one run of them */
+        if (!count) { idat = q; other = 0; }
+        count++; sum += l;
+    }
+    if (!end || !count || count > MAX_CHUNKS || sum < 8) return 0;
+    k->wasted += end - at;
+    for (q = at + 8; q < end; q += be32(p + q) + 12) if (pp_crc32(0, p + q + 4, be32(p + q) + 4) != be32(p + q + 8 + be32(p + q))) return 0;
+    const size_t rest = end - at - 20;                   /* more than the text will take */
+    if (rest > k->budget) return 0;
+    uint8_t *t = malloc(rest + 8), *z = malloc(sum);
+    size_t nt = 0, nz = 0;
+    dfl_t d;
+    size_t used = 0;
+    if (!t || !z) { free(t); free(z); return 0; }
+    for (q = at + 8; q < end - 12; ) {
+        const size_t l = be32(p + q);
+        memcpy(t + nt, p + q, 8);
+        if (!memcmp(p + q + 4, "IDAT", 4)) {
+            if (q == idat) { memset(t + nt, 0, 4); nt += 8; }
+            memcpy(z + nz, p + q + 8, l); nz += l;
+        } else if (!colours && q < idat && is_palette(p + q, l)) { colours = p + q; nt += 8; }
+        else {
+            if (colours && q < idat && !memcmp(p + q + 4, "tRNS", 4)) clear = p + q;
+            memcpy(t + nt + 8, p + q + 8, l); nt += l + 8;
+        }
+        q += l + 12;
+    }
+    const pix_shape_t pic = png_shape(p + at + 8);
+    size_t size = p[at + 28] ? 0 : png_size(&pic);
+    memset(&d, 0, sizeof d);
+    if (size && size <= k->budget && zlib_header(z)) {
+        used = dfl_read(&d, z + 2, sum - 2, k->budget);
+        const int wbits = (z[0] >> 4) + 8;
+        if (used + 6 != sum || d.n != size || be32(z + sum - 4) != adler32(d.plain, d.n) || !pix_ok(&pic, d.plain)) used = 0;
+        for (size_t i = 0; i < d.ntok && used; i++) if (DFL_DST(d.tok[i]) > 1 << wbits) used = 0;
+    }
+    if (!used) size = 0;
+    if (nt + sum + size > k->budget || !pixels(k)) { free(t); free(z); dfl_free(&d); return 0; }
+    k->budget -= nt + sum + size;
+    lead_in(k, p, from, at, shape, P_PNG);
+    k->pngs++;
+    jpg_put_num(&k->plan, nt);
+    take_apart(k, t, nt, depth + 1, plain);
+    if (colours && pixc_palette(k->xm, &k->ac, (uint8_t *)colours + 8, be32(colours) / 3)) k->bad = 1;  /* reads only, here */
+    if (clear) pixc_alpha(k->xm, clear + 8, be32(clear));
+    jpg_put_num(&k->plan, used ? 1 + (uint64_t)((z[0] >> 4) - 1) * 4 + (z[1] >> 6) : 0);
+    jpg_put_num(&k->plan, count);
+    size_t prev = 0;
+    for (size_t c = 0; c < count; c++, idat += prev + 12) {      /* they tend to be of one size */
+        size_t l = be32(p + idat);
+        jpg_put_num(&k->plan, l == prev ? 0 : l + 1);
+        prev = l;
+    }
+    if (!used) {
+        const size_t row = p[at + 28] ? 0 : pix_row(&pic), unit = pic.w ? (row - 1) / pic.w : 0;
+        take_apart(k, z, sum, depth + 1, row > 9 && row < CMC_MAX_STRIDE ? (shape_t){(int)row, unit ? (int)unit : 1} : plain);
+    } else {
+        if (pixc_code(k->xm, &k->ac, &pic, d.plain)) k->bad = 1;
+        if (!k->dm && (k->dm = dflc_new())) dflc_limit(k->dm, text_limit(k->total));
+        if (!k->dm || dflc_encode(k->dm, &k->ac, &d, (z[0] >> 4) + 8)) k->bad = 1;
+    }
+    free(t); free(z); dfl_free(&d);
+    return end - at;
+}
+
 /* The IDAT chunks of a PNG hold one zlib stream between them. */
 static size_t try_idat(pk_t *k, const uint8_t *p, size_t from, size_t at, size_t n, int depth, shape_t shape, shape_t rows) {
     size_t q = at, sum = 0, count = 0;
@@ -407,7 +505,8 @@ static void take_apart(pk_t *k, const uint8_t *p, size_t n, int depth, shape_t s
             }
             break;
         case 0x89:
-            if (n - i > 33 && !memcmp(s, "\x89PNG\r\n\x1a\n\0\0\0\rIHDR", 16)) {
+            if (n - i > 33 && !memcmp(s, PNG_START, 16)) {
+                if ((used = try_png(k, p, from, i, n, depth, shape)) != 0) break;
                 static const uint8_t chan[7] = {1, 0, 3, 1, 2, 0, 4};
                 uint32_t w = be32(s + 16);
                 int bits = s[24], type = s[25];
@@ -472,8 +571,10 @@ static size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int 
     for (int i = 0; i < FAMILIES; i++) which |= holds(k.text.p, k.text.n, family[i].sign) << i;
     /* what gains nothing from the newer ways is written as ever */
     wide = wide && (which || limit - k.budget > text_limit(n));
-    const int newer = which || wide, how = (which ? CMC_XML : 0) | (wide ? CMC_JUMP : 0);
-    if (!which) one_kind(&k);
+    const int text = which;                          /* the newer model of text is for these */
+    if (k.pngs) which |= PNGS;
+    const int newer = which || wide, how = (text ? CMC_XML : 0) | (wide ? CMC_JUMP : 0);
+    if (!text) one_kind(&k);
     size_t na = cm_enc_flush(&k.ac), nd = dictionary(which, &dict);
     if (k.ac.overflow || !nd) goto done;
 
@@ -520,6 +621,88 @@ static int num(pk_t *k, size_t *v, size_t max) {
 
 static uint8_t *build(pk_t *k, size_t n, int depth);
 
+/* The sizes of a run of IDAT chunks, as many as `most` bytes have room for. */
+static uint32_t *chunk_sizes(pk_t *k, size_t most, size_t *count, size_t *sum) {
+    size_t l = 0, v;
+    if (num(k, count, MAX_CHUNKS) || !*count || *count > most / 12) return NULL;
+    uint32_t *size = malloc(*count * sizeof *size);
+    *sum = 0;
+    for (size_t i = 0; size && i < *count; i++) {
+        if (num(k, &v, most)) { free(size); return NULL; }
+        l = v ? v - 1 : l;
+        size[i] = (uint32_t)l; *sum += l;
+        if (*sum > most) { free(size); return NULL; }
+    }
+    if (size && *sum + 12 * *count > most) { free(size); return NULL; }
+    return size;
+}
+
+static size_t put_chunk(uint8_t *o, const uint8_t *data, size_t l) {
+    put_be32(o, (uint32_t)l);
+    if (l) memmove(o + 8, data, l);
+    put_be32(o + 8 + l, pp_crc32(0, o + 4, l + 4));
+    return l + 12;
+}
+static uint8_t *put_idat(uint8_t *o, const uint8_t *z, const uint32_t *size, size_t count) {
+    for (size_t i = 0; i < count; i++) { memcpy(o + 4, "IDAT", 4); o += put_chunk(o, z, size[i]); z += size[i]; }
+    return o;
+}
+
+/* Returns the size of the file, 0 if anything is wrong. */
+static size_t put_png(pk_t *k, uint8_t *out, size_t n, int depth) {
+    size_t nt, at = 8, how, count, sum, r = 0;
+    if (num(k, &nt, k->budget) || nt < 29 || n < 8 + 12) return 0;
+    uint8_t *t = build(k, nt, depth + 1), *z = NULL, *rows = NULL, *q = t;
+    uint32_t *sizes = NULL;
+    if (!t || !pixels(k) || memcmp(t, &PNG_START[8], 8)) goto done;
+    const pix_shape_t pic = png_shape(t);
+    memcpy(out, PNG_START, 8);
+    for (int colours = 0; (size_t)(q - t) < nt; ) {
+        size_t left = nt - (size_t)(q - t), l;
+        if (left < 8) goto done;
+        l = be32(q);
+        if (!memcmp(q + 4, "IDAT", 4)) {
+            if (z || l || num(k, &how, 28) || !(sizes = chunk_sizes(k, n - at, &count, &sum)) || sum < 8) goto done;
+            if (!how) { if (!(z = build(k, sum, depth + 1))) goto done; }
+            else {
+                const size_t size = png_size(&pic);
+                const int wbits = (int)(how - 1) / 4 + 9;
+                if (!size || sum > k->budget || size > k->budget - sum) goto done;
+                k->budget -= sum + size;
+                z = malloc(sum); rows = calloc(size, 1);
+                if (!z || !rows || pixc_code(k->xm, &k->ac, &pic, rows)) goto done;
+                if (!k->dm && (k->dm = dflc_new())) dflc_limit(k->dm, text_limit(k->total));
+                if (!k->dm || dflc_decode(k->dm, &k->ac, rows, size, wbits, z + 2, sum - 6)) goto done;
+                z[0] = (uint8_t)((wbits - 8) << 4 | 8); z[1] = (uint8_t)((how - 1) % 4 << 6);
+                z[1] = (uint8_t)(z[1] + 31 - (z[0] << 8 | z[1]) % 31);
+                put_be32(z + sum - 4, adler32(rows, size));
+            }
+            at = (size_t)(put_idat(out + at, z, sizes, count) - out);
+            q += 8;
+            continue;
+        }
+        if (l > n - at || n - at - l < 12) goto done;
+        memcpy(out + at + 4, q + 4, 4);
+        if (!colours && !z && is_palette(q, l)) {
+            colours = 1;
+            if (pixc_palette(k->xm, &k->ac, out + at + 8, l / 3)) goto done;
+            at += put_chunk(out + at, out + at + 8, l);
+            q += 8;
+        } else {
+            if (l > left - 8) goto done;
+            if (colours && !z && !memcmp(q + 4, "tRNS", 4)) pixc_alpha(k->xm, q + 8, l);
+            at += put_chunk(out + at, q + 8, l);
+            q += l + 8;
+        }
+    }
+    if (!z || n - at < 12) goto done;
+    memcpy(out + at, PNG_END, 12);
+    r = at + 12;
+done:
+    free(t); free(z); free(rows); free(sizes);
+    return r;
+}
+
 static int put_together(pk_t *k, uint8_t *out, size_t n, int depth) {
     size_t at = 0, raw, kind, used, inner;
     if (depth > MAX_DEPTH) return -1;
@@ -560,6 +743,9 @@ static int put_together(pk_t *k, uint8_t *out, size_t n, int depth) {
                 k->tp += l; used += l;
             }
             rc = 0;
+        } else if (kind == P_PNG) {
+            used = put_png(k, out + at, n - at, depth);
+            rc = used ? 0 : -1;
         } else if (kind != P_IDAT) {
             size_t wbits;
             if (num(k, &used, n - at) || num(k, &inner, k->budget) || num(k, &wbits, 15) || wbits < 9 ||
@@ -578,32 +764,11 @@ static int put_together(pk_t *k, uint8_t *out, size_t n, int depth) {
                 used += nt;
             }
         } else {
-            size_t count, l = 0;
-            if (num(k, &count, MAX_CHUNKS) || !count || count > (n - at) / 12) return -1;
-            uint32_t *size = malloc(count * sizeof *size);
+            size_t count;
+            uint32_t *size = chunk_sizes(k, n - at, &count, &inner);
             if (!size) return -1;
-            inner = 0;
-            int bad = 0;
-            for (size_t i = 0; i < count && !bad; i++) {
-                size_t v;
-                if (num(k, &v, n - at)) { bad = 1; break; }
-                l = v ? v - 1 : l;
-                size[i] = (uint32_t)l; inner += l;
-                if (inner > n - at) bad = 1;
-            }
             used = inner + 12 * count;
-            if (!bad && used <= n - at && inner <= k->budget && (t = build(k, inner, depth + 1))) {
-                uint8_t *o = out + at;
-                size_t f = 0;
-                for (size_t i = 0; i < count; i++) {
-                    put_be32(o, size[i]);
-                    memcpy(o + 4, "IDAT", 4);
-                    memcpy(o + 8, t + f, size[i]);
-                    put_be32(o + 8 + size[i], pp_crc32(0, o + 4, size[i] + 4));
-                    o += size[i] + 12; f += size[i];
-                }
-                rc = 0;
-            }
+            if (inner <= k->budget && (t = build(k, inner, depth + 1))) { put_idat(out + at, t, size, count); rc = 0; }
             free(size);
         }
         free(t);
@@ -631,7 +796,7 @@ int pack_decode(const uint8_t *in, size_t inlen, uint8_t *out, size_t n) {
     int rc = -1, which = 0, newer = inlen > 2 && !in[0];
     if (newer) {
         which = in[1]; in += 2;
-        if (which >= WIDE * 2) return -1;
+        if (which >= PNGS * 2) return -1;
     }
     const int how = (which & (WIDE - 1) ? CMC_XML : 0) | (which & WIDE ? CMC_JUMP : 0);
     const size_t limit = k.budget = which & WIDE ? wide_limit(n) : text_limit(n);

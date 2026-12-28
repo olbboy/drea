@@ -4,15 +4,15 @@ Mỗi mục ghi điều đã đo được và mốc cần vượt, để biết 
 
 ## 1. PNG và ảnh không mất dữ liệu
 
-**Đã biết:** `pp -k zip` giảm 31–52% trên 4 ảnh PNG, nhưng chỉ dùng mô hình byte biết độ dài hàng.
+**Đã biết:** từ 27/12/2026, PNG có mô hình riêng cho điểm ảnh. Trên 87 ảnh thật giữ riêng để kiểm, `pp` giảm 50,07%, nhỏ hơn WebP lossless 28,1% và JPEG XL 23,0%, mà vẫn dựng lại đúng file ([báo cáo](plans/reports/benchmark-261227-2300-pied-piper-png-report.md)). Mốc cũ đã đạt. Còn thiếu: ảnh interlace đi đường cũ, tốc độ 0,14–0,24 MB/s điểm ảnh đã bung, và ảnh chụp cỡ lớn chưa được đo.
 
-**Mốc:** mô hình riêng cho điểm ảnh, nhỏ hơn WebP lossless cùng nội dung mà vẫn dựng lại đúng file PNG.
+**Mốc:** nhanh gấp đôi mà không lớn thêm quá 0,5%, và đo trên ảnh từ một nguồn khác gói Ubuntu.
 
 ## 2. Zip và docx thật
 
 **Đã biết:** từ 26/12/2026, 84 file văn phòng thật giữ riêng để kiểm giảm 58,49%, so với 48,10% của preflate + Lepton + `zpaq -m5` ([báo cáo](plans/reports/benchmark-261226-1100-pied-piper-office-report.md)). Phần đoán sai của 7-Zip còn 1–2% cỡ luồng. Cả hai mốc cũ đều đạt; archive docx 7,5 MB từng thất bại thì chưa đo được vì không có file. Mọi file đo đều từ một nguồn (Apache POI).
 
-**Đã sửa:** file duy nhất từng thua, một pptx nhiều ảnh chụp màn hình, nay còn 37.000 byte so với 62.108 của đối thủ ([báo cáo](plans/reports/benchmark-261226-1400-pied-piper-jumps-report.md)). Cả 84 file giảm 59,06%, và `pp` nhỏ hơn đối thủ ở mọi file.
+**Đã sửa:** file duy nhất từng thua, một pptx nhiều ảnh chụp màn hình, nay còn 37.000 byte so với 62.108 của đối thủ ([báo cáo](plans/reports/benchmark-261226-1400-pied-piper-jumps-report.md)). Cả 84 file giảm 59,06%, và `pp` nhỏ hơn đối thủ ở mọi file. Với mô hình điểm ảnh cho PNG thì giảm 62,02%.
 
 **Mốc:** đo trên file từ một nguồn khác POI, và nhanh gấp đôi mà không lớn thêm quá 0,5%.
 
@@ -64,6 +64,7 @@ Hai clip video ảnh trượt đều trong tập phát triển cũng còn thua x
 
 ## Đã xong
 
+- **PNG có mô hình riêng cho điểm ảnh** (27/12/2026): 87 ảnh thật giữ riêng nhỏ hơn bản trước 19,5% và nhỏ hơn WebP lossless 28,1%, khôi phục đúng từng byte. File Office có ảnh PNG nhỏ thêm 10,0% ([báo cáo](plans/reports/benchmark-261227-2300-pied-piper-png-report.md)).
 - **`make bench-max-check` đạt trên ARM64** (27/12/2026): 254 archive trùng hash với bản công bố, với gcc và clang ([báo cáo](plans/reports/benchmark-261227-2030-pied-piper-arm64-max-check-report.md)).
 - **Archive trao đổi được với máy big-endian** (27/12/2026): trước đây hai bên từ chối archive của nhau. Nay trùng từng byte trên 191 file mẫu, đo trên IBM Z giả lập ([báo cáo](plans/reports/test-261227-1930-pied-piper-big-endian-report.md)).
 - **Chạy được trên Windows** (27/12/2026): gcc và clang của MSYS2 cho archive trùng từng byte với Linux trên 190 file mẫu; tên có dấu, ghi đè và file 3 GB đều đúng ([báo cáo](plans/reports/test-261227-1600-pied-piper-windows-report.md)).

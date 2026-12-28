@@ -95,6 +95,17 @@ File hỏng, bị cắt, nối nhau hay lẫn rác vẫn khôi phục đúng t�
 
 7-Zip, Zopfli và libdeflate mức cao không tìm kiểu đó. Chúng tính xem đi đường nào qua block thì tốn ít bit nhất theo bảng mã. `dfl_path.c` làm lại đúng phép tính ấy: bảng mã của block được ghi trước, rồi cả hai bên cùng tìm đường ngắn nhất trên nội dung. Khi nhiều đường ngang nhau, mỗi bộ nén có một thói quen riêng; codec biết bảy luật và ghi lại luật nào hợp nhất. Cách nào cho ít byte hơn thì dùng cách đó.
 
+### PNG
+
+File PNG được nhận ra nguyên vẹn, kể cả khi nằm trong docx hay zip. Mọi phần ngoài điểm ảnh vào chung văn bản, không kèm CRC. Điểm ảnh thì có mô hình riêng, `codec_pix.c`:
+
+- **Gỡ bộ lọc của PNG trước.** Mô hình nhìn thấy giá trị thật của điểm ảnh, không phải phần hiệu. Bộ lọc của mỗi hàng được đoán theo luật của libpng, thường tốn rất ít.
+- **Hai loại dự đoán trộn với nhau.** 20 ngữ cảnh nhớ xem quanh những điểm ảnh như thế này thường gặp giá trị nào. Tám phép ngoại suy, trong đó có một bộ bình phương tối thiểu, đoán giá trị là bao nhiêu và thường lệch bao xa.
+- **Vùng phẳng và đoạn lặp đi nhanh.** Khi các điểm lân cận giống hệt nhau, cả điểm ảnh chỉ là một quyết định có hay không. Bộ nhớ dùng chung cho mọi ảnh trong block, nên ảnh thứ hai được lợi từ ảnh thứ nhất.
+- **Bảng màu được xếp lại theo độ sáng**, nên hai số cạnh nhau là hai màu gần nhau và đoán được bằng số.
+
+Mô hình hiểu mọi loại màu và độ sâu từ 1 tới 16 bit. Ảnh interlace, hoặc file có CRC sai hay điểm ảnh không hợp lệ, đi đường cũ. PNG ghi hoạ tiết thẳng vào phần hiệu của bộ lọc (chưa gặp ở ảnh thật nào đã đo) sẽ nén kém hơn trước.
+
 ### File Office
 
 docx, xlsx và pptx nào cũng chép lại cùng một bộ theme, kiểu chữ và tên thẻ. `office_dict.h` chứa sẵn phần chung đó (18–30 KB cho mỗi loại). Mô hình đọc nó trước khi bắt đầu, nên file nhỏ không phải kể lại từ đầu. Mất thêm 0,1–0,5 giây cho mỗi chiều.
@@ -135,7 +146,7 @@ Bản `pp` cũ từ chối file v3 bằng thông báo rõ ràng. Bản đã bi�
 
 | Lệnh | Kiểm gì |
 |---|---|
-| `make test` | round-trip của mọi codec và chế độ, MP3 nhiều kiểu kể cả file hỏng, chạy 1 và 4 luồng ra cùng byte, JPEG/zip/PNG và 28 kiểu bảng CSV tự sinh, lành và hỏng, 640 archive bị làm hỏng |
+| `make test` | round-trip của mọi codec và chế độ, MP3 nhiều kiểu kể cả file hỏng, chạy 1 và 4 luồng ra cùng byte, JPEG/zip/PNG (mọi loại màu và độ sâu) và 28 kiểu bảng CSV tự sinh, lành và hỏng, 760 archive bị làm hỏng |
 | `make test-fuzz` | bộ giải v3 dưới ASan + UBSan với block bị phá ngẫu nhiên |
 | `make test-san` | mọi test ở trên, chạy trên bản có ASan và UBSan |
 | `make fuzz` | bốn bộ libFuzzer: bộ giải block, bộ đọc archive, khứ hồi, và lớp đóng gói JPEG/zip |

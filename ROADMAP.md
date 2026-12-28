@@ -64,8 +64,15 @@ Hai clip video ảnh trượt đều trong tập phát triển cũng còn thua x
 - `ts`: đường riêng cho cột timestamp int64
 - Bindings Python
 
+## 10. Trọng số mô hình
+
+**Đã biết:** từ 29/12/2026, file safetensors chứa trọng số bfloat16 được nhận ra và nén riêng. Qwen2.5-1.5B-Instruct, 3,09 GB, giảm 34,38%, nén khoảng 4 giây và giải khoảng 5 giây trên 18 luồng với 130 MB RAM; đường `lz` cũ giảm 29,88% trong 93 giây, `xz -9` giảm 29,81% ([báo cáo](plans/reports/benchmark-261229-0251-drea-bf16-weights-codec-report.md)). Mới đo trên một mô hình và một máy. Mức giảm đã gần trần: dấu và phần lẻ của trọng số gần như ngẫu nhiên.
+
+**Mốc:** đo trên ít nhất năm mô hình thuộc các họ khác nhau, có so với ZipNN; archive trùng từng byte trên các máy của CI; kiểu float16. Phần chạy mô hình thẳng từ dạng nén nằm ngoài kho này.
+
 ## Đã xong
 
+- **Trọng số bfloat16 trong safetensors** (29/12/2026): phương pháp 13 của container v3, tự nhận theo header. Một mô hình 3,09 GB nhỏ đi 34,38% trong khoảng 4 giây, nhỏ hơn bản thử PPW ngày 28/12 0,30%; tensor hằng số, mặt nạ và ma trận thưa trong các file thử không lớn hơn so với `lz` quá 5% ([báo cáo](plans/reports/benchmark-261229-0251-drea-bf16-weights-codec-report.md)).
 - **Tăng tốc ảnh chụp** (28/12/2026): mô hình gọn riêng cho ảnh chụp, nén và giải nhanh hơn 2,1–2,8 lần, file gần như không đổi cỡ. Nhận định trước đây rằng phép giải bình phương tối thiểu chiếm gần nửa thời gian là sai; chỗ tốn là bảng ngữ cảnh ([báo cáo](plans/reports/benchmark-261228-2100-pied-piper-png-photo-speed-report.md)).
 - **Chọn đúng mức zlib cho ảnh lớn** (28/12/2026): mức đoán được kiểm lại ở nhiều chỗ trong file. Bốn trong 15 ảnh chụp nhỏ đi, cả bộ nhỏ đi 2,5%; định dạng không đổi ([báo cáo](plans/reports/benchmark-261228-1830-pied-piper-png-level-report.md)).
 - **Đo ảnh chụp cỡ lớn** (28/12/2026): 15 ảnh PNG 4–12,5 megapixel và 6 ảnh từ RAW, có thời gian và bộ nhớ, so với JPEG XL và WebP. Ảnh từ RAW nhỏ hơn JPEG XL 5,0% ([báo cáo](plans/reports/benchmark-261228-1700-pied-piper-png-photo-report.md)).

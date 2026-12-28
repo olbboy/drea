@@ -68,6 +68,8 @@ typedef struct {
     const uint8_t *pp, *pend, *tp, *tend;
 } pk_t;
 
+#define HOWS 28                /* kinds of zlib header; as many again for photographs */
+
 /* The office formats, told by a name in their directory. */
 #define FAMILIES 3
 #define WIDE (1 << FAMILIES)   /* in the same byte: unfolded to the wider limit */
@@ -182,7 +184,7 @@ static size_t zip_line(const uint8_t *p, size_t n) {   /* length of a line of th
 }
 
 /* What the header of a PNG promises, its length and name in front. */
-static pix_shape_t png_shape(const uint8_t *h) { return (pix_shape_t){be32(h + 8), be32(h + 12), h[17], h[16]}; }
+static pix_shape_t png_shape(const uint8_t *h) { return (pix_shape_t){be32(h + 8), be32(h + 12), h[17], h[16], 0}; }
 static size_t png_size(const pix_shape_t *s) { return pix_row(s) * s->h; }
 
 static pixc_t *pixels(pk_t *k) {
@@ -396,7 +398,7 @@ static size_t try_png(pk_t *k, const uint8_t *p, size_t from, size_t at, size_t 
         }
         q += l + 12;
     }
-    const pix_shape_t pic = png_shape(p + at + 8);
+    pix_shape_t pic = png_shape(p + at + 8);
     size_t size = p[at + 28] ? 0 : png_size(&pic);
     memset(&d, 0, sizeof d);
     if (size && size <= k->budget && zlib_header(z)) {
@@ -405,7 +407,7 @@ static size_t try_png(pk_t *k, const uint8_t *p, size_t from, size_t at, size_t 
         if (used + 6 != sum || d.n != size || be32(z + sum - 4) != adler32(d.plain, d.n) || !pix_ok(&pic, d.plain)) used = 0;
         for (size_t i = 0; i < d.ntok && used; i++) if (DFL_DST(d.tok[i]) > 1 << wbits) used = 0;
     }
-    if (!used) size = 0;
+    if (!used) size = 0; else pic.photo = pix_photo(&pic, d.plain);
     if (nt + sum + size > k->budget || !pixels(k)) { free(t); free(z); dfl_free(&d); return 0; }
     k->budget -= nt + sum + size;
     lead_in(k, p, from, at, shape, P_PNG);
@@ -414,7 +416,7 @@ static size_t try_png(pk_t *k, const uint8_t *p, size_t from, size_t at, size_t 
     take_apart(k, t, nt, depth + 1, plain);
     if (colours && pixc_palette(k->xm, &k->ac, (uint8_t *)colours + 8, be32(colours) / 3)) k->bad = 1;  /* reads only, here */
     if (clear) pixc_alpha(k->xm, clear + 8, be32(clear));
-    jpg_put_num(&k->plan, used ? 1 + (uint64_t)((z[0] >> 4) - 1) * 4 + (z[1] >> 6) : 0);
+    jpg_put_num(&k->plan, used ? 1 + (uint64_t)((z[0] >> 4) - 1) * 4 + (z[1] >> 6) + (pic.photo ? HOWS : 0) : 0);
     jpg_put_num(&k->plan, count);
     size_t prev = 0;
     for (size_t c = 0; c < count; c++, idat += prev + 12) {      /* they tend to be of one size */
@@ -681,16 +683,17 @@ static size_t put_png(pk_t *k, uint8_t *out, size_t n, int depth) {
     uint8_t *t = build(k, nt, depth + 1), *z = NULL, *rows = NULL, *q = t;
     uint32_t *sizes = NULL;
     if (!t || !pixels(k) || memcmp(t, &PNG_START[8], 8)) goto done;
-    const pix_shape_t pic = png_shape(t);
+    pix_shape_t pic = png_shape(t);
     memcpy(out, PNG_START, 8);
     for (int colours = 0; (size_t)(q - t) < nt; ) {
         size_t left = nt - (size_t)(q - t), l;
         if (left < 8) goto done;
         l = be32(q);
         if (!memcmp(q + 4, "IDAT", 4)) {
-            if (z || l || num(k, &how, 28) || !(sizes = chunk_sizes(k, n - at, &count, &sum)) || sum < 8) goto done;
+            if (z || l || num(k, &how, 2 * HOWS) || !(sizes = chunk_sizes(k, n - at, &count, &sum)) || sum < 8) goto done;
             if (!how) { if (!(z = build(k, sum, depth + 1))) goto done; }
             else {
+                pic.photo = how > HOWS; how -= pic.photo ? HOWS : 0;
                 const size_t size = png_size(&pic);
                 const int wbits = (int)(how - 1) / 4 + 9;
                 if (!size || sum > k->budget || size > k->budget - sum) goto done;

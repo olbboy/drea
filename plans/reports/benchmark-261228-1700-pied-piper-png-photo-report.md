@@ -43,7 +43,9 @@ Giây CPU cho một ảnh, một luồng, trung bình (thấp nhất–cao nhấ
 | JPEG XL `-e 7` | 47 (39–61) | 8,4 (8–9) | 1.029 MB | 309 MB |
 | WebP | 65 (47–72) | 5,1 (4–6) | 590 MB | 117 MB |
 
-`pp` chạy khoảng 0,26 MB điểm ảnh đã bung mỗi giây, cả hai chiều. Bộ 87 ảnh giao diện đo trước đây chạy nhanh khoảng gấp đôi; có lẽ vì ảnh loại đó có nhiều vùng lặp mà mô hình bỏ qua được. Trên hai mẩu cắt từ ảnh chụp, gần một nửa thời gian nằm ở phép giải bình phương tối thiểu (`cm_ols_solve`).
+`pp` chạy khoảng 0,26 MB điểm ảnh đã bung mỗi giây, cả hai chiều. Bộ 87 ảnh giao diện đo trước đây chạy nhanh khoảng gấp đôi; có lẽ vì ảnh loại đó có nhiều vùng lặp mà mô hình bỏ qua được.
+
+**Đính chính (28/12/2026):** bản đầu của báo cáo này viết rằng gần một nửa thời gian nằm ở phép giải bình phương tối thiểu. Câu đó sai: công cụ đo (`gprof`) gán nhầm thời gian của hàm chính cho hàm đứng cạnh. Đo lại, phép giải đó chỉ chiếm khoảng 1–3%; chỗ tốn nhất là chờ bộ nhớ khi tra bảng ngữ cảnh. Xem [báo cáo tăng tốc](benchmark-261228-2100-pied-piper-png-photo-speed-report.md).
 
 ## Vì sao thua ở một ảnh
 

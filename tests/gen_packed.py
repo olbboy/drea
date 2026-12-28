@@ -477,3 +477,35 @@ z = zlib.compress(bytes(wrong), 6)
 put("y-png-filter.png", SIG + chunk(b"IHDR", struct.pack(">IIBBBBB", 21, 9, 8, 2, 0, 0, 0)) + chunk(b"IDAT", z) + chunk(b"IEND", b""))
 z = z[:-1] + bytes([z[-1] ^ 1])
 put("y-png-adler.png", SIG + chunk(b"IHDR", struct.pack(">IIBBBBB", 21, 9, 8, 2, 0, 0, 0)) + chunk(b"IDAT", z) + chunk(b"IEND", b""))
+
+nrng = random.Random(6)
+
+
+def noisy(w, h, kind, bits, how=0):
+    """What a camera sees: smooth, and with noise. Of the filters only 0 to 2."""
+    ch, wide = {0: 1, 2: 3, 4: 2, 6: 4}[kind], bits // 8
+    out, up = b"", bytes(w * ch * wide)
+    for y in range(h):
+        row = bytearray()
+        for x in range(w):
+            light = 90 + 60 * (x * h + y * w) // (w * h) + nrng.randrange(9)
+            for c in range(ch):
+                v = 255 if ch % 2 == 0 and c == ch - 1 else light + 9 * c + nrng.randrange(4)
+                row += bytes([v, nrng.randrange(256)][:wide])
+        near = [bytes(len(row)), bytes(ch * wide) + row, up][how]
+        out += bytes([how]) + bytes((a - b) & 255 for a, b in zip(row, near))
+        up = row
+    return (SIG + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, bits, kind, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(out, 6)) + chunk(b"IEND", b""))
+
+
+# from 128 x 128 on there is a model for them; smaller ones, and drawings, are for the other
+NOISY = [noisy(128, 128, 0, 8, 1), noisy(131, 127, 2, 8, 2), noisy(2, 8200, 2, 8, 1), noisy(150, 110, 6, 8, 1)]
+if not SMALL:
+    NOISY += [noisy(8200, 2, 2, 8), noisy(140, 119, 0, 16, 1), noisy(140, 119, 2, 16, 2), noisy(140, 119, 4, 8), noisy(140, 119, 6, 16)]
+for i, p in enumerate(NOISY):
+    put("n-%d.png" % i, p)
+put("n-small.png", noisy(127, 129, 2, 8, 1))
+put("n-mixed.zip", archive([("%d.png" % i, p) for i, p in enumerate([NOISY[1], photo, NOISY[1], NOISY[0], photo, NOISY[3]])]))
+for i in range(8):                                                   # the fuzzers take these for photographs
+    put("n-tiny-%d.png" % i, noisy(12, 9, (0, 2, 4, 6)[i // 2], 8 << i % 2, i % 3))

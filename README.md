@@ -14,7 +14,7 @@ Bộ nén chuyên biệt khai thác được cấu trúc đó, nhưng thường 
 
 | Mục tiêu | Hiện trạng |
 |---|---|
-| Khôi phục đúng từng byte | 131 test đạt. 1.560 archive bị cố ý phá: không cái nào cho output sai |
+| Khôi phục đúng từng byte | 132 test đạt. 1.560 archive bị cố ý phá: không cái nào cho output sai |
 | File nhỏ hơn công cụ tốt nhất cho từng loại | Đạt trên tổng của cả 11 nhóm đã đo, bằng chế độ tốt nhất |
 | Nhanh khi cần nhanh | Codec `ts`, file một cột, một luồng: nén 69 MB/s (111 nếu bỏ tự kiểm), giải 160 MB/s; 4 luồng: 195 và 435 MB/s. Bảng cảm biến thật, một luồng, bỏ tự kiểm: nén 61–69, giải 134–160 MB/s (đo sau, lúc máy ảo nhanh hơn khoảng 20%); file vài chục KB nén chậm hơn nhiều |
 | RAM không tăng theo cỡ file | Codec `ts`, 4 luồng: file 2 GB nén hết 14 MB, file 128 MB hết 13 MB. Bảng 39 cột, 1 GB: 139 MB |

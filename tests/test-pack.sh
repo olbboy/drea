@@ -42,6 +42,12 @@ is jpg j-420.jpg 72; is jpg j-prog.jpg 75; is jpg j-cmyk.jpg 76; is jpg j-422-re
 is zip z-level1.gz 65; is zip z-level9.gz 68; is zip z-document.docx 75; is zip z-picture.png 80
 is zip p-2-8.png 72; is zip p-6-16.png 68; is zip p-chunks.png 57; is zip p-odd-chunks.png 6; is zip p-many.zip 54
 ok "recognised, and smaller"
+late=$(($(size "$TD/in/z-late9.gz") - $(size "$TD/in/z-late6.gz")))
+case $(python3 -c 'import zlib; print(zlib.ZLIB_RUNTIME_VERSION)') in
+    *ng*) ok "the level that shows late is not one of zlib-ng" ;;
+    *) [ $late -le 300 ] || fail "a level that shows late: $late"
+       ok "the level of zlib, though the beginning does not tell" ;;
+esac
 # the archive says whether long repeats were gone over in one go (8), next to the sign of PNG (16)
 how() { $PP c -q -k zip "$TD/in/$1" "$TD/c.pp"; od -An -tu1 -j42 -N1 "$TD/c.pp" | tr -d ' '; }
 [ "$(how p-layers.png)" = 24 ] && [ "$(how p-chunks.png)" = 16 ] || fail "layers that are mostly empty"

@@ -302,6 +302,15 @@ def gz(body, data, flags=0, extra=b""):
 
 for lv in (1, 3, 4, 9):
     put("z-level%d.gz" % lv, gz(deflate(text, lv), text))
+# no three bytes come twice at first, so there every level does the same; then it matters
+late, seen, dice = bytearray(b"ab"), set(), random.Random(5)
+while len(late) < 9000:
+    t = bytes(late[-2:]) + bytes([dice.randrange(200)])
+    if t not in seen:
+        seen.add(t); late.append(t[2])
+late = bytes(late) + bytes(dice.choice(b"abcd") for _ in range(2000 if SMALL else 40000))
+for lv in (6, 9):
+    put("z-late%d.gz" % lv, gz(deflate(late, lv), late))
 put("z-name.gz", gz(deflate(text), text, 0x1C, struct.pack("<H", 5) + b"extra" + b"name.txt\0" + b"comment\0"))
 put("z-mem9.gz", gz(deflate(text, 6, -15, 9), text))
 put("z-window.zz", deflate(text, 6, 10))

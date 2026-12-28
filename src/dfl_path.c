@@ -75,12 +75,7 @@ static size_t search(dpt_t *d, size_t i, size_t end, uint32_t *out) {
     for (int depth = 0; k >= 0 && i - (size_t)k <= d->wsize && depth < DEPTH; depth++) {
         const uint8_t *a = d->p + k;
         int32_t *son = d->son[k & RING];
-        size_t l = la < lb ? la : lb;
-        for (uint64_t x, y; l + 8 <= max; l += 8) {
-            memcpy(&x, a + l, 8); memcpy(&y, b + l, 8);
-            if (x != y) break;
-        }
-        while (l < max && a[l] == b[l]) l++;
+        const size_t l = (size_t)dfl_agree(a, b, (int)(la < lb ? la : lb), (int)max);
         if (l > best) {
             /* a match cannot leave the block */
             if (best < end - i) out[n++] = (uint32_t)(l < end - i ? l : end - i) | (uint32_t)(i - (size_t)k - 1) << 16;

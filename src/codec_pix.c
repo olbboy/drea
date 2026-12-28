@@ -400,14 +400,15 @@ CM_V void lies_v(const pixc_t *m, lies_t *g, int lo, int mid, int hi, int32_t *x
     for (int k = 0; k < NLOG4; k += 4) {
         const __m256d from = _mm256_cvtepi32_pd(_mm_sub_epi32(place, _mm_loadu_si128((const __m128i *)(g->at + k))));
         __m256d z = _mm256_floor_pd(_mm256_mul_pd(_mm256_mul_pd(from, _mm256_loadu_pd(g->byd + k)), _mm256_set1_pd(1.0 / 65536)));
-        z = _mm256_max_pd(_mm256_min_pd(z, top), low);
-        const __m128i f = _mm_i32gather_epi32((const int *)m->cdf + CM_ST_MAX, _mm256_cvttpd_epi32(z), 4);
+        int32_t i[4];
+        _mm_storeu_si128((__m128i *)i, _mm256_cvttpd_epi32(_mm256_max_pd(_mm256_min_pd(z, top), low)));
+        const uint32_t *cdf = m->cdf + CM_ST_MAX;
+        const __m128i f = _mm_setr_epi32((int)cdf[i[0]], (int)cdf[i[1]], (int)cdf[i[2]], (int)cdf[i[3]]);
         const __m128i f0 = _mm_loadu_si128((const __m128i *)(g->F0 + k)), f1 = _mm_loadu_si128((const __m128i *)(g->F1 + k));
         _mm_storeu_si128((__m128i *)(g->Fm + k), f);
         const __m128i a = _mm_add_epi32(_mm_max_epi32(_mm_sub_epi32(f, f0), zero), below);
         const __m128i d = _mm_add_epi32(_mm_max_epi32(_mm_sub_epi32(f1, f), zero), above);
         const __m256d q = _mm256_div_pd(_mm256_mul_pd(_mm256_cvtepi32_pd(d), _mm256_set1_pd(32768)), _mm256_cvtepi32_pd(_mm_add_epi32(a, d)));
-        int32_t i[4];
         _mm_storeu_si128((__m128i *)i, _mm256_cvttpd_epi32(q));
         for (int j = 0; j < 4 && k + j < NLOG; j++) x[k + j] = cm_stretch_tab[i[j]];
     }
@@ -438,26 +439,59 @@ CM_V int views_v(const pixc_t *m, say_t *y, int node, int b, int c0, int32_t *x)
     for (int j = 0; j < NCTX8 / 8; j++) v_store(x + 2 * NCTX + 8 * j, v2[j]);
     return sure;
 }
+/* Whether two of the vectors that say what comes again are all zero, as they mostly
+ * are where little does. Then nothing is summed and nothing learned there. */
+#define REP8 (2 * NCTX)
+CM_VI int again_v(const int32_t *x) {
+    const __m256i v = _mm256_or_si256(v_load(x + REP8), v_load(x + REP8 + 8));
+    return !_mm256_testz_si256(v, v);
+}
 CM_V void sums_v(const int32_t *x, int32_t *const *w, int32_t *o) {
+    const int again = again_v(x);
     for (int s = 0; s < NSETS; s++) {
         __m256i a = _mm256_setzero_si256();
-        for (int i = 0; i < NIN8; i += 8) a = _mm256_add_epi32(a, v_part(x + i, w[s] + i));
+        for (int i = 0; i < REP8; i += 8) a = _mm256_add_epi32(a, v_part(x + i, w[s] + i));
+        if (again) a = _mm256_add_epi32(a, _mm256_add_epi32(v_part(x + REP8, w[s] + REP8), v_part(x + REP8 + 8, w[s] + REP8 + 8)));
+        for (int i = REP8 + 16; i < NIN8; i += 8) a = _mm256_add_epi32(a, v_part(x + i, w[s] + i));
         o[s] = v_st(v_sum(a));
     }
 }
+/* v_train for |err| < 2^14, where x * 2 err fits in what multiplies sixteen at a
+ * time: (x * 2 err + 2^14) >> 15 is the same number. x2 holds two inputs a lane. */
+CM_VI void train_two(int32_t *w, const __m256i *x2, int i, __m256i e2) {
+    const __m256i top = _mm256_set1_epi32(CM_W_MAX), low = _mm256_set1_epi32(-CM_W_MAX);
+    const __m256i d = _mm256_mulhrs_epi16(x2[i / 16], e2);
+    const __m256i a = _mm256_add_epi32(v_load(w + i), _mm256_madd_epi16(d, _mm256_set1_epi32(1)));
+    const __m256i b = _mm256_add_epi32(v_load(w + i + 8), _mm256_srai_epi32(d, 16));
+    v_store(w + i, _mm256_max_epi32(_mm256_min_epi32(a, top), low));
+    v_store(w + i + 8, _mm256_max_epi32(_mm256_min_epi32(b, top), low));
+}
 CM_V void learn_v(pixc_t *m, const say_t *y, int node, int b, int c0, int bit, int32_t *const *w, const int32_t *x, const int32_t *err) {
-    for (int s = 0; s < NSETS; s++) if (!cm_idle(err[s])) v_train(w[s], x, NIN8, err[s]);
+    const int again = again_v(x);
+    __m256i x2[NIN8 / 16];
+    for (int i = 0; i < NIN8; i += 16) x2[i / 16] = _mm256_blend_epi16(v_load(x + i), _mm256_slli_epi32(v_load(x + i + 8), 16), 0xAA);
+    for (int s = 0; s < NSETS; s++) {
+        const int32_t e = err[s];
+        if (cm_idle(e)) continue;
+        if (e >= 1 << 14 || e <= -(1 << 14)) { v_train(w[s], x, NIN8, e); continue; }
+        const __m256i e2 = _mm256_set1_epi16((int16_t)(2 * e));
+        train_two(w[s], x2, 0, e2); train_two(w[s], x2, 16, e2); train_two(w[s], x2, 64, e2);
+        if (again) { train_two(w[s], x2, 32, e2); train_two(w[s], x2, 48, e2); }
+        else { v_train(w[s] + 32, x + 32, 8, e); v_train(w[s] + 56, x + 56, 8, e); }
+    }
     const __m256i none = _mm256_setzero_si256(), one = _mm256_set1_epi32(1), n = _mm256_set1_epi32(1023);
     const __m128i by = _mm_cvtsi32_si128(b + 1), here = _mm_cvtsi32_si128(b);
     cm_slot_t s[NCTX8], r[NCTX8];
     for (int j = 0; j < NCTX8; j += 8) {
         const __m256i was = v_load(y->now + j), rep = v_load(y->run + j), last = v_load(y->last + j);
-        v_store(s + j, v_update(was, _mm256_i32gather_epi32(cm_rate_tab, _mm256_and_si256(was, n), 4), bit, _mm256_set1_epi32(250)));
+        v_store(s + j, v_update(was, v_rate(_mm256_and_si256(was, n)), bit, _mm256_set1_epi32(250)));
         /* where the last value fits so far: did it come again? */
         const __m256i fit = _mm256_cmpeq_epi32(_mm256_srl_epi32(last, by), _mm256_set1_epi32(c0));
         const __m256i yes = _mm256_cmpeq_epi32(_mm256_and_si256(_mm256_srl_epi32(last, here), one), bit ? one : none);
-        const __m256i rate = _mm256_i32gather_epi32(cm_rate_tab, _mm256_and_si256(rep, n), 4), most = _mm256_set1_epi32(1000);
-        const __m256i to = _mm256_blendv_epi8(v_update(rep, rate, 0, most), v_update(rep, rate, 1, most), yes);
+        const __m256i rate = v_rate(_mm256_and_si256(rep, n)), most = _mm256_set1_epi32(1000);
+        /* up is down for the distance to the top, which is what all but the count turns into */
+        const __m256i turn = _mm256_and_si256(yes, _mm256_set1_epi32(-1024));
+        const __m256i to = _mm256_xor_si256(v_update(_mm256_xor_si256(rep, turn), rate, 0, most), turn);
         v_store(r + j, _mm256_blendv_epi8(rep, to, fit));
     }
     for (int k = 0; k < NCTX; k++) { y->line[k][node] = s[k]; m->run[k][y->seen[k] + b] = r[k]; }

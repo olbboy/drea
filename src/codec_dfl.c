@@ -46,17 +46,7 @@ static void enter(find_t *f, size_t to) {
     if (f->ins <= to) f->ins = to + 1;
 }
 
-static int match_len(const uint8_t *a, const uint8_t *b, int max) {
-    int l = 0;
-    while (l + 8 <= max) {
-        uint64_t x, y;
-        memcpy(&x, a + l, 8); memcpy(&y, b + l, 8);
-        if (x != y) break;
-        l += 8;
-    }
-    while (l < max && a[l] == b[l]) l++;
-    return l;
-}
+static int match_len(const uint8_t *a, const uint8_t *b, int max) { return dfl_agree(a, b, 0, max); }
 
 /* The match zlib finds at `at`, having one of `had` bytes in hand. */
 static match_t search(const find_t *f, size_t at, int had) {
@@ -74,7 +64,10 @@ static match_t search(const find_t *f, size_t at, int had) {
     if (cur <= 0 || (int64_t)at - cur > f->maxdist || had >= max) return r;
     do {
         const uint8_t *c = f->p + cur;
-        if (c[r.len] == s[r.len] && c[0] == s[0] && c[1] == s[1]) {
+        /* to be longer it has to agree up to there; what lies just before tells most */
+        uint64_t x = 0, y = 0;
+        if (r.len >= 7) { memcpy(&x, c + r.len - 7, 8); memcpy(&y, s + r.len - 7, 8); }
+        if (x == y && c[r.len] == s[r.len] && c[0] == s[0] && c[1] == s[1]) {
             int l = match_len(c, s, max);
             if (l > r.len) {
                 r.len = l; r.dist = (int)(at - (size_t)cur);
@@ -602,10 +595,13 @@ static size_t trial(dflc_model_t *m, const dfl_t *d, int wbits, int param, uint8
     return n ? n : ~(size_t)0;
 }
 
-/* Codes the stream with `param` or with the rule, whichever is smaller. The trial
- * that wins need not be run again if there was room to note all of it. */
+/* Codes the stream with the rule or with `param`, whichever is smaller; `param` if
+ * they are alike. The rule mostly wins, so it goes first, and the other is given up
+ * once it is larger. The one that wins need not be run again if there was room to
+ * note all of it. */
 static int run_smaller(dflc_model_t *m, cm_ac_t *ac, const dfl_t *d, int wbits, int param, int rule) {
     const size_t cap = d->ntok * 4 + 65536, most = (size_t)8 << 20, room = d->ntok < most / 16 ? d->ntok * 16 + 65536 : most;
+    const size_t failed = ~(size_t)0;
     cm_tree_t *was = malloc(2 * sizeof *was);            /* the trees before, and after the first trial */
     uint8_t *sink = malloc(cap);
     uint32_t *log = malloc(2 * room * sizeof *log);
@@ -613,17 +609,18 @@ static int run_smaller(dflc_model_t *m, cm_ac_t *ac, const dfl_t *d, int wbits, 
     if (was && sink) {
         size_t n[2] = {log ? room : 0, log ? room : 0};
         was[0] = m->t;
-        const size_t a = trial(m, d, wbits, param, sink, cap, log, &n[0]);
+        const size_t r = trial(m, d, wbits, rule, sink, cap, log, &n[0]);
         was[1] = m->t; m->t = was[0];
-        const int second = trial(m, d, wbits, rule, sink, a < cap ? a : cap, log ? log + room : NULL, &n[1]) < a;
-        if (second) m->room -= d->n;
-        if (log && n[second] <= room && (second || a != ~(size_t)0)) {      /* all of it, to the end */
-            if (!second) m->t = was[1];
-            cm_tree_again(ac, log + (second ? room : 0), n[second]);
+        const size_t z = trial(m, d, wbits, param, sink, r < cap ? r : cap, log ? log + room : NULL, &n[1]);
+        const int zlib = z <= r;
+        if (!zlib) m->room -= d->n;
+        if (log && n[zlib] <= room && (zlib ? z : r) != failed) {        /* all of it, to the end */
+            if (!zlib) m->t = was[1];
+            cm_tree_again(ac, log + (zlib ? room : 0), n[zlib]);
             rc = ac->overflow ? -1 : 0;
         } else {
             m->t = was[0];
-            rc = run_either(m, ac, d, wbits, second ? rule : param);
+            rc = run_either(m, ac, d, wbits, zlib ? param : rule);
         }
     }
     free(was); free(sink); free(log);

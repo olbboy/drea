@@ -66,9 +66,9 @@ Hai clip video ảnh trượt đều trong tập phát triển cũng còn thua x
 
 ## 10. Trọng số mô hình
 
-**Đã biết:** từ 29/12/2026, file safetensors chứa trọng số bfloat16 được nhận ra và nén riêng. Qwen2.5-1.5B-Instruct, 3,09 GB, giảm 34,38%, nén khoảng 4 giây và giải khoảng 5 giây trên 18 luồng với 130 MB RAM; đường `lz` cũ giảm 29,88% trong 93 giây, `xz -9` giảm 29,81% ([báo cáo](plans/reports/benchmark-261229-0251-drea-bf16-weights-codec-report.md)). Mới đo trên một mô hình và một máy. Mức giảm đã gần trần: dấu và phần lẻ của trọng số gần như ngẫu nhiên.
+**Đã biết:** từ 29/12/2026, file safetensors chứa trọng số bfloat16 được nhận ra và nén riêng. Qwen2.5-1.5B-Instruct, 3,09 GB, giảm 34,38%, nén khoảng 4 giây và giải khoảng 5 giây trên 18 luồng với 130 MB RAM; đường `lz` cũ giảm 29,88% trong 93 giây, `xz -9` giảm 29,81% ([báo cáo](plans/reports/benchmark-261229-0251-drea-bf16-weights-codec-report.md)). Trên sáu mô hình thuộc năm họ (21,3 GB), drea giảm 34,38–34,49%, nhỏ hơn ZipNN 1,2–1,8%; ZipNN nén nhanh hơn 2–4 lần và giải nhanh hơn 5–10 lần ([báo cáo](plans/reports/benchmark-261229-0451-drea-bf16-six-models-zipnn-report.md)). Mới đo trên một máy. Mức giảm đã gần trần: dấu và phần lẻ của trọng số gần như ngẫu nhiên.
 
-**Mốc:** đo trên ít nhất năm mô hình thuộc các họ khác nhau, có so với ZipNN; archive trùng từng byte trên các máy của CI; kiểu float16. Phần chạy mô hình thẳng từ dạng nén nằm ngoài kho này.
+**Mốc:** archive trùng từng byte trên các máy của CI; mô hình không phải mô hình ngôn ngữ; kiểu float16; quyết định có làm một đường nhanh hay không. Phần chạy mô hình thẳng từ dạng nén nằm ngoài kho này.
 
 ## Đã xong
 

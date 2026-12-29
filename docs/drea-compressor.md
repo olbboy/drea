@@ -365,7 +365,7 @@ drea/
 │   ├── test-roundtrip.sh   # 30 test: edge case, mọi chroma, corruption sweep
 │   ├── test-max.sh         # 65 test cho -x, mp3, t, v, tự nhận codec
 │   ├── test-ts.sh          # 15 test cho ts: cột đủ kiểu, bảng, archive đời cũ, archive bị phá
-│   ├── test-cut.sh         # 12 test cho index và cut: khoảng hàng, chỉ mục hỏng, archive bị phá
+│   ├── test-cut.sh         # 18 test cho index và cut: khoảng hàng, khoảng thời gian, chỉ mục hỏng, archive bị phá
 │   ├── test-fuzz.sh, fuzz-decode.c   # phá bộ giải dưới ASan + UBSan
 │   └── test-heavy.sh       # 4GB round-trip + trần RSS
 └── bench/

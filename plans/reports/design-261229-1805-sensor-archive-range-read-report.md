@@ -1,6 +1,6 @@
 # Phác thảo: kho dữ liệu cảm biến nén, đọc được từng đoạn
 
-Ngày 29/12/2026 · Bước 1 (`index`, `cut --rows`) đã có mã; các bước sau vẫn là phác thảo
+Ngày 29/12/2026 · Bước 1 và 2 (`index`, `cut --rows`, `cut --from --to`) đã có mã; các bước sau vẫn là phác thảo
 
 **Kết luận: định dạng hiện tại đã đủ để lấy một ngày ra khỏi archive một năm mà chỉ đọc khoảng 2% archive.** Còn thiếu ba thứ: biết ngày đó nằm ở khối nào, kiểm lỗi riêng từng khối, và một lệnh để gọi. Chưa biết có ai cần nó hơn các công cụ sẵn có hay không; nên hỏi điều này trước khi viết mã.
 
@@ -51,12 +51,23 @@ Lệnh `index` giải cả archive một lần và kiểm CRC chung, rồi mới
 
 ## Thứ tự làm
 
-1. **Đọc theo hàng** (`cut --rows`), cùng `.idx` có CRC từng khối. **Đã làm**; cách dùng ở [max-mode.md](../../docs/max-mode.md#lấy-vài-hàng). Khác phác thảo ở một điểm: số cột do người dùng cho, vì số drea tự dò là để nén nhỏ và có thể sai. Chỉ mục chưa có thời gian của từng khối.
-2. **Đọc theo thời gian** (`--from`, `--to`).
+1. **Đọc theo hàng** (`cut --rows`), cùng `.idx` có CRC từng khối. **Đã làm**; cách dùng ở [max-mode.md](../../docs/max-mode.md#lấy-vài-hàng). Khác phác thảo ở một điểm: số cột do người dùng cho, vì số drea tự dò là để nén nhỏ và có thể sai.
+2. **Đọc theo thời gian** (`--from`, `--to`). **Đã làm**. Khác phác thảo: cột giờ và đơn vị phải do người dùng cho, không có mặc định.
 3. **Chỉ lấy vài cột.** Payload của bảng ghi sẵn cỡ từng cột, nhưng có cột được đoán từ cột khác nên phải giải cả các cột nguồn.
 4. **Thư viện Python**, vì người phân tích dữ liệu ít khi gọi lệnh. Mục này đã có trong [ROADMAP](../../ROADMAP.md).
 
 Ngoài phạm vi: ghi nối thêm vào archive. Cách đơn giản là mỗi tháng một archive.
+
+## Thử `--from --to` trên số đo thật
+
+12 bảng thật, 7 bảng nén thêm bằng `-x`: 266 khoảng ngẫu nhiên từ 1 tới 30 ngày, đều đúng từng byte so với bản lọc bằng numpy. Bảng turbine cả ngày (1.728.001 hàng × 77 cột, archive 42.303.443 byte, Apple M5 Pro, 18 luồng):
+
+| Lấy | Đọc | Thời gian |
+|---|---:|---:|
+| 1 phút | 1.380.820 byte | 51 ms |
+| 1 giờ | 2.761.389 byte | 69 ms |
+
+**Lợi ít khi bảng nhỏ.** Bảng 5 phút một hàng cần 7 tháng rưỡi mới đầy một khối, nên lấy một ngày từ archive 10–16 tháng vẫn đọc 1/2 tới 1/4 số khối. Với `-x`, 6 trên 7 bảng đã thử chỉ có một khối: lấy một ngày tốn bằng giải cả file, có bảng tới 4 giây.
 
 ## Chưa kiểm
 

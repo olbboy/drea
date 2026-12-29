@@ -13,7 +13,7 @@ int when_unit(const char *s);                   /* "s", "ms", "us" or "ns"; -1 o
  * decimal number. *out is the nearest double to it; 0 if fine. */
 int when_parse(const char *s, int unit, double *out);
 
-#define WHEN_ROOM 40
+#define WHEN_ROOM 64
 const char *when_print(double v, int unit, char out[WHEN_ROOM]);    /* to the second, in UTC */
 
 #endif /* DREA_WHEN_H */

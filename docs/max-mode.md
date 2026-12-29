@@ -125,19 +125,42 @@ Với `-x`, codec tổng quát cũng thử cách này, nên file tar chứa ản
 
 ## Trọng số bfloat16
 
-Từ 29/12/2026. Khác các codec trên, phần này nhanh: vài trăm MB/s với nhiều luồng khi file gần như toàn trọng số. Phần không phải trọng số đi qua `lz` và chậm như `lz`. Nó nằm ở đây vì dùng chung container v3 và bộ mã số học của `cm.h`. Số đo ở [báo cáo](../plans/reports/benchmark-261229-0251-drea-bf16-weights-codec-report.md).
+Từ 29/12/2026. Khác các codec trên, phần này nhanh. Có hai cách mã hoá, và mỗi khối ghi rõ mình dùng cách nào:
+
+- **Tra bảng** (phương pháp 14, mặc định): sáu mô hình, 21,3 GB, nén trong 6,7 giây và giải trong 5,1 giây trên 18 luồng, tức 3,2 và 4,2 GB mỗi giây; một luồng là 459 và 946 MB mỗi giây.
+- **Mô hình** (phương pháp 13, khi gọi `-x`): nhỏ hơn 0,5% trên sáu mô hình đó, nén chậm hơn 4,5 lần và giải chậm hơn 6 lần.
+
+Phần không phải trọng số đi qua `lz` và chậm như `lz`. Nó nằm ở đây vì dùng chung container v3 và bộ mã số học của `cm.h`. Số đo ở [báo cáo đường nhanh](../plans/reports/benchmark-261229-1222-drea-bf16-fast-path-report.md), [báo cáo sáu mô hình](../plans/reports/benchmark-261229-0451-drea-bf16-six-models-zipnn-report.md) và [báo cáo đầu tiên](../plans/reports/benchmark-261229-0251-drea-bf16-weights-codec-report.md).
 
 **Dữ liệu.** Một file safetensors gồm 8 byte độ dài, một header JSON kể tên, kiểu, kích thước và vị trí từng tensor (mảng số nhiều chiều), rồi dữ liệu các tensor nối nhau. Một trọng số bfloat16 là nửa trên của một số float32: 1 bit dấu, 8 bit số mũ, 7 bit phần lẻ.
 
-**Ý tưởng.** Trong ma trận đã huấn luyện, dấu và 5 bit thấp của phần lẻ gần như ngẫu nhiên, nên chép nguyên: 6 bit mỗi trọng số. Số mũ thì đoán được: mỗi hàng có một thang (trung bình độ lớn của hàng, tính theo 1/16 số mũ), mỗi cột có một thang lệch so với trung bình chung, và tổng hai thang cho biết số mũ nhiều khả năng nhất. Bộ mã hỏi lần lượt "có phải số mũ này không?" theo thứ tự từ dễ gặp đến hiếm gặp, tối đa 24 câu, mỗi câu một ô xác suất tự học; ngoài 24 giá trị đó thì số mũ đi qua một cây 8 bit, cũng tự học. Hai bit cao của phần lẻ được mã hoá theo câu trả lời vừa rồi.
+**Ý tưởng chung.** Trong ma trận đã huấn luyện, dấu và 5 bit thấp của phần lẻ gần như ngẫu nhiên, nên cả hai cách đều chép nguyên: 6 bit mỗi trọng số. Phần còn lại, gồm số mũ và hai bit cao của phần lẻ, mới nén được.
+
+**Tra bảng.** Số mũ và hai bit cao của phần lẻ ghép thành một ký hiệu 10 bit. Mỗi khối đếm xem từng ký hiệu xuất hiện bao nhiêu lần, rồi chia 16.384 trạng thái của bộ mã cho các ký hiệu theo đúng tỉ lệ đó: ký hiệu hay gặp có nhiều trạng thái nên tốn ít bit. Cách mã hoá này tên là tANS (hệ số bất đối xứng dạng bảng): mỗi trọng số chỉ cần một lần tra bảng và vài phép dịch bit, không có phép nhân hay ô xác suất nào phải cập nhật. Hai trạng thái chạy xen kẽ, một cho trọng số ở vị trí chẵn và một cho vị trí lẻ, để bộ xử lý làm hai trọng số cùng lúc. Bộ nén đi từ trọng số cuối về đầu để bộ giải đi xuôi. Bảng đếm được ghi vào khối: trong 123 khối của một mô hình 513 MB nó dài 197–255 byte, vì chỉ khoảng 90–110 trong 1.024 ký hiệu thật sự xuất hiện.
+
+Cách này không nhìn hàng hay cột, nên không biết rằng hàng này lớn hơn hàng kia: đó là 0,5% nó thua mô hình. Nó cũng coi sáu bit của mọi trọng số là nhiễu, kể cả của số 0, vô cực và NaN. Vì vậy khối nào có hơn một trọng số như thế trong 1.024 trọng số thì bộ nén chuyển sang mô hình.
+
+**Mô hình.** Số mũ đoán được từ vị trí: mỗi hàng có một thang (trung bình độ lớn của hàng, tính theo 1/16 số mũ), mỗi cột có một thang lệch so với trung bình chung, và tổng hai thang cho biết số mũ nhiều khả năng nhất. Bộ mã hỏi lần lượt "có phải số mũ này không?" theo thứ tự từ dễ gặp đến hiếm gặp, tối đa 24 câu, mỗi câu một ô xác suất tự học; ngoài 24 giá trị đó thì số mũ đi qua một cây 8 bit, cũng tự học. Hai bit cao của phần lẻ được mã hoá theo câu trả lời vừa rồi.
 
 Số 0, vô cực và NaN (số mũ toàn bit 0 hoặc toàn bit 1) là ngoại lệ: sáu bit còn lại của chúng không ngẫu nhiên, nên cũng đi qua ô xác suất, và các thang không tính đến chúng. Nhờ vậy ma trận thưa nhỏ hơn so với đường `lz`.
 
 Tensor đúng kiểu bfloat16 nhưng chưa từng được huấn luyện thì không có nhiễu: toàn một hằng số, mặt nạ 0 và 1, trọng số đổi lên từ ít bit hơn. Bộ nén nhận ra chúng bằng một phép đếm: hai trọng số lấy từ nhiễu trùng sáu bit với nhau 1 lần trong 64; đoạn nào trùng nhiều gấp ba mức đó, hoặc chỉ gồm số 0, vô cực và NaN, thì được để như byte thường và đi qua `lz`. Bộ giải không cần biết điều này.
 
-**Chỗ còn thua `lz`.** Trọng số ngẫu nhiên nhưng lặp lại y hệt ở gần nhau (mọi hàng giống nhau, hai tensor giống nhau dưới 1 MB đứng cạnh nhau) và bảng mã hoá vị trí hình sin: sáu bit của chúng trông như nhiễu nên vẫn được chép nguyên, trong khi `lz` thấy được chỗ lặp. Gặp file như vậy thì dùng `-k lz`.
+**Trọng số lặp lại.** Trọng số ngẫu nhiên nhưng lặp lại y hệt ở gần nhau (mọi hàng giống nhau, hai tensor giống nhau dưới 1 MB đứng cạnh nhau) và bảng mã hoá vị trí hình sin: sáu bit của chúng trông như nhiễu nên cả hai cách đều chép nguyên, trong khi `lz` thấy được chỗ lặp. Với `-x`, bộ nén đếm xem bao nhiêu byte của khối nằm trong một đoạn từ 16 byte trở lên đã có trước đó trong khối; hơn 1/4 khối như vậy thì mô hình tổng quát của `lz -x` được thử thêm, và file 600 hàng giống nhau còn 930 byte thay vì 398.727. Không có `-x`, hoặc lặp ít hơn thế, thì dùng `-k lz`. Trong sáu mô hình đã đo, khối lặp nhiều nhất lặp 20,8%, nên không khối nào chạm ngưỡng này: hạ ngưỡng xuống 1/16 làm `-x` nhỏ thêm 0,035% nhưng chậm gấp 2,4 lần.
 
-**Một khối tự mô tả.** Khối được cắt theo byte, không theo tensor, nên nó ghi sẵn mình chứa gì. Sau byte phương pháp 13 (các số ghi 7 bit mỗi byte, phần thấp trước):
+**Một khối tự mô tả.** Khối được cắt theo byte, không theo tensor, nên nó ghi sẵn mình chứa gì. Các số ghi 7 bit mỗi byte, phần thấp trước.
+
+Sau byte phương pháp 14 (tra bảng):
+
+1. Số đoạn, rồi với mỗi đoạn: `độ dài × 2 + loại`. Loại 0 là byte thường (độ dài tính bằng byte), loại 1 là trọng số (độ dài tính bằng số trọng số). Không có gì khác: cách này không cần biết hàng và cột.
+2. `số byte × 2 + cách ghi`, rồi byte thường của mọi đoạn: để nguyên, hoặc nén bằng `lz` nếu cách ghi là 1.
+3. Bảng đếm: số ký hiệu có mặt, rồi với mỗi ký hiệu theo thứ tự tăng dần là khoảng cách tới ký hiệu trước và số trạng thái của nó. Tổng phải đúng 16.384. Từ bảng đếm, hai phía dựng cùng một bảng trạng thái: đi qua các ký hiệu theo thứ tự tăng dần, mỗi trạng thái của ký hiệu đặt cách trạng thái vừa đặt 10.243 ô, vòng lại ở 16.384. Bước 10.243 và thứ tự này là một phần của định dạng.
+4. Hai trạng thái cuối của bộ nén (2 byte mỗi cái), một byte cho biết bao nhiêu bit đầu luồng là đệm, số byte của luồng, rồi luồng bit của mọi trọng số nối liền qua các đoạn.
+5. 6 bit cho mỗi trọng số, xếp liền từ bit thấp của từng byte.
+
+Bộ giải từ chối khối nếu bảng không cộng đủ 16.384, nếu luồng bit không được dùng hết đúng tới bit cuối, nếu hai trạng thái không trở về điểm xuất phát của bộ nén, hoặc nếu độ dài các phần không khớp nhau.
+
+Sau byte phương pháp 13 (mô hình):
 
 1. Số đoạn, rồi với mỗi đoạn: `độ dài × 2 + loại`. Loại 0 là byte thường (độ dài tính bằng byte). Loại 1 là trọng số (độ dài tính bằng số trọng số), kèm chiều rộng hàng, cột của trọng số đầu tiên, và một byte bằng 1 nếu các cột có thang.
 2. Số byte của vùng 6 bit ở mục 4.
@@ -147,7 +170,9 @@ Tensor đúng kiểu bfloat16 nhưng chưa từng được huấn luyện thì k
 
 Bộ giải không đọc header safetensors. Bộ đọc header chỉ chạy lúc nén: header sai hay lạ thì file lớn hơn hoặc đi đường `lz`, không bao giờ sai dữ liệu. Thang của cột tính riêng trong từng khối và chỉ dùng khi đoạn có từ 256 hàng trở lên; ngưỡng này và cỡ khối 4 MB được chọn bằng số đo.
 
-**Khi nào được chọn.** Tự động khi file là safetensors và trọng số bfloat16 chiếm từ nửa file trở lên; `-k bf16` để ép, `-k lz` để tắt. Tensor một chiều, hoặc có hàng hẹp hơn 128, được coi là hàng 1.024 trọng số và không có thang của cột. Kiểu float16, float32 và định dạng GGUF chưa được hỗ trợ: chúng đi đường `lz`. Với `-x`, mỗi khối thử cả cách này lẫn mô hình tổng quát rồi giữ cái nhỏ hơn.
+**Khi nào được chọn.** Tự động khi file là safetensors và trọng số bfloat16 chiếm từ nửa file trở lên; `-k bf16` để ép, `-k lz` để tắt. Tensor một chiều, hoặc có hàng hẹp hơn 128, được coi là hàng 1.024 trọng số và không có thang của cột. Kiểu float16, float32 và định dạng GGUF chưa được hỗ trợ: chúng đi đường `lz`.
+
+Không có `-x`, mỗi khối thử tra bảng trước; khối nào tra bảng từ chối (không có trọng số, hoặc nhiều số 0, vô cực, NaN) thì dùng mô hình, và nếu cả hai không có lãi thì để nguyên. Với `-x`, mỗi khối chạy cả hai rồi giữ cái nhỏ hơn; mô hình tổng quát của `lz -x` chỉ được thử thêm ở khối có hơn 1/16 là byte thường hoặc hơn 1/4 lặp lại. Trên trọng số đã huấn luyện nó chậm hơn khoảng 80 lần và thua ở 20 trong 24 khối đã thử.
 
 Header của archive vẫn ghi codec `lz`, phiên bản 3. Không có mã nào của [dxw](https://github.com/nclamvn/dx-audio/tree/main/dxw) hay dx-audio ở đây; mô hình được viết mới trên `cm.h`.
 
@@ -165,9 +190,9 @@ drea c --verify in out.drea   # nén xong đọc lại từ đĩa và so với g
 
 Giống v2, khác ở hai điểm: số phiên bản là 3, và mỗi payload bắt đầu bằng một byte phương pháp.
 
-| Mã | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Phương pháp | để nguyên | `ts` | `cm` | `tsx` | `vid` | `vidx` | `mp3` | JPEG/zip | `csv` | bảng `ts` | cột đoán từ cột khác | cột chia đoạn | cột trộn trên lưới | trọng số bfloat16 |
+| Mã | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Phương pháp | để nguyên | `ts` | `cm` | `tsx` | `vid` | `vidx` | `mp3` | JPEG/zip | `csv` | bảng `ts` | cột đoán từ cột khác | cột chia đoạn | cột trộn trên lưới | trọng số bfloat16, mô hình | trọng số bfloat16, tra bảng |
 
 Bản `pp` cũ từ chối file v3 bằng thông báo rõ ràng. Bản đã biết v3 nhưng chưa biết mã 8 trở lên thì báo block hỏng, nên archive CSV, bảng mới và trọng số cần `drea` mới để giải. Block vẫn độc lập với nhau, nên song song và truy cập ngẫu nhiên vẫn còn. `-b` đổi cỡ block từ 1 tới 64 MB (mặc định 4, riêng `jpg` và `zip` là 64 để lấy trọn file): block lớn cho file nhỏ hơn, đổi lại ít việc để chia luồng và tốn RAM hơn.
 
@@ -175,9 +200,9 @@ Bản `pp` cũ từ chối file v3 bằng thông báo rõ ràng. Bản đã bi�
 
 | Lệnh | Kiểm gì |
 |---|---|
-| `make test` | round-trip của mọi codec và chế độ, MP3 nhiều kiểu kể cả file hỏng, chạy 1 và 4 luồng ra cùng byte, JPEG/zip/PNG (mọi loại màu và độ sâu) và 28 kiểu bảng CSV tự sinh, lành và hỏng, 58 file trọng số trong đó 26 file có header sai, 1.240 archive bị làm hỏng |
+| `make test` | round-trip của mọi codec và chế độ, MP3 nhiều kiểu kể cả file hỏng, chạy 1 và 4 luồng ra cùng byte, JPEG/zip/PNG (mọi loại màu và độ sâu) và 28 kiểu bảng CSV tự sinh, lành và hỏng, 63 file trọng số trong đó 26 file có header sai, nén cả hai cách, 1.720 archive bị làm hỏng |
 | `make test-fuzz` | bộ giải v3 dưới ASan + UBSan với block bị phá ngẫu nhiên |
 | `make test-san` | mọi test ở trên, chạy trên bản có ASan và UBSan |
-| `make fuzz` | năm bộ libFuzzer: bộ giải block, bộ đọc archive, khứ hồi, lớp đóng gói JPEG/zip, và file trọng số với header bất kỳ |
+| `make fuzz` | năm bộ libFuzzer: bộ giải block, bộ đọc archive, khứ hồi, lớp đóng gói JPEG/zip, và file trọng số với header bất kỳ, có và không có `-x` |
 | `make bench-max` | tải corpus theo SHA-256 rồi đo |
 | `make bench-max-check` | nén lại và so hash từng archive với bản đã công bố |

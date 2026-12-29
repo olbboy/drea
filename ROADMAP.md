@@ -68,7 +68,9 @@ Hai clip video ảnh trượt đều trong tập phát triển cũng còn thua x
 
 **Đã biết:** từ 29/12/2026, file safetensors chứa trọng số bfloat16 được nhận ra và nén riêng, theo hai cách. Trên sáu mô hình thuộc năm họ (21,3 GB), bản thường giảm 34,10%, nén trong 6,7 giây và giải trong 5,1 giây trên 18 luồng; `-x` giảm 34,46% và mất 31 giây mỗi chiều ([báo cáo](plans/reports/benchmark-261229-1222-drea-bf16-fast-path-report.md)). ZipNN giảm 33,46% trong 8,9 và 4,9 giây ([báo cáo](plans/reports/benchmark-261229-0451-drea-bf16-six-models-zipnn-report.md)). Trên Qwen2.5-1.5B-Instruct, 3,09 GB, đường `lz` cũ giảm 29,88% trong 93 giây và `xz -9` giảm 29,81% ([báo cáo](plans/reports/benchmark-261229-0251-drea-bf16-weights-codec-report.md)). Mới đo trên một máy. Mức giảm đã gần trần: dấu và phần lẻ của trọng số gần như ngẫu nhiên.
 
-**Mốc:** archive trùng từng byte trên các máy của CI; mô hình không phải mô hình ngôn ngữ; kiểu float16; giải nhanh bằng ZipNN ở mô hình nhỏ, nơi CRC-32 đang chiếm 42% thời gian giải. Phần chạy mô hình thẳng từ dạng nén nằm ngoài kho này.
+**Mốc:** archive trùng từng byte trên các máy của CI; mô hình không phải mô hình ngôn ngữ; kiểu float16; giải nhanh bằng ZipNN ở mô hình nhỏ, nơi CRC-32 đang chiếm 42% thời gian giải.
+
+**Không làm:** chạy mô hình thẳng từ dạng nén. Đã đo ngày 29/12/2026 trên GPU của M5 Pro với bốn mô hình: một dạng nén giữ đúng từng bit sinh chữ nhanh hơn trọng số bfloat16 gốc 32–41%, nhưng bản làm tròn 8 bit có sẵn trong MLX (bộ chạy mô hình của Apple) còn nhanh hơn dạng đó 28–33% và nhẹ hơn 25%, mà gần như không lệch hơn bản gốc ([báo cáo](plans/reports/benchmark-261229-1353-bf16-run-from-compressed-apple-gpu-report.md)).
 
 ## Đã xong
 

@@ -80,6 +80,15 @@ Chọn cách nén theo dữ liệu:
 ./drea c -g 1920x1080 raw.yuv out.drea    # video thô không có header thì cần kích thước
 ```
 
+Lấy vài hàng ra khỏi một bảng số đo đã nén, chỉ đọc những khối chứa chúng:
+
+```bash
+./drea index -c 8 nam-2026.drea  # một lần, bảng 8 cột: kiểm archive rồi ghi nam-2026.drea.idx
+./drea cut --rows 1728000:1736640 nam-2026.drea ngay.f64    # đếm từ 0, không gồm hàng cuối
+```
+
+`cut` kiểm lỗi riêng từng khối nó đọc. Nó chỉ nhận archive `ts`, lấy theo số hàng, chưa lấy theo thời gian hay theo cột ([chi tiết](docs/max-mode.md#lấy-vài-hàng)).
+
 `ts`, `-x`, `mp3`, `jpg`, `zip` và trọng số mô hình đọc lại archive từ đĩa rồi so với bản gốc trước khi báo thành công. Chạy `./drea` không tham số để xem mọi tuỳ chọn.
 
 **Trên Windows:** cài [MSYS2](https://www.msys2.org), mở cửa sổ UCRT64 rồi chạy hai lệnh dưới. `drea.exe` tạo ra chạy được từ PowerShell, không cần MSYS2 nữa.

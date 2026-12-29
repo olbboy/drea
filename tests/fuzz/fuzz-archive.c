@@ -23,7 +23,23 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     if (!f) abort();
     fwrite(data, 1, size, f);
     fclose(f);
-    read_archive(path, NULL, NULL, 1, 1, "t");
+    read_archive(path, NULL, NULL, 1, 1, "t", NULL);
+    /* the same as cut meets it: with an index that fits, whatever the head says */
+    arc_t a;
+    if (arc_open(&a, path) == 0) {
+        index_t x = {a.size, a.head_crc, 1, a.nblocks, calloc((size_t)a.nblocks + 1, 4), 0, 0};
+        char *name = index_name(path), out[80], last[64];
+        snprintf(out, sizeof out, "%s.out", path);
+        snprintf(last, sizeof last, "%llu:", a.orig >= 8 ? (unsigned long long)a.orig / 8 - 1 : 0ull);
+        opts_t o = {0};
+        o.nthreads = 1; o.quiet = 1;
+        if (!x.crc || !name || index_write(name, &x) != 0) abort();
+        o.rows = ":";  cmd_cut(path, out, &o);
+        o.rows = last; cmd_cut(path, out, &o);
+        remove(name); remove(out);
+        free(name); free(x.crc);
+    }
+    arc_close(&a);
     remove(path);
     return 0;
 }

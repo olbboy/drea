@@ -383,6 +383,10 @@ int ts_decode_f64(const uint8_t *in, size_t inlen, double *out, size_t n) {
     return ts_decode_rows(in, inlen, out, n, 1);
 }
 
+int ts_block_cols(const uint8_t *in, size_t inlen) {
+    return inlen && in[0] == TS_TABLE ? tst_width(in + 1, inlen - 1) : 0;
+}
+
 int ts_decode_rows(const uint8_t *in, size_t inlen, double *out, size_t n, int threads) {
     if (n == 0) return 0;
     if (inlen < 1) return -1;

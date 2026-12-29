@@ -1,7 +1,7 @@
 CC      ?= cc
 CFLAGS  ?= -O2 -std=c99 -Wall -Wextra -pthread
 LDLIBS  ?= -lm
-SRC      = src/drea_main.c src/os.c src/codec_ts.c src/ts_grid.c src/ts_table.c src/ts_join.c src/ts_mix.c src/codec_lz.c src/codec_vid.c \
+SRC      = src/drea_main.c src/os.c src/index.c src/codec_ts.c src/ts_grid.c src/ts_table.c src/ts_join.c src/ts_mix.c src/codec_lz.c src/codec_vid.c \
            src/block_max.c src/cm.c src/codec_cm.c src/codec_csv.c src/codec_tsx.c src/codec_vidx.c \
            src/codec_mp3.c src/mp3_parse.c src/mp3_predict.c \
            src/codec_pack.c src/codec_jpg.c src/jpg_parse.c src/codec_dfl.c src/codec_pix.c src/dfl_path.c src/deflate.c src/codec_bf16.c src/bf16_table.c
@@ -27,6 +27,7 @@ test: $(BIN)
 	sh tests/test-pack.sh
 	sh tests/test-csv.sh
 	sh tests/test-ts.sh
+	sh tests/test-cut.sh
 	sh tests/test-bf16.sh
 
 # The same tests on a build that stops at any out-of-bounds access and any
@@ -35,7 +36,7 @@ test-san: $(SRC) $(wildcard src/*.h)
 	$(CC) -g -O2 -std=c99 -Wall -Wextra -pthread -fsanitize=address,undefined,float-cast-overflow \
 	    -fno-sanitize-recover=all -o drea-san $(SRC) $(LDLIBS)
 	export DREA=./drea-san ASAN_OPTIONS=exitcode=99 UBSAN_OPTIONS=exitcode=99; \
-	    sh tests/test-roundtrip.sh && sh tests/test-max.sh && sh tests/test-pack.sh && sh tests/test-csv.sh && sh tests/test-bf16.sh && \
+	    sh tests/test-roundtrip.sh && sh tests/test-max.sh && sh tests/test-pack.sh && sh tests/test-csv.sh && sh tests/test-cut.sh && sh tests/test-bf16.sh && \
 	    MIX_FLAGS="-g -fsanitize=address,undefined,float-cast-overflow -fno-sanitize-recover=all" sh tests/test-ts.sh
 
 # Damaged blocks against the decoder, with every out-of-bounds access and every

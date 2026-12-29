@@ -386,6 +386,12 @@ size_t tst_encode(const tst_coder_t *by, const double *s, size_t n, int cols,
     return r;
 }
 
+int tst_width(const uint8_t *in, size_t inlen) {
+    uint64_t v;
+    size_t at = 0;
+    return get_num(in, inlen, &at, &v) || v < 2 || v > TST_MAXCOLS ? 0 : (int)v;
+}
+
 int tst_decode(const tst_coder_t *by, const uint8_t *in, size_t inlen, double *out, size_t n, int threads) {
     uint64_t v;
     size_t h = 0;

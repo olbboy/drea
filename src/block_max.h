@@ -38,6 +38,9 @@ size_t bm_encode(int codec, const uint8_t *in, size_t n, const vid_geom_t *g,
 size_t bm_encode_bf16(const bf16_map_t *m, uint64_t at, const uint8_t *in, size_t n,
                       uint8_t *out, size_t cap, int deep);
 
+/* Columns a block of numbers was coded in, 0 if it does not say. */
+int bm_block_cols(const uint8_t *in, size_t inlen);
+
 /* Decodes exactly n bytes. 0 on success, -1 on malformed input. */
 int bm_decode(int codec, const uint8_t *in, size_t inlen, uint8_t *out, size_t n,
               const vid_geom_t *g, int threads);

@@ -44,6 +44,7 @@
 #include "block_max.h"
 #include "codec_mp3.h"
 #include "codec_pack.h"
+#include "index.h"
 
 /* "PPMO", from when this was called pied-piper. It stays, so that archives made
  * under that name still open, and come out the same byte for byte. */
@@ -431,11 +432,13 @@ typedef struct {
     int verify;                 /* read the result back; -1 = the codec's default */
     uint32_t block_bytes;       /* -b, or 0 */
     const char *geom_spec;
+    const char *rows;           /* cut: "FROM:TO" */
+    uint32_t cols;              /* index, cut: -c, or 0 */
     int nthreads, quiet;
 } opts_t;
 
 static int read_archive(const char *inp, const char *outp, const char *refp,
-                        int nthreads, int quiet, const char *what);
+                        int nthreads, int quiet, const char *what, index_t *x);
 
 static int cmd_compress(const char *inp, const char *outp, const opts_t *o) {
     int codec = o->codec, max = o->max, nthreads = o->nthreads;
@@ -665,7 +668,7 @@ static int cmd_compress(const char *inp, const char *outp, const opts_t *o) {
     wave_free(&w);
 
     int verify = o->verify < 0 ? max || codec == CODEC_TS : o->verify;
-    if (verify && read_archive(outp, NULL, inp, o->nthreads, 1, "v") != 0) {
+    if (verify && read_archive(outp, NULL, inp, o->nthreads, 1, "v", NULL) != 0) {
         fprintf(stderr, "drea: %s did not read back as %s, removed. Please report this.\n",
                 outp, inp);
         os_remove(outp);
@@ -725,121 +728,207 @@ static int sink_put(const sink_t *k, const uint8_t *p, size_t n) {
     return 0;
 }
 
-static int read_archive(const char *inp, const char *outp, const char *refp,
-                        int nthreads, int quiet, const char *what) {
-    FILE *fi = os_open(inp, "rb");
-    if (!fi) { fprintf(stderr, "drea: cannot open %s\n", inp); return 1; }
+typedef struct {
+    FILE    *f;                     /* at the first payload once it is open */
+    const char *name;
+    int      codec, max;
+    uint64_t size, orig, usable;    /* of the archive; of the original; of that, in blocks */
+    uint32_t crc, block_bytes, nblocks, tail;
+    uint32_t head_crc;              /* over all that comes before the first payload */
+    uint64_t frame_bytes;           /* vid only, as is y4m */
+    y4m_info_t y4m;
+    uint32_t *table;                /* compressed size of each block */
+} arc_t;
+
+static void arc_close(arc_t *a) {
+    if (a->f) fclose(a->f);
+    free(a->table);
+}
+
+/* 0 if fine; otherwise it has said what is wrong. arc_close() either way. */
+static int arc_open(arc_t *a, const char *inp) {
+    memset(a, 0, sizeof *a);
+    a->name = inp;
+    a->f = os_open(inp, "rb");
+    if (!a->f) { fprintf(stderr, "drea: cannot open %s\n", inp); return -1; }
 
     uint8_t hdr[HDR_SIZE];
-    if (fread(hdr, 1, HDR_SIZE, fi) != HDR_SIZE || get_u32(hdr) != DREA_MAGIC ||
+    if (fread(hdr, 1, HDR_SIZE, a->f) != HDR_SIZE || get_u32(hdr) != DREA_MAGIC ||
         (hdr[4] != DREA_VERSION && hdr[4] != DREA_VERSION_MAX)) {
         fprintf(stderr, "drea: %s is not a PPMO v%d or v%d file\n",
                 inp, DREA_VERSION, DREA_VERSION_MAX);
-        fclose(fi); return 1;
+        return -1;
     }
-    int codec = hdr[5], max = hdr[4] == DREA_VERSION_MAX;
-    uint64_t orig = get_u64(hdr + 8);
-    uint32_t crc_expect = get_u32(hdr + 16);
-    uint32_t block_bytes = get_u32(hdr + 20);
-    uint32_t nblocks = get_u32(hdr + 24);
-    uint32_t tail = get_u32(hdr + 28);
+    const int codec = a->codec = hdr[5];
+    a->max = hdr[4] == DREA_VERSION_MAX;
+    a->orig = get_u64(hdr + 8);
+    a->crc = get_u32(hdr + 16);
+    a->block_bytes = get_u32(hdr + 20);
+    a->nblocks = get_u32(hdr + 24);
+    a->tail = get_u32(hdr + 28);
+    a->head_crc = drea_crc32(0, hdr, HDR_SIZE);
 
     if ((codec != CODEC_TS && codec != CODEC_LZ && codec != CODEC_VID &&
-         !(max && IS_SLOW(codec))) ||
-        block_bytes == 0 ||
-        block_bytes > (codec == CODEC_VID ? VID_BLOCK_LIMIT : BLOCK_BYTES_LIMIT) || tail > 8 || tail > orig) {
+         !(a->max && IS_SLOW(codec))) ||
+        a->block_bytes == 0 ||
+        a->block_bytes > (codec == CODEC_VID ? VID_BLOCK_LIMIT : BLOCK_BYTES_LIMIT) || a->tail > 8 || a->tail > a->orig) {
         fprintf(stderr, "drea: corrupt header in %s\n", inp);
-        fclose(fi); return 1;
+        return -1;
     }
 
     uint8_t mbuf[4];
-    if (fread(mbuf, 1, 4, fi) != 4) {
-        fprintf(stderr, "drea: truncated meta in %s\n", inp); fclose(fi); return 1;
+    if (fread(mbuf, 1, 4, a->f) != 4) {
+        fprintf(stderr, "drea: truncated meta in %s\n", inp); return -1;
     }
+    a->head_crc = drea_crc32(a->head_crc, mbuf, 4);
     uint32_t meta_len = get_u32(mbuf);
-    y4m_info_t y4m;
-    memset(&y4m, 0, sizeof y4m);
     if (meta_len) {
         if (meta_len > VID_META_FIXED + Y4M_MAX_HDR) {
-            fprintf(stderr, "drea: corrupt meta in %s\n", inp); fclose(fi); return 1;
+            fprintf(stderr, "drea: corrupt meta in %s\n", inp); return -1;
         }
         uint8_t meta[VID_META_FIXED + Y4M_MAX_HDR];
-        if (fread(meta, 1, meta_len, fi) != meta_len ||
-            vid_meta_read(meta, meta_len, &y4m) != 0) {
-            fprintf(stderr, "drea: corrupt meta in %s\n", inp); fclose(fi); return 1;
+        if (fread(meta, 1, meta_len, a->f) != meta_len ||
+            vid_meta_read(meta, meta_len, &a->y4m) != 0) {
+            fprintf(stderr, "drea: corrupt meta in %s\n", inp); return -1;
         }
+        a->head_crc = drea_crc32(a->head_crc, meta, meta_len);
     }
     if ((codec == CODEC_VID) != (meta_len != 0)) {
         fprintf(stderr, "drea: meta section does not match codec in %s\n", inp);
-        fclose(fi); return 1;
+        return -1;
     }
 
-    uint64_t usable, frame_bytes = 0;
-    const int share = nthreads;
     if (codec == CODEC_VID) {
-        frame_bytes = vid_frame_bytes(&y4m.geom);
-        uint64_t stride = frame_bytes + y4m.marker_len;
-        if (frame_bytes == 0 || block_bytes % frame_bytes != 0 || orig < y4m.hdr_len) {
-            fprintf(stderr, "drea: corrupt geometry in %s\n", inp); fclose(fi); return 1;
+        a->frame_bytes = vid_frame_bytes(&a->y4m.geom);
+        uint64_t stride = a->frame_bytes + a->y4m.marker_len;
+        if (a->frame_bytes == 0 || a->block_bytes % a->frame_bytes != 0 || a->orig < a->y4m.hdr_len) {
+            fprintf(stderr, "drea: corrupt geometry in %s\n", inp); return -1;
         }
-        uint64_t body = orig - y4m.hdr_len;
+        uint64_t body = a->orig - a->y4m.hdr_len;
         if (body == 0 || body % stride != 0) {
-            fprintf(stderr, "drea: corrupt frame count in %s\n", inp); fclose(fi); return 1;
+            fprintf(stderr, "drea: corrupt frame count in %s\n", inp); return -1;
         }
-        usable = body / stride * frame_bytes;
-        nthreads = vid_threads(nthreads, block_bytes);
+        a->usable = body / stride * a->frame_bytes;
     } else {
-        usable = orig - tail;
-        nthreads = codec == CODEC_TS ? ts_threads(nthreads, block_bytes, max, nblocks)
-                                     : pack_threads(codec, nthreads, block_bytes);
+        a->usable = a->orig - a->tail;
     }
-    if ((uint64_t)nblocks * block_bytes < usable ||
-        (nblocks && (uint64_t)(nblocks - 1) * block_bytes >= usable)) {
+    if ((uint64_t)a->nblocks * a->block_bytes < a->usable ||
+        (a->nblocks && (uint64_t)(a->nblocks - 1) * a->block_bytes >= a->usable)) {
         fprintf(stderr, "drea: header block count inconsistent with size\n");
-        fclose(fi); return 1;
+        return -1;
     }
-    uint64_t have = 0;             /* before reserving a table for four billion */
-    if (os_size(inp, &have) != 0 || (uint64_t)nblocks * 4 > have) {
+    /* before reserving a table for four billion */
+    if (os_size(inp, &a->size) != 0 || (uint64_t)a->nblocks * 4 > a->size) {
         fprintf(stderr, "drea: truncated size table in %s\n", inp);
-        fclose(fi); return 1;
+        return -1;
     }
 
-    uint32_t *table = calloc(nblocks ? nblocks : 1, sizeof(uint32_t));
-    if (!table) { fclose(fi); return 1; }
-    if (nblocks && fread(table, sizeof(uint32_t), nblocks, fi) != nblocks) {
+    a->table = calloc(a->nblocks ? a->nblocks : 1, sizeof(uint32_t));
+    if (!a->table) { fprintf(stderr, "drea: out of memory\n"); return -1; }
+    if (a->nblocks && fread(a->table, sizeof(uint32_t), a->nblocks, a->f) != a->nblocks) {
         fprintf(stderr, "drea: truncated size table in %s\n", inp);
-        free(table); fclose(fi); return 1;
+        return -1;
     }
-    le_words(table, nblocks);
+    a->head_crc = drea_crc32(a->head_crc, a->table, (size_t)a->nblocks * 4);
+    le_words(a->table, a->nblocks);
+    return 0;
+}
 
-    wave_t w;
-    if (wave_alloc(&w, codec, max, nthreads, block_bytes) != 0) {
+/* Buffers for up to `blocks` blocks of it at once. 0 if fine, or it has said why not. */
+static int arc_wave(const arc_t *a, wave_t *w, int nthreads, uint64_t blocks) {
+    int n = a->codec == CODEC_VID ? vid_threads(nthreads, a->block_bytes)
+          : a->codec == CODEC_TS  ? ts_threads(nthreads, a->block_bytes, a->max, blocks)
+                                  : pack_threads(a->codec, nthreads, a->block_bytes);
+    if (wave_alloc(w, a->codec, a->max, n, a->block_bytes) != 0) {
         fprintf(stderr, "drea: out of memory for wave buffers\n");
-        free(table); fclose(fi); return 1;
+        return -1;
     }
-    w.share = codec == CODEC_TS ? share : 1;
-    if (codec == CODEC_VID) {
-        w.geom = y4m.geom;
-        w.frame_bytes = (uint32_t)frame_bytes;
-        w.marker_len = y4m.marker_len;
+    w->share = a->codec == CODEC_TS ? nthreads : 1;
+    if (a->codec == CODEC_VID) {
+        w->geom = a->y4m.geom;
+        w->frame_bytes = (uint32_t)a->frame_bytes;
+        w->marker_len = a->y4m.marker_len;
     }
-    for (uint32_t i = 0; i < nblocks; i++) {
-        if (table[i] > w.slot_cap) {
-            fprintf(stderr, "drea: corrupt size table in %s\n", inp);
-            wave_free(&w); free(table); fclose(fi); return 1;
+    for (uint32_t i = 0; i < a->nblocks; i++) {
+        if (a->table[i] > w->slot_cap) {
+            fprintf(stderr, "drea: corrupt size table in %s\n", a->name);
+            wave_free(w);
+            return -1;
         }
     }
+    return 0;
+}
+
+/* Reads and decodes blocks from `bi` on, as many as go at once and none from `end`
+ * on; the file is where the first of them starts. How many, or -1. */
+static int arc_next(const arc_t *a, wave_t *w, uint32_t bi, uint32_t end) {
+    int slots = 0;
+    for (; slots < w->nthreads && (uint32_t)slots < end - bi; slots++) {
+        uint32_t clen = a->table[bi + slots];
+        if (fread(slot_coded(w, slots), 1, clen, a->f) != clen) {
+            fprintf(stderr, "drea: truncated payload in %s\n", a->name);
+            return -1;
+        }
+        uint64_t plen = a->usable - (uint64_t)(bi + slots) * a->block_bytes;
+        w->coded_len[slots] = clen;
+        w->plain_len[slots] = plen > a->block_bytes ? a->block_bytes : plen;
+    }
+    w->nslots = slots;
+    if (wave_run(w, wave_decompress) != 0) {
+        fprintf(stderr, "drea: decompression failed (corrupt stream)\n");
+        return -1;
+    }
+    return slots;
+}
+
+/* Is it an archive of numbers? If not, it has said so. The tail is what does not
+ * make a whole number; a longer one would be numbers that are in no block. */
+static int has_rows(const arc_t *a) {
+    if (a->codec == CODEC_TS && a->tail == a->orig % 8) return 1;
+    fprintf(stderr, a->codec == CODEC_TS ? "drea: corrupt header in %s\n"
+                                         : "drea: %s has no rows: only -k ts archives do\n", a->name);
+    return 0;
+}
+
+/* The index of an archive has its name, and this after it. To be freed. */
+static char *index_name(const char *inp) {
+    size_t n = strlen(inp);
+    char *p = malloc(n + 5);
+    if (!p) { fprintf(stderr, "drea: out of memory\n"); return NULL; }
+    memcpy(p, inp, n);
+    memcpy(p + n, ".idx", 5);
+    return p;
+}
+
+/* `x`, if not NULL, is given what an index says; its crc is then to be freed, also
+ * after a failure. */
+static int read_archive(const char *inp, const char *outp, const char *refp,
+                        int nthreads, int quiet, const char *what, index_t *x) {
+    arc_t a;
+    wave_t w;
+    if (arc_open(&a, inp) != 0) { arc_close(&a); return 1; }
+    if (x) {
+        if (!has_rows(&a)) { arc_close(&a); return 1; }
+        x->archive_size = a.size; x->head_crc = a.head_crc; x->nblocks = a.nblocks; x->orig = a.orig;
+        x->crc = malloc((size_t)a.nblocks * 4 + 1);
+        if (!x->crc) { fprintf(stderr, "drea: out of memory\n"); arc_close(&a); return 1; }
+    }
+    if (arc_wave(&a, &w, nthreads, a.nblocks) != 0) { arc_close(&a); return 1; }
+    const int codec = a.codec;
+    const uint32_t nblocks = a.nblocks, tail = a.tail;
+    const uint64_t orig = a.orig;
+    FILE *fi = a.f;
 
     sink_t sink = {NULL, NULL, outp ? outp : refp};
     if (outp && os_same(inp, outp)) {
         fprintf(stderr, "drea: input and output are the same file\n");
-        wave_free(&w); free(table); fclose(fi); return 1;
+        wave_free(&w); arc_close(&a); return 1;
     }
     if (outp) sink.out = os_open(outp, "wb");
     if (refp) sink.ref = os_open(refp, "rb");
     if ((outp && !sink.out) || (refp && !sink.ref)) {
         fprintf(stderr, "drea: cannot open %s\n", sink.name);
-        wave_free(&w); free(table); fclose(fi); return 1;
+        wave_free(&w); arc_close(&a); return 1;
     }
 
     double t0 = os_ms();
@@ -847,34 +936,20 @@ static int read_archive(const char *inp, const char *outp, const char *refp,
     uint32_t bi = 0;
     int failed = 0;
 
-    if (codec == CODEC_VID && y4m.hdr_len) {
-        if (sink_put(&sink, y4m.hdr, y4m.hdr_len)) failed = 1;
-        crc = drea_crc32(0, y4m.hdr, y4m.hdr_len);
+    if (codec == CODEC_VID && a.y4m.hdr_len) {
+        if (sink_put(&sink, a.y4m.hdr, a.y4m.hdr_len)) failed = 1;
+        crc = drea_crc32(0, a.y4m.hdr, a.y4m.hdr_len);
     }
 
     while (bi < nblocks && !failed) {
-        int slots = 0;
-        while (slots < nthreads && bi + (uint32_t)slots < nblocks) {
-            uint32_t clen = table[bi + slots];
-            if (fread(slot_coded(&w, slots), 1, clen, fi) != clen) {
-                fprintf(stderr, "drea: truncated payload in %s\n", inp);
-                failed = 1; break;
-            }
-            uint64_t start = (uint64_t)(bi + slots) * block_bytes;
-            uint64_t plen = usable - start;
-            if (plen > block_bytes) plen = block_bytes;
-            w.coded_len[slots] = clen;
-            w.plain_len[slots] = plen;
-            slots++;
-        }
-        if (failed) break;
-        w.nslots = slots;
-        if (wave_run(&w, wave_decompress) != 0) {
-            fprintf(stderr, "drea: decompression failed (corrupt stream)\n");
-            failed = 1; break;
-        }
+        int slots = arc_next(&a, &w, bi, nblocks);
+        if (slots < 0) { failed = 1; break; }
         for (int s = 0; s < slots; s++) {
             crc = drea_crc32_combine(crc, w.crc[s], slot_orig_len(&w, s));
+            if (x) {
+                x->crc[bi + (uint32_t)s] = w.crc[s];
+                if (!x->coded) x->coded = (uint32_t)(a.max ? bm_block_cols : ts_block_cols)(slot_coded(&w, s), w.coded_len[s]);
+            }
             const uint8_t *src = slot_plain(&w, s);
             if (codec == CODEC_VID) {
                 for (uint64_t off = 0; off < w.plain_len[s]; off += w.frame_bytes) {
@@ -900,7 +975,7 @@ static int read_archive(const char *inp, const char *outp, const char *refp,
     }
     double t1 = os_ms();
 
-    if (!failed && crc != crc_expect) {
+    if (!failed && crc != a.crc) {
         fprintf(stderr, outp ? "drea: CRC mismatch, output discarded\n" : "drea: CRC mismatch\n");
         failed = 1;
     }
@@ -917,19 +992,141 @@ static int read_archive(const char *inp, const char *outp, const char *refp,
     if (sink.out && fclose(sink.out) != 0) {
         fprintf(stderr, "drea: write error on %s\n", outp); failed = 1;
     }
-    fclose(fi);
     wave_free(&w);
-    free(table);
+    arc_close(&a);
 
     if (failed) { if (outp) os_remove(outp); return 1; }
 
     if (!quiet) {
         char extra[64];
         snprintf(extra, sizeof extra, " | %s threads=%d",
-                 refp ? "IDENTICAL, CRC OK" : "CRC OK", nthreads);
+                 refp ? "IDENTICAL, CRC OK" : "CRC OK", w.nthreads);
         report(what, inp, outp ? outp : refp ? refp : "(nothing)", orig, orig, t1 - t0, extra);
     }
     return 0;
+}
+
+/* ---------------- index, cut ----------------
+ * Some rows out of an archive of numbers, reading and decoding no other blocks than
+ * those they are in. Whether these are right is for the index to say, see index.h. */
+
+/* Rows of `cols` numbers in the original; what follows the last whole one is none. */
+static uint64_t rows_in(uint64_t orig, uint32_t cols) { return orig / 8 / cols; }
+
+static int cmd_index(const char *inp, const opts_t *o) {
+    index_t x = {0};
+    char *name = index_name(inp);
+    double t0 = os_ms();
+    if (name && os_same(inp, name)) {
+        fprintf(stderr, "drea: %s is the archive itself\n", name);
+        free(name);
+        return 1;
+    }
+    int rc = !name || read_archive(inp, NULL, NULL, o->nthreads, 1, "index", &x);
+    if (!rc) {
+        x.cols = o->cols;
+        if (index_write(name, &x) != 0) {
+            fprintf(stderr, "drea: cannot write %s\n", name);
+            rc = 1;
+        }
+    }
+    if (!rc && !o->quiet) {
+        fprintf(stderr, "drea: index %s -> %s | blocks=%u ", inp, name, x.nblocks);
+        if (x.cols) fprintf(stderr, "columns=%u rows=%llu", x.cols, (unsigned long long)rows_in(x.orig, x.cols));
+        else        fprintf(stderr, "coded in columns of %u, but that is a guess: cut will need -c", x.coded ? x.coded : 1);
+        fprintf(stderr, "  %.1f ms\n", os_ms() - t0);
+    }
+    free(x.crc); free(name);
+    return rc;
+}
+
+/* "A:B", from row A up to B but without it, counting from 0. Without A from the
+ * start, without B to the end. */
+static int row_range(const char *s, uint64_t rows, uint64_t *from, uint64_t *to) {
+    uint64_t v[2] = {0, rows};
+    for (int i = 0; i < 2; i++) {
+        if (*s >= '0' && *s <= '9') {
+            for (v[i] = 0; *s >= '0' && *s <= '9'; s++) {
+                if (v[i] > (UINT64_MAX - 9) / 10) return -1;
+                v[i] = v[i] * 10 + (uint64_t)(*s - '0');
+            }
+        }
+        if (*s != (i ? '\0' : ':')) return -1;
+        s++;
+    }
+    *from = v[0]; *to = v[1];
+    return v[0] < v[1] && v[1] <= rows ? 0 : -1;
+}
+
+static int cmd_cut(const char *inp, const char *outp, const opts_t *o) {
+    arc_t a;
+    wave_t w;
+    index_t x = {0};
+    char *name = index_name(inp);
+    FILE *fo = NULL;
+    int have_wave = 0, failed = 1;
+    double t0 = os_ms();
+    if (arc_open(&a, inp) != 0 || !name) goto done;
+    if (!has_rows(&a)) goto done;
+    if (index_read(name, a.nblocks, &x) != 0 || x.archive_size != a.size || x.head_crc != a.head_crc) {
+        fprintf(stderr, "drea: %s is missing, damaged or of another archive; make it with: drea index %s\n", name, inp);
+        goto done;
+    }
+    const uint32_t cols = o->cols ? o->cols : x.cols;
+    if (!cols) {
+        fprintf(stderr, "drea: give the numbers in a row with -c, here or once to drea index\n");
+        goto done;
+    }
+    const uint64_t rows = rows_in(a.orig, cols), row = (uint64_t)cols * 8;
+    uint64_t from, to;
+    if (row_range(o->rows, rows, &from, &to) != 0) {
+        fprintf(stderr, "drea: --rows takes FROM:TO, counting from 0 and without TO itself; "
+                        "there are %llu rows of %u columns\n", (unsigned long long)rows, cols);
+        goto done;
+    }
+    const uint64_t lo = from * row, hi = to * row;              /* bytes of the original */
+    const uint32_t first = (uint32_t)(lo / a.block_bytes), end = (uint32_t)((hi - 1) / a.block_bytes) + 1;
+    uint64_t at = HDR_SIZE + 4 + (uint64_t)a.nblocks * 4, coded = 0;
+    for (uint32_t i = 0; i < first; i++) at += a.table[i];
+    for (uint32_t i = first; i < end; i++) coded += a.table[i];
+    if (os_same(inp, outp) || os_same(name, outp)) {
+        fprintf(stderr, "drea: input and output are the same file\n");
+        goto done;
+    }
+    if (arc_wave(&a, &w, o->nthreads, end - first) != 0) goto done;
+    have_wave = 1;
+    if (os_seek(a.f, at) != 0) { fprintf(stderr, "drea: cannot seek in %s\n", inp); goto done; }
+    fo = os_open(outp, "wb");
+    if (!fo) { fprintf(stderr, "drea: cannot open %s\n", outp); goto done; }
+
+    failed = 0;
+    for (uint32_t bi = first; bi < end && !failed; ) {
+        int slots = arc_next(&a, &w, bi, end);
+        if (slots < 0) { failed = 1; break; }
+        for (int s = 0; s < slots && !failed; s++, bi++) {
+            uint64_t start = (uint64_t)bi * a.block_bytes;
+            uint64_t b = lo > start ? lo - start : 0, e = hi - start < w.plain_len[s] ? hi - start : w.plain_len[s];
+            if (w.crc[s] != x.crc[bi]) {
+                fprintf(stderr, "drea: CRC mismatch, output discarded\n");
+                failed = 1;
+            } else if (fwrite(slot_plain(&w, s) + b, 1, (size_t)(e - b), fo) != e - b) {
+                fprintf(stderr, "drea: write failed on %s\n", outp);
+                failed = 1;
+            }
+        }
+    }
+    if (fclose(fo) != 0 && !failed) { fprintf(stderr, "drea: write error on %s\n", outp); failed = 1; }
+    if (failed) os_remove(outp);
+    else if (!o->quiet)
+        fprintf(stderr, "drea: cut %s -> %s | rows %llu:%llu of %llu, columns=%u, %llu bytes | read %u of %u blocks, "
+                        "%llu bytes | CRC OK  %.1f ms\n", inp, outp, (unsigned long long)from, (unsigned long long)to,
+                (unsigned long long)rows, cols, (unsigned long long)(hi - lo), end - first, a.nblocks,
+                (unsigned long long)coded, os_ms() - t0);
+done:
+    if (have_wave) wave_free(&w);
+    arc_close(&a);
+    free(x.crc); free(name);
+    return failed;
 }
 
 /* ---------------- main ---------------- */
@@ -942,6 +1139,9 @@ static void usage(void) {
         "       drea d [-t threads] [-q] <in> <out>      restore\n"
         "       drea t [-t threads] [-q] <in>            check an archive, write nothing\n"
         "       drea v [-t threads] [-q] <in> <original> compare it with the original\n"
+        "       drea index [-c columns] [-t threads] [-q] <in>    write <in>.idx, for cut\n"
+        "       drea cut --rows FROM:TO [-c columns] [-t threads] [-q] <in> <out>\n"
+        "              some rows of a ts archive, reading only the blocks they are in\n"
         "  -k   ts  = float64 time-series, one column or rows of several\n"
         "       lz  = general bytes (LZSS + entropy-coded length and distance)\n"
         "       vid = raw planar video (MED spatial, temporal or motion prediction)\n"
@@ -961,6 +1161,8 @@ static void usage(void) {
         "  -g   geometry for headerless raw video, e.g. 1920x1080 or 640x480:422\n"
         "       (fmt = 420 | 422 | 444 | mono; omit for Y4M, which self-describes)\n"
         "  -t   worker threads (default: online CPU count, max %d)\n"
+        "  --rows       counted from 0, TO itself not included; either may be left out\n"
+        "  -c   numbers in a row; what index is given, cut goes by unless given another\n"
         "  --verify     read the archive back and compare before reporting success\n"
         "               (always on for ts, -x, mp3, jpg, zip and bf16 unless --no-verify)\n"
         "  -q   quiet\n"
@@ -1014,6 +1216,15 @@ int main(int argc, char **argv) {
             if (mb < 1 || mb > 64) { fprintf(stderr, "drea: -b takes 1 to 64\n"); return 2; }
             o.block_bytes = (uint32_t)mb * 1024u * 1024u;
             ai += 2;
+        } else if (strcmp(a, "-c") == 0 && v) {
+            char *rest;
+            long n = strtol(v, &rest, 10);
+            if (n < 1 || n > 1000000 || *rest) { fprintf(stderr, "drea: -c takes 1 to 1000000\n"); return 2; }
+            o.cols = (uint32_t)n;
+            ai += 2;
+        } else if (strcmp(a, "--rows") == 0 && v) {
+            o.rows = v;
+            ai += 2;
         } else if (strcmp(a, "-x") == 0) { o.max = 1; ai++;
         } else if (strcmp(a, "--verify") == 0) { o.verify = 1; ai++;
         } else if (strcmp(a, "--no-verify") == 0) { o.verify = 0; ai++;
@@ -1023,13 +1234,16 @@ int main(int argc, char **argv) {
     int left = argc - ai;
     char **f = argv + ai;
 
+    if (strcmp(mode, "index") == 0 && left == 1 && !o.rows) return cmd_index(f[0], &o);
+    if (strcmp(mode, "cut") == 0 && left == 2 && o.rows) return cmd_cut(f[0], f[1], &o);
+    if (o.rows || o.cols) { usage(); return 2; }
     if (strcmp(mode, "c") == 0 && left == 2) return cmd_compress(f[0], f[1], &o);
     if (strcmp(mode, "d") == 0 && left == 2)
-        return read_archive(f[0], f[1], NULL, o.nthreads, o.quiet, "d");
+        return read_archive(f[0], f[1], NULL, o.nthreads, o.quiet, "d", NULL);
     if (strcmp(mode, "t") == 0 && left == 1)
-        return read_archive(f[0], NULL, NULL, o.nthreads, o.quiet, "t");
+        return read_archive(f[0], NULL, NULL, o.nthreads, o.quiet, "t", NULL);
     if (strcmp(mode, "v") == 0 && left == 2)
-        return read_archive(f[0], NULL, f[1], o.nthreads, o.quiet, "v");
+        return read_archive(f[0], NULL, f[1], o.nthreads, o.quiet, "v", NULL);
     usage();
     return 2;
 }

@@ -218,6 +218,10 @@ static int decode_numbers(int method, const uint8_t *in, size_t inlen, double *o
     }
     return -1;
 }
+int bm_block_cols(const uint8_t *in, size_t inlen) {
+    return inlen && in[0] == M_TABLE ? tst_width(in + 1, inlen - 1) : 0;
+}
+
 int bm_decode(int codec, const uint8_t *in, size_t inlen, uint8_t *out, size_t n,
               const vid_geom_t *g, int threads) {
     if (inlen < 1) return n == 0 ? 0 : -1;

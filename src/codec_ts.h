@@ -70,6 +70,8 @@ size_t ts_encode_rows(const double *samples, size_t n, int cols, uint8_t *out, s
 
 /* Decode exactly n samples. Returns 0 on success, -1 on malformed input. */
 int ts_decode_f64(const uint8_t *in, size_t inlen, double *out, size_t n);
+/* Columns a block was coded in, 0 if it does not say. */
+int ts_block_cols(const uint8_t *in, size_t inlen);
 int ts_decode_rows(const uint8_t *in, size_t inlen, double *out, size_t n, int threads);
 
 /* The integer behind each decimal sample, for codec_tsx.c. exc[i] marks the

@@ -42,6 +42,9 @@ size_t tst_encode(const tst_coder_t *by, const double *s, size_t n, int cols,
 /* 0 on success, -1 on malformed input. */
 int tst_decode(const tst_coder_t *by, const uint8_t *in, size_t inlen, double *out, size_t n, int threads);
 
+/* Columns of the table that starts at `in`, 0 if none can. */
+int tst_width(const uint8_t *in, size_t inlen);
+
 /* A long column in stretches of TST_PART numbers, each as a table coded without
  * -x would have it. The blocks of -x are longer than that, which suits its model
  * but not weights that stay what they are for a whole block. `from` may be NULL.

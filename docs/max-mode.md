@@ -186,6 +186,32 @@ drea c --verify in out.drea   # nén xong đọc lại từ đĩa và so với g
 
 `--verify` bật sẵn cho `-x`, `mp3`, `jpg`, `zip` và trọng số bfloat16. Mô hình thích nghi phức tạp hơn nhiều so với LZ, nên lời hứa lossless cần được kiểm trên chính file của bạn chứ không chỉ trên bộ test. Nếu kiểm thất bại, `drea` xoá archive và thoát khác 0. Tắt bằng `--no-verify` thì thời gian giảm khoảng một nửa.
 
+## Lấy vài hàng
+
+```bash
+drea index -c 8 bang.drea                     # bảng 8 cột; ghi bang.drea.idx
+drea cut --rows 1000:2000 bang.drea ra.f64    # hàng 1000 tới 1999, đếm từ 0
+drea cut --rows :10 bang.drea ra.f64          # 10 hàng đầu; "100:" là từ hàng 100 tới hết
+```
+
+Dùng được cho mọi archive `ts`, có hay không có `-x`, kể cả archive cũ. Archive chỉ có một CRC cho cả file, nên người đọc một phần không biết phần đó có đúng không. `index` giải cả archive một lần, kiểm CRC chung, rồi ghi CRC của từng khối ra file riêng; archive không đổi. Mất chỉ mục thì tạo lại được.
+
+`cut` từ chối, và không để lại file ra, khi thiếu chỉ mục, chỉ mục hỏng hay thuộc archive khác, hoặc khối đọc được không khớp CRC. Khối ngoài khoảng cần lấy không được đọc, nên lỗi ở đó không bị phát hiện: muốn kiểm cả archive thì dùng `drea t`.
+
+**Số cột** phải do bạn cho bằng `-c`: một lần ở `index`, hoặc mỗi lần ở `cut`. Lúc nén drea có tự dò số cột, nhưng để file nhỏ chứ không phải để hiểu bảng: một cột lặp lại sau mỗi 4 số có thể được nén như bảng 4 cột. Dùng số đó thì `cut` có thể trả sai hàng mà không ai biết, nên `index` chỉ in ra để tham khảo. Hàng cuối bị cắt dở không tính là hàng.
+
+Đơn vị nhỏ nhất phải giải là một khối: 65.536 hàng, ít hơn khi bảng rộng hơn 64 cột; với `-x` là 524.288 hàng, ít hơn khi rộng hơn 16 cột, trừ khi đặt `-b`. Lấy một hàng cũng tốn bằng lấy cả khối, và mọi cột đều được giải.
+
+File `.idx`, mọi số đều little-endian:
+
+| Trường | Cỡ |
+|---|---|
+| `DRIX`, phiên bản (1) | 4 + 4 byte |
+| cỡ archive; CRC của phần đầu archive tới hết bảng cỡ khối | 8 + 4 byte |
+| số cột (0 là chưa cho), số khối | 4 + 4 byte |
+| CRC dữ liệu gốc của từng khối | 4 byte mỗi khối |
+| CRC của mọi thứ ở trên | 4 byte |
+
 ## Container v3
 
 Giống v2, khác ở hai điểm: số phiên bản là 3, và mỗi payload bắt đầu bằng một byte phương pháp.
@@ -200,7 +226,7 @@ Bản `pp` cũ từ chối file v3 bằng thông báo rõ ràng. Bản đã bi�
 
 | Lệnh | Kiểm gì |
 |---|---|
-| `make test` | round-trip của mọi codec và chế độ, MP3 nhiều kiểu kể cả file hỏng, chạy 1 và 4 luồng ra cùng byte, JPEG/zip/PNG (mọi loại màu và độ sâu) và 28 kiểu bảng CSV tự sinh, lành và hỏng, 63 file trọng số trong đó 26 file có header sai, nén cả hai cách, 1.720 archive bị làm hỏng |
+| `make test` | round-trip của mọi codec và chế độ, MP3 nhiều kiểu kể cả file hỏng, chạy 1 và 4 luồng ra cùng byte, JPEG/zip/PNG (mọi loại màu và độ sâu) và 28 kiểu bảng CSV tự sinh, lành và hỏng, 63 file trọng số trong đó 26 file có header sai, nén cả hai cách, `cut` so với đúng đoạn của bản gốc, 1.960 archive bị làm hỏng |
 | `make test-fuzz` | bộ giải v3 dưới ASan + UBSan với block bị phá ngẫu nhiên |
 | `make test-san` | mọi test ở trên, chạy trên bản có ASan và UBSan |
 | `make fuzz` | năm bộ libFuzzer: bộ giải block, bộ đọc archive, khứ hồi, lớp đóng gói JPEG/zip, và file trọng số với header bất kỳ, có và không có `-x` |

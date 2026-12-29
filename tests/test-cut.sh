@@ -207,11 +207,11 @@ for n in (0, 99, edge):
     assert run("index", "-c", "1", p("lie.drea"))[0] != 0
 ok("a head that promises more rows than there are is refused")
 
-if os.name == "posix":
-    write("self.drea", before)
-    os.symlink(p("self.drea"), p("self.drea.idx"))
-    assert run("index", "-c", "3", p("self.drea"))[0] != 0 and read("self.drea") == before
-    ok("an index that is the archive by another name does not destroy it")
+write("self.drea", before)
+os.link(p("self.drea"), p("self.drea.idx"))     # MSYS2 makes a copy of what a symbolic link is to
+assert os.path.samefile(p("self.drea"), p("self.drea.idx"))
+assert run("index", "-c", "3", p("self.drea"))[0] != 0 and read("self.drea") == before
+ok("an index that is the archive by another name does not destroy it")
 
 
 def attempt(n):

@@ -18,8 +18,14 @@
  * Weights that were never trained (a constant, a mask, values brought up from
  * fewer bits) have no noise either: the encoder leaves such a run as plain bytes.
  * A scale is the mean of the weights without their signs, in sixteenths of an
- * exponent; of a column, it is how far that lies from the mean of the run. */
+ * exponent; of a column, it is how far that lies from the mean of the run.
+ *
+ * The fast way writes a block otherwise:
+ *   runs, then for each: length * 2 + kind, and no more
+ *   bytes * 2 + how, then the plain bytes, as above
+ *   the weights of all runs, one after the other, as bf16_table.h writes them */
 #include "codec_bf16.h"
+#include "bf16_table.h"
 #include "codec_lz.h"
 #include "cm.h"
 #include <stdlib.h>
@@ -31,7 +37,8 @@ enum { MIN_COLS = 128,              /* narrower than this, a scale a row costs m
        MAX_COLS = 1 << 26,
        MIN_WORDS = 16,              /* fewer weights are not worth a run */
        MIN_LZ = 64,                 /* nor fewer plain bytes worth looking for repeats in */
-       COLUMN_ROWS = 256 };         /* rows a run needs before a scale a column pays: measured */
+       COLUMN_ROWS = 256,           /* rows a run needs before a scale a column pays: measured */
+       RARE = 1024 };               /* one weight in so many that is zero or no number: the fast way still serves */
 
 /* Exponent minus the one foreseen, the likeliest first. Part of the format. */
 static const int8_t ORDER[STEPS] = {-1, 0, -2, -3, 1, -4, -5, -6, -7, 2, -8, -9, 3, -10, -11, -12,
@@ -139,24 +146,8 @@ static void code_columns(cm_ac_t *a, model_t *m, int16_t *cs, uint32_t cols) {
 
 /* ---------------- numbers of 7 bits a byte ---------------- */
 
-static size_t num_put(uint8_t *p, uint32_t v) {
-    size_t n = 0;
-    for (; v > 127; v >>= 7) p[n++] = (uint8_t)(v | 128);
-    p[n++] = (uint8_t)v;
-    return n;
-}
-/* 0 and the place moved on, or -1: cut short, or more than 32 bits. */
-static int num_get(const uint8_t **p, const uint8_t *end, uint32_t *v) {
-    uint32_t u = 0;
-    for (int s = 0; s < 35; s += 7) {
-        if (*p >= end) return -1;
-        const uint32_t b = *(*p)++;
-        if (s == 28 && b > 15) return -1;
-        u |= (b & 127) << s;
-        if (b < 128) { *v = u; return 0; }
-    }
-    return -1;
-}
+#define num_put bft_num_put        /* numbers: see bf16_table.h */
+#define num_get bft_num_get
 
 /* ---------------- a block, out of the map ---------------- */
 
@@ -262,24 +253,62 @@ static size_t plain_put(const uint8_t *from, size_t n, uint8_t *out, size_t cap,
     return r;
 }
 
-size_t bf16_encode(const bf16_map_t *m, uint64_t at, const uint8_t *in, size_t n, uint8_t *out, size_t cap) {
-    runs_t l = {NULL, 0, 0};
-    size_t plain = 0, words = 0, special = 0, widest = 0, pos = 0, r = 0;
-    int lz = 0;
-    uint8_t *held = NULL;
-    model_t *md = NULL;
-    uint64_t *sum = NULL; uint32_t *count = NULL; int16_t *cs = NULL;
-    if (n > UINT32_MAX / 2) return 0;
-    if (runs_of(m, at, n, &l)) { r = BF16_NO_MEMORY; goto done; }
-    for (size_t i = 0; i < l.n; i++) {
-        run_t *x = &l.r[i];
+/* What a block holds: plain bytes, weights, those of them that are zero or no
+ * number, and the widest of its runs with scales for their columns. */
+typedef struct { size_t plain, words, special, widest; } tally_t;
+
+/* The runs of bytes at..at+n of the file, those of weights that are no noise
+ * turned into plain bytes. 0, or -1 if memory ran out. */
+static int block_runs(const bf16_map_t *m, uint64_t at, const uint8_t *in, size_t n, runs_t *l, tally_t *c) {
+    memset(c, 0, sizeof *c);
+    if (runs_of(m, at, n, l)) return -1;
+    for (size_t i = 0; i < l->n; i++) {
+        run_t *x = &l->r[i];
         size_t none = 0;
         if (x->words && !is_noise(in + x->at, x->words, &none)) x->words = 0;
-        if (!x->words) { plain += x->len; continue; }
-        words += x->words; special += none;
-        if (x->columns && x->cols > widest) widest = x->cols;
+        if (!x->words) { c->plain += x->len; continue; }
+        c->words += x->words; c->special += none;
+        if (x->columns && x->cols > c->widest) c->widest = x->cols;
     }
-    const size_t noise = ((words - special) * 6 + 7) / 8;
+    return 0;
+}
+
+/* The runs of one kind, one after the other: plain bytes, or weights. NULL if
+ * memory ran out. With one run in the block there is nothing to put together,
+ * and it is `in` itself: *held is what to free. */
+static const uint8_t *together(const runs_t *l, const uint8_t *in, int weights, size_t bytes, uint8_t **held) {
+    *held = NULL;
+    if (l->n == 1) return in;
+    uint8_t *to = *held = malloc(bytes ? bytes : 1);
+    for (size_t i = 0; to && i < l->n; i++)
+        if (!l->r[i].words == !weights) { memcpy(to, in + l->r[i].at, l->r[i].len); to += l->r[i].len; }
+    return *held;
+}
+
+/* The plain bytes of a block to `out`, if it has any: see plain_put, whose
+ * answers these are. */
+static size_t plain_runs(const runs_t *l, const uint8_t *in, size_t plain, uint8_t *out, size_t cap, int *lz) {
+    uint8_t *held;
+    *lz = 0;
+    if (!plain) { if (cap) out[0] = 0; return cap ? 1 : 0; }
+    const uint8_t *from = together(l, in, 0, plain, &held);
+    const size_t took = from ? plain_put(from, plain, out, cap, lz) : BF16_NO_MEMORY;
+    free(held);
+    return took;
+}
+
+size_t bf16_encode(const bf16_map_t *m, uint64_t at, const uint8_t *in, size_t n, uint8_t *out, size_t cap, size_t *plain) {
+    runs_t l = {NULL, 0, 0};
+    tally_t c;
+    size_t pos = 0, r = 0;
+    int lz = 0;
+    model_t *md = NULL;
+    uint64_t *sum = NULL; uint32_t *count = NULL; int16_t *cs = NULL;
+    *plain = n;
+    if (n > UINT32_MAX / 2) return 0;
+    if (block_runs(m, at, in, n, &l, &c)) { r = BF16_NO_MEMORY; goto done; }
+    *plain = c.plain;
+    const size_t words = c.words, widest = c.widest, noise = ((c.words - c.special) * 6 + 7) / 8;
     if (cap < 10 + l.n * 16 || cap - 10 - l.n * 16 < noise) goto done;        /* a number is 5 bytes at most */
     pos = num_put(out, (uint32_t)l.n);
     for (size_t i = 0; i < l.n; i++) {
@@ -291,20 +320,10 @@ size_t bf16_encode(const bf16_map_t *m, uint64_t at, const uint8_t *in, size_t n
         out[pos++] = (uint8_t)x->columns;
     }
     pos += num_put(out + pos, (uint32_t)noise);
-    if (plain) {
-        const uint8_t *from = in;                  /* one run that is all of the block, or several put together */
-        if (plain < n) {
-            uint8_t *to = held = malloc(plain);
-            if (!held) { r = BF16_NO_MEMORY; goto done; }
-            for (size_t i = 0; i < l.n; i++)
-                if (!l.r[i].words) { memcpy(to, in + l.r[i].at, l.r[i].len); to += l.r[i].len; }
-            from = held;
-        }
-        const size_t took = plain_put(from, plain, out + pos, cap - pos - noise, &lz);
-        if (took == BF16_NO_MEMORY) r = BF16_NO_MEMORY;
-        if (!took || took == BF16_NO_MEMORY) goto done;
-        pos += took;
-    } else out[pos++] = 0;
+    const size_t took = plain_runs(&l, in, c.plain, out + pos, cap - pos - noise, &lz);
+    if (took == BF16_NO_MEMORY) r = BF16_NO_MEMORY;
+    if (!took || took == BF16_NO_MEMORY) goto done;
+    pos += took;
     if (!words) { r = lz ? pos : 0; goto done; }   /* nothing but plain bytes: worth it if they shrank */
     md = malloc(sizeof *md);
     if (widest) { sum = malloc(widest * sizeof *sum); count = malloc(widest * sizeof *count); cs = malloc(widest * sizeof *cs); }
@@ -324,18 +343,52 @@ size_t bf16_encode(const bf16_map_t *m, uint64_t at, const uint8_t *in, size_t n
     const size_t coded = cm_enc_flush(&a);
     if (coded) r = pos + noise + coded;
 done:
-    free(l.r); free(held); free(md); free(sum); free(count); free(cs);
+    free(l.r); free(md); free(sum); free(count); free(cs);
     return r;
+}
+
+size_t bf16_encode_fast(const bf16_map_t *m, uint64_t at, const uint8_t *in, size_t n, uint8_t *out, size_t cap) {
+    runs_t l = {NULL, 0, 0};
+    tally_t c;
+    size_t pos = 0, r = 0;
+    int lz;
+    uint8_t *held = NULL;
+    if (n > UINT32_MAX / 2) return 0;
+    if (block_runs(m, at, in, n, &l, &c)) { r = BF16_NO_MEMORY; goto done; }
+    /* six bits of a zero, or of what is no number, are no noise: the table would
+     * copy them all the same */
+    if (!c.words || c.special > c.words / RARE || cap < 10 + l.n * 5) goto done;
+    pos = num_put(out, (uint32_t)l.n);
+    for (size_t i = 0; i < l.n; i++)
+        pos += num_put(out + pos, l.r[i].words ? l.r[i].words * 2 + 1 : (uint32_t)l.r[i].len * 2);
+    size_t took = plain_runs(&l, in, c.plain, out + pos, cap - pos, &lz);
+    if (took == BF16_NO_MEMORY) r = BF16_NO_MEMORY;
+    if (!took || took == BF16_NO_MEMORY) goto done;
+    pos += took;
+    const uint8_t *w = together(&l, in, 1, c.words * 2, &held);
+    took = w ? bft_encode(w, c.words, out + pos, cap - pos) : BFT_NO_MEMORY;
+    r = took == BFT_NO_MEMORY ? BF16_NO_MEMORY : took ? pos + took : 0;
+done:
+    free(l.r); free(held);
+    return r;
+}
+
+/* The length and kind of a run at *p. 0, or -1 if it does not fit in `left` bytes. */
+static int span_get(const uint8_t **p, const uint8_t *end, size_t left, run_t *x) {
+    uint32_t v;
+    if (num_get(p, end, &v) || v < 2) return -1;
+    memset(x, 0, sizeof *x);
+    x->words = v & 1 ? v / 2 : 0;
+    x->len = v & 1 ? (size_t)x->words * 2 : v / 2;
+    return x->len <= left ? 0 : -1;
 }
 
 /* One run of the table at *p. 0, or -1 if it is not one that fits in `left` bytes. */
 static int run_get(const uint8_t **p, const uint8_t *end, size_t left, run_t *x) {
-    uint32_t v, flag;
-    if (num_get(p, end, &v) || v < 2) return -1;
-    memset(x, 0, sizeof *x);
-    if (!(v & 1)) { x->len = v / 2; return x->len <= left ? 0 : -1; }
-    x->words = v / 2; x->len = (size_t)x->words * 2;
-    if (x->len > left || num_get(p, end, &x->cols) || num_get(p, end, &x->col0) || *p >= end) return -1;
+    uint32_t flag;
+    if (span_get(p, end, left, x)) return -1;
+    if (!x->words) return 0;
+    if (num_get(p, end, &x->cols) || num_get(p, end, &x->col0) || *p >= end) return -1;
     flag = *(*p)++;
     x->columns = (int)flag;
     /* scales for more columns than there are weights would be memory for nothing */
@@ -388,6 +441,45 @@ int bf16_decode(const uint8_t *in, size_t inlen, uint8_t *out, size_t n) {
     rc = a.overflow || z.over || z.p != z.end ? -1 : 0;
 done:
     free(held); free(md); free(cs);
+    return rc;
+}
+
+int bf16_decode_fast(const uint8_t *in, size_t inlen, uint8_t *out, size_t n) {
+    const uint8_t *p = in, *end = in + inlen, *table;
+    uint32_t count, how;
+    size_t total = 0, plain = 0, words = 0;
+    run_t x;
+    if (num_get(&p, end, &count) || !count || count > n) return -1;
+    table = p;
+    for (uint32_t i = 0; i < count; i++) {         /* all of it, before anything is written or asked for */
+        if (span_get(&p, end, n - total, &x)) return -1;
+        total += x.len;
+        if (x.words) words += x.words; else plain += x.len;
+    }
+    if (total != n || !words || num_get(&p, end, &how)) return -1;
+    const size_t packed = how / 2;
+    if ((how & 1 ? !packed || packed >= plain : packed != plain) || (size_t)(end - p) < packed) return -1;
+    const uint8_t *from = p;
+    uint8_t *held = NULL, *w = out + plain;
+    int rc = -1;
+    if (how & 1) {
+        from = held = malloc(plain);
+        if (!held || lz_decode(p, packed, held, plain)) goto done;
+    }
+    p += packed;
+    /* The weights go to the end of the block, and from there each run to its place:
+     * that lies before where the run is by the plain bytes still to come, so a run
+     * never lands on weights not yet moved, and the block needs no room but its own. */
+    if (bft_decode(p, (size_t)(end - p), w, words)) goto done;
+    for (uint32_t i = 0; count > 1 && i < count; i++) {
+        span_get(&table, end, n, &x);
+        if (x.words) { memmove(out, w, x.len); w += x.len; }
+        else { memcpy(out, from, x.len); from += x.len; }
+        out += x.len;
+    }
+    rc = 0;
+done:
+    free(held);
     return rc;
 }
 

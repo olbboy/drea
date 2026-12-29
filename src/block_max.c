@@ -15,7 +15,7 @@
 
 /* On disk: never renumber. */
 enum { M_RAW, M_TS, M_CM, M_TSX, M_VID, M_VIDX, M_MP3, M_PACK, M_CSV, M_TABLE,
-       M_JOINED /* a column in a table, see ts_table.h */, M_PARTS, M_MIXED, M_BF16 };
+       M_JOINED /* a column in a table, see ts_table.h */, M_PARTS, M_MIXED, M_BF16, M_BF16_FAST };
 
 void bm_init(void) { cm_init(); mp3c_init(); bf16_init(); }
 
@@ -117,13 +117,59 @@ size_t bm_encode(int codec, const uint8_t *in, size_t n, const vid_geom_t *g,
     free(t);
     return r;
 }
+/* How many of the n bytes at `in` come again: lie in a stretch of 16 bytes or more
+ * that the block held before, an even number of bytes back. Weights that do are
+ * noise to the two ways of coding weights, and no noise to the models for bytes.
+ * A stretch is looked up where a sum of its first 16 bytes begins with four zero
+ * bits, one place in 16, so that it is found again wherever it lies. BM_NO_MEMORY. */
+#define BM_NO_MEMORY ((size_t)-1)
+static size_t repeats(const uint8_t *in, size_t n) {
+    enum { BITS = 16, STRETCH = 16 };
+    uint32_t *seen = calloc((size_t)1 << BITS, sizeof *seen);      /* where a sum was seen last, + 1 */
+    size_t found = 0;
+    if (!seen) return BM_NO_MEMORY;
+    for (size_t p = 0; p + STRETCH <= n; p += 2) {
+        const uint64_t h = (get_u64(in + p) * 0x9E3779B97F4A7C15ull ^ get_u64(in + p + 8)) * 0xC2B2AE3D27D4EB4Full;
+        if (h >> 60) continue;
+        uint32_t *slot = &seen[h >> 44 & ((1u << BITS) - 1)];
+        const size_t q = *slot;
+        *slot = (uint32_t)p + 1;
+        if (!q || memcmp(in + q - 1, in + p, STRETCH)) continue;
+        size_t len = STRETCH;
+        while (p + len < n && in[q - 1 + len] == in[p + len]) len++;
+        found += len;
+        p += (len & ~(size_t)1) - 2;
+    }
+    free(seen);
+    return found;
+}
+
 size_t bm_encode_bf16(const bf16_map_t *m, uint64_t at, const uint8_t *in, size_t n,
                       uint8_t *out, size_t cap, int deep) {
     if (cap < n + 1) return 0;
+    int method = M_BF16_FAST;
+    size_t plain = 0;
     /* n - 1 at most, so that with its method it is less than the block stored */
-    size_t r = n ? bf16_encode(m, at, in, n, out + 1, n - 1) : 0;
+    size_t r = n ? bf16_encode_fast(m, at, in, n, out + 1, n - 1) : 0;
     if (r == BF16_NO_MEMORY) return 0;
-    if (deep) {
+    if (n && (!r || deep)) {                       /* the model: where the table does not serve, or is larger */
+        uint8_t *other = r ? malloc(n) : out + 1;
+        const size_t s = other ? bf16_encode(m, at, in, n, other, n - 1, &plain) : BF16_NO_MEMORY;
+        if (s != BF16_NO_MEMORY && s && (!r || s < r)) {
+            if (r) memcpy(out + 1, other, s);
+            r = s; method = M_BF16;
+        }
+        if (other != out + 1) free(other);
+        if (s == BF16_NO_MEMORY) return 0;
+    }
+    /* The models for bytes take 80 times as long and lose to these two on weights
+     * that were trained: only where a sixteenth of the block is something else,
+     * or a quarter of it comes again. Measured on six models: no block has more
+     * than a fifth that comes again; with a sixteenth for that as well, -x takes
+     * 2.4 times as long and five times the memory, and is 0.035% smaller. */
+    const size_t again = deep && plain <= n / 16 ? repeats(in, n) : 0;
+    if (again == BM_NO_MEMORY) return 0;
+    if (deep && (plain > n / 16 || again > n / 4)) {
         uint8_t *other = malloc(n + 1);
         const size_t o = other ? encode(CODEC_LZ, in, (const void *)in, n, NULL, NULL, 1, other, n + 1, 1) : 0;
         const int smaller = o < (r ? r : n) + 1;
@@ -131,7 +177,7 @@ size_t bm_encode_bf16(const bf16_map_t *m, uint64_t at, const uint8_t *in, size_
         free(other);
         if (!o || smaller) return o;               /* 0: memory ran out */
     }
-    out[0] = r ? M_BF16 : M_RAW;
+    out[0] = (uint8_t)(r ? method : M_RAW);
     if (!r) memcpy(out + 1, in, n);
     return (r ? r : n) + 1;
 }
@@ -195,6 +241,7 @@ int bm_decode(int codec, const uint8_t *in, size_t inlen, uint8_t *out, size_t n
     case M_VIDX: return codec == CODEC_VID ? vidx_decode(in, inlen, out, n, g) : -1;
     case M_MP3:  return codec == CODEC_MP3 ? mp3c_decode(in, inlen, out, n) : -1;
     case M_BF16: return bf16_decode(in, inlen, out, n);
+    case M_BF16_FAST: return bf16_decode_fast(in, inlen, out, n);
     }
     return -1;
 }

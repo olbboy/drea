@@ -31,8 +31,10 @@ size_t bm_encode(int codec, const uint8_t *in, size_t n, const vid_geom_t *g,
                  vid_scratch_t *vs, int cols, uint8_t *out, size_t cap, int threads);
 
 /* The same for a block of a file of weights, which begins at byte `at` of it; the
- * archive calls such a file CODEC_LZ. `deep`: try the methods of CODEC_LZ as
- * well, which take long, and keep the smaller. */
+ * archive calls such a file CODEC_LZ. The fast way, and the model where that
+ * does not serve. `deep`: both, and where more than a sixteenth of the block is
+ * something else, or a quarter of it comes again, the methods of CODEC_LZ as well,
+ * which take long; the smallest is kept. */
 size_t bm_encode_bf16(const bf16_map_t *m, uint64_t at, const uint8_t *in, size_t n,
                       uint8_t *out, size_t cap, int deep);
 

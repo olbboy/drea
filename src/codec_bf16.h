@@ -6,6 +6,10 @@
  * and the last five bits are noise. So the first is predicted and coded, the
  * second coded given the first, and the third copied.
  *
+ * That is the model, and it takes its time. The fast way leaves the row and the
+ * column out of it: see bf16_table.h. It is what a file gets unless -x is asked
+ * for, and half a percent larger.
+ *
  * A file is cut into blocks without regard to its tensors, so a block says of
  * itself what it holds: stretches of plain bytes, and stretches of weights with
  * the width of their rows and the column they begin in. The decoder needs
@@ -36,12 +40,19 @@ uint64_t bf16_head_len(const uint8_t *first, size_t have, uint64_t size);
 int  bf16_map_read(const uint8_t *head, size_t len, uint64_t size, bf16_map_t *m);
 void bf16_map_free(bf16_map_t *m);
 
-/* The n bytes that begin at byte `at` of the file. Returns the bytes written; 0 if
- * there is nothing to gain here, or it does not fit in cap; BF16_NO_MEMORY. */
+/* The n bytes that begin at byte `at` of the file, by the model. Returns the bytes
+ * written; 0 if there is nothing to gain here, or it does not fit in cap;
+ * BF16_NO_MEMORY. *plain: how many of the n bytes it took for no weights. */
 #define BF16_NO_MEMORY ((size_t)-1)
-size_t bf16_encode(const bf16_map_t *m, uint64_t at, const uint8_t *in, size_t n, uint8_t *out, size_t cap);
+size_t bf16_encode(const bf16_map_t *m, uint64_t at, const uint8_t *in, size_t n, uint8_t *out, size_t cap, size_t *plain);
 
-/* Decodes exactly n bytes. 0 on success, -1 on malformed input. */
+/* The same the fast way. 0 also where that does not serve: a block without
+ * weights, or with more than a few that are zero or no number. */
+size_t bf16_encode_fast(const bf16_map_t *m, uint64_t at, const uint8_t *in, size_t n, uint8_t *out, size_t cap);
+
+/* Decode exactly n bytes of what the one and the other wrote. 0 on success, -1
+ * on malformed input. */
 int bf16_decode(const uint8_t *in, size_t inlen, uint8_t *out, size_t n);
+int bf16_decode_fast(const uint8_t *in, size_t inlen, uint8_t *out, size_t n);
 
 #endif /* DREA_CODEC_BF16_H */

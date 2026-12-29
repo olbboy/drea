@@ -123,6 +123,34 @@ Adler-32, CRC-32, kích thước và mục lục của zip, CRC của khung PNG 
 
 Với `-x`, codec tổng quát cũng thử cách này, nên file tar chứa ảnh hay docx vẫn có lãi.
 
+## Trọng số bfloat16
+
+Từ 29/12/2026. Khác các codec trên, phần này nhanh: vài trăm MB/s với nhiều luồng khi file gần như toàn trọng số. Phần không phải trọng số đi qua `lz` và chậm như `lz`. Nó nằm ở đây vì dùng chung container v3 và bộ mã số học của `cm.h`. Số đo ở [báo cáo](../plans/reports/benchmark-261229-0251-drea-bf16-weights-codec-report.md).
+
+**Dữ liệu.** Một file safetensors gồm 8 byte độ dài, một header JSON kể tên, kiểu, kích thước và vị trí từng tensor (mảng số nhiều chiều), rồi dữ liệu các tensor nối nhau. Một trọng số bfloat16 là nửa trên của một số float32: 1 bit dấu, 8 bit số mũ, 7 bit phần lẻ.
+
+**Ý tưởng.** Trong ma trận đã huấn luyện, dấu và 5 bit thấp của phần lẻ gần như ngẫu nhiên, nên chép nguyên: 6 bit mỗi trọng số. Số mũ thì đoán được: mỗi hàng có một thang (trung bình độ lớn của hàng, tính theo 1/16 số mũ), mỗi cột có một thang lệch so với trung bình chung, và tổng hai thang cho biết số mũ nhiều khả năng nhất. Bộ mã hỏi lần lượt "có phải số mũ này không?" theo thứ tự từ dễ gặp đến hiếm gặp, tối đa 24 câu, mỗi câu một ô xác suất tự học; ngoài 24 giá trị đó thì số mũ đi qua một cây 8 bit, cũng tự học. Hai bit cao của phần lẻ được mã hoá theo câu trả lời vừa rồi.
+
+Số 0, vô cực và NaN (số mũ toàn bit 0 hoặc toàn bit 1) là ngoại lệ: sáu bit còn lại của chúng không ngẫu nhiên, nên cũng đi qua ô xác suất, và các thang không tính đến chúng. Nhờ vậy ma trận thưa nhỏ hơn so với đường `lz`.
+
+Tensor đúng kiểu bfloat16 nhưng chưa từng được huấn luyện thì không có nhiễu: toàn một hằng số, mặt nạ 0 và 1, trọng số đổi lên từ ít bit hơn. Bộ nén nhận ra chúng bằng một phép đếm: hai trọng số lấy từ nhiễu trùng sáu bit với nhau 1 lần trong 64; đoạn nào trùng nhiều gấp ba mức đó, hoặc chỉ gồm số 0, vô cực và NaN, thì được để như byte thường và đi qua `lz`. Bộ giải không cần biết điều này.
+
+**Chỗ còn thua `lz`.** Trọng số ngẫu nhiên nhưng lặp lại y hệt ở gần nhau (mọi hàng giống nhau, hai tensor giống nhau dưới 1 MB đứng cạnh nhau) và bảng mã hoá vị trí hình sin: sáu bit của chúng trông như nhiễu nên vẫn được chép nguyên, trong khi `lz` thấy được chỗ lặp. Gặp file như vậy thì dùng `-k lz`.
+
+**Một khối tự mô tả.** Khối được cắt theo byte, không theo tensor, nên nó ghi sẵn mình chứa gì. Sau byte phương pháp 13 (các số ghi 7 bit mỗi byte, phần thấp trước):
+
+1. Số đoạn, rồi với mỗi đoạn: `độ dài × 2 + loại`. Loại 0 là byte thường (độ dài tính bằng byte). Loại 1 là trọng số (độ dài tính bằng số trọng số), kèm chiều rộng hàng, cột của trọng số đầu tiên, và một byte bằng 1 nếu các cột có thang.
+2. Số byte của vùng 6 bit ở mục 4.
+3. `số byte × 2 + cách ghi`, rồi byte thường của mọi đoạn trong chừng ấy byte: để nguyên, hoặc nén bằng `lz` nếu cách ghi là 1. Đây là header của file và các tensor kiểu khác.
+4. 6 bit cho mỗi trọng số không phải ngoại lệ, xếp liền từ bit thấp của từng byte.
+5. Một luồng mã số học: thang các cột của đoạn (nếu có, 8 bit mỗi cột), rồi với mỗi hàng hoặc phần hàng là thang của hàng (12 bit), tiếp theo là số mũ và hai bit phần lẻ của từng trọng số, cùng sáu bit còn lại của các ngoại lệ.
+
+Bộ giải không đọc header safetensors. Bộ đọc header chỉ chạy lúc nén: header sai hay lạ thì file lớn hơn hoặc đi đường `lz`, không bao giờ sai dữ liệu. Thang của cột tính riêng trong từng khối và chỉ dùng khi đoạn có từ 256 hàng trở lên; ngưỡng này và cỡ khối 4 MB được chọn bằng số đo.
+
+**Khi nào được chọn.** Tự động khi file là safetensors và trọng số bfloat16 chiếm từ nửa file trở lên; `-k bf16` để ép, `-k lz` để tắt. Tensor một chiều, hoặc có hàng hẹp hơn 128, được coi là hàng 1.024 trọng số và không có thang của cột. Kiểu float16, float32 và định dạng GGUF chưa được hỗ trợ: chúng đi đường `lz`. Với `-x`, mỗi khối thử cả cách này lẫn mô hình tổng quát rồi giữ cái nhỏ hơn.
+
+Header của archive vẫn ghi codec `lz`, phiên bản 3. Không có mã nào của [dxw](https://github.com/nclamvn/dx-audio/tree/main/dxw) hay dx-audio ở đây; mô hình được viết mới trên `cm.h`.
+
 ## Kiểm tra archive
 
 ```bash
@@ -131,25 +159,25 @@ drea v file.drea goc.dat      # so từng byte với bản gốc
 drea c --verify in out.drea   # nén xong đọc lại từ đĩa và so với gốc
 ```
 
-`--verify` bật sẵn cho `-x`, `mp3`, `jpg` và `zip`. Mô hình thích nghi phức tạp hơn nhiều so với LZ, nên lời hứa lossless cần được kiểm trên chính file của bạn chứ không chỉ trên bộ test. Nếu kiểm thất bại, `drea` xoá archive và thoát khác 0. Tắt bằng `--no-verify` thì thời gian giảm khoảng một nửa.
+`--verify` bật sẵn cho `-x`, `mp3`, `jpg`, `zip` và trọng số bfloat16. Mô hình thích nghi phức tạp hơn nhiều so với LZ, nên lời hứa lossless cần được kiểm trên chính file của bạn chứ không chỉ trên bộ test. Nếu kiểm thất bại, `drea` xoá archive và thoát khác 0. Tắt bằng `--no-verify` thì thời gian giảm khoảng một nửa.
 
 ## Container v3
 
 Giống v2, khác ở hai điểm: số phiên bản là 3, và mỗi payload bắt đầu bằng một byte phương pháp.
 
-| Mã | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Phương pháp | để nguyên | `ts` | `cm` | `tsx` | `vid` | `vidx` | `mp3` | JPEG/zip | `csv` | bảng `ts` | cột đoán từ cột khác | cột chia đoạn | cột trộn trên lưới |
+| Mã | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Phương pháp | để nguyên | `ts` | `cm` | `tsx` | `vid` | `vidx` | `mp3` | JPEG/zip | `csv` | bảng `ts` | cột đoán từ cột khác | cột chia đoạn | cột trộn trên lưới | trọng số bfloat16 |
 
-Bản `pp` cũ từ chối file v3 bằng thông báo rõ ràng. Bản đã biết v3 nhưng chưa biết mã 8 trở lên thì báo block hỏng, nên archive CSV và bảng mới cần `drea` mới để giải. Block vẫn độc lập với nhau, nên song song và truy cập ngẫu nhiên vẫn còn. `-b` đổi cỡ block từ 1 tới 64 MB (mặc định 4, riêng `jpg` và `zip` là 64 để lấy trọn file): block lớn cho file nhỏ hơn, đổi lại ít việc để chia luồng và tốn RAM hơn.
+Bản `pp` cũ từ chối file v3 bằng thông báo rõ ràng. Bản đã biết v3 nhưng chưa biết mã 8 trở lên thì báo block hỏng, nên archive CSV, bảng mới và trọng số cần `drea` mới để giải. Block vẫn độc lập với nhau, nên song song và truy cập ngẫu nhiên vẫn còn. `-b` đổi cỡ block từ 1 tới 64 MB (mặc định 4, riêng `jpg` và `zip` là 64 để lấy trọn file): block lớn cho file nhỏ hơn, đổi lại ít việc để chia luồng và tốn RAM hơn.
 
 ## Bộ test
 
 | Lệnh | Kiểm gì |
 |---|---|
-| `make test` | round-trip của mọi codec và chế độ, MP3 nhiều kiểu kể cả file hỏng, chạy 1 và 4 luồng ra cùng byte, JPEG/zip/PNG (mọi loại màu và độ sâu) và 28 kiểu bảng CSV tự sinh, lành và hỏng, 760 archive bị làm hỏng |
+| `make test` | round-trip của mọi codec và chế độ, MP3 nhiều kiểu kể cả file hỏng, chạy 1 và 4 luồng ra cùng byte, JPEG/zip/PNG (mọi loại màu và độ sâu) và 28 kiểu bảng CSV tự sinh, lành và hỏng, 58 file trọng số trong đó 26 file có header sai, 1.240 archive bị làm hỏng |
 | `make test-fuzz` | bộ giải v3 dưới ASan + UBSan với block bị phá ngẫu nhiên |
 | `make test-san` | mọi test ở trên, chạy trên bản có ASan và UBSan |
-| `make fuzz` | bốn bộ libFuzzer: bộ giải block, bộ đọc archive, khứ hồi, và lớp đóng gói JPEG/zip |
+| `make fuzz` | năm bộ libFuzzer: bộ giải block, bộ đọc archive, khứ hồi, lớp đóng gói JPEG/zip, và file trọng số với header bất kỳ |
 | `make bench-max` | tải corpus theo SHA-256 rồi đo |
 | `make bench-max-check` | nén lại và so hash từng archive với bản đã công bố |

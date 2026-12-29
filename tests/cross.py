@@ -28,7 +28,7 @@ def sha256(path):
 
 def make(d):
     os.makedirs(d, exist_ok=True)
-    for kind, args in (("fixtures", []), ("ts", ["small"]), ("csv", ["small"]), ("packed", ["small"])):
+    for kind, args in (("fixtures", []), ("ts", ["small"]), ("csv", ["small"]), ("packed", ["small"]), ("bf16", ["small"])):
         sub = os.path.join(d, kind)
         os.makedirs(sub, exist_ok=True)
         subprocess.run([sys.executable, "%s/gen_%s.py" % (HERE, kind), sub] + args, check=True)

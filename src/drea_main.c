@@ -31,6 +31,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdint.h>
+#include <math.h>
 #include <pthread.h>
 
 #include "os.h"
@@ -45,6 +46,7 @@
 #include "codec_mp3.h"
 #include "codec_pack.h"
 #include "index.h"
+#include "when.h"
 
 /* "PPMO", from when this was called pied-piper. It stays, so that archives made
  * under that name still open, and come out the same byte for byte. */
@@ -433,6 +435,8 @@ typedef struct {
     uint32_t block_bytes;       /* -b, or 0 */
     const char *geom_spec;
     const char *rows;           /* cut: "FROM:TO" */
+    const char *from, *to;      /* cut: dates, or numbers */
+    const char *time;           /* index: "COLUMN[:UNIT]" */
     uint32_t cols;              /* index, cut: -c, or 0 */
     int nthreads, quiet;
 } opts_t;
@@ -884,7 +888,7 @@ static int arc_next(const arc_t *a, wave_t *w, uint32_t bi, uint32_t end) {
 /* Is it an archive of numbers? If not, it has said so. The tail is what does not
  * make a whole number; a longer one would be numbers that are in no block. */
 static int has_rows(const arc_t *a) {
-    if (a->codec == CODEC_TS && a->tail == a->orig % 8) return 1;
+    if (a->codec == CODEC_TS && a->tail == a->orig % 8 && a->block_bytes % 8 == 0) return 1;
     fprintf(stderr, a->codec == CODEC_TS ? "drea: corrupt header in %s\n"
                                          : "drea: %s has no rows: only -k ts archives do\n", a->name);
     return 0;
@@ -900,8 +904,23 @@ static char *index_name(const char *inp) {
     return p;
 }
 
-/* `x`, if not NULL, is given what an index says; its crc is then to be freed, also
- * after a failure. */
+/* The earliest and latest of the times that start in these bytes of the original,
+ * which begin at number `first` of it. */
+static void time_span(const uint8_t *p, uint64_t len, uint64_t first, const index_t *x, double span[2]) {
+    const uint64_t col = x->time - 1, skip = (col + x->cols - first % x->cols) % x->cols;
+    span[0] = INFINITY; span[1] = -INFINITY;
+    for (uint64_t i = skip; i < len / 8; i += x->cols) {
+        double v;
+        memcpy(&v, p + i * 8, 8);
+        le_doubles(&v, 1);
+        if (!isfinite(v)) continue;
+        if (v < span[0]) span[0] = v;
+        if (v > span[1]) span[1] = v;
+    }
+}
+
+/* `x`, if not NULL, says in cols, time and unit what an index is to have, and is given
+ * the rest of it; index_free() also after a failure. */
 static int read_archive(const char *inp, const char *outp, const char *refp,
                         int nthreads, int quiet, const char *what, index_t *x) {
     arc_t a;
@@ -910,8 +929,7 @@ static int read_archive(const char *inp, const char *outp, const char *refp,
     if (x) {
         if (!has_rows(&a)) { arc_close(&a); return 1; }
         x->archive_size = a.size; x->head_crc = a.head_crc; x->nblocks = a.nblocks; x->orig = a.orig;
-        x->crc = malloc((size_t)a.nblocks * 4 + 1);
-        if (!x->crc) { fprintf(stderr, "drea: out of memory\n"); arc_close(&a); return 1; }
+        if (index_alloc(x) != 0) { fprintf(stderr, "drea: out of memory\n"); arc_close(&a); return 1; }
     }
     if (arc_wave(&a, &w, nthreads, a.nblocks) != 0) { arc_close(&a); return 1; }
     const int codec = a.codec;
@@ -947,7 +965,9 @@ static int read_archive(const char *inp, const char *outp, const char *refp,
         for (int s = 0; s < slots; s++) {
             crc = drea_crc32_combine(crc, w.crc[s], slot_orig_len(&w, s));
             if (x) {
-                x->crc[bi + (uint32_t)s] = w.crc[s];
+                const uint32_t b = bi + (uint32_t)s;
+                x->crc[b] = w.crc[s];
+                if (x->time) time_span(slot_plain(&w, s), w.plain_len[s], (uint64_t)b * a.block_bytes / 8, x, x->span + 2 * (size_t)b);
                 if (!x->coded) x->coded = (uint32_t)(a.max ? bm_block_cols : ts_block_cols)(slot_coded(&w, s), w.coded_len[s]);
             }
             const uint8_t *src = slot_plain(&w, s);
@@ -1013,8 +1033,37 @@ static int read_archive(const char *inp, const char *outp, const char *refp,
 /* Rows of `cols` numbers in the original; what follows the last whole one is none. */
 static uint64_t rows_in(uint64_t orig, uint32_t cols) { return orig / 8 / cols; }
 
+/* "COLUMN" or "COLUMN:UNIT" */
+static int time_column(const char *s, index_t *x) {
+    uint32_t v = 0;
+    const char *p = s;
+    for (; *p >= '0' && *p <= '9' && v < x->cols; p++) v = v * 10 + (uint32_t)(*p - '0');
+    int unit = *p == ':' ? when_unit(p + 1) : *p ? -1 : WHEN_COUNT;
+    if (p == s || v >= x->cols || unit < 0) return -1;
+    x->time = v + 1;
+    x->unit = (uint32_t)unit;
+    return 0;
+}
+
+/* From the first time in the blocks to the last, for people. */
+static void print_span(const index_t *x) {
+    double lo = INFINITY, hi = -INFINITY;
+    char a[WHEN_ROOM], b[WHEN_ROOM];
+    for (uint32_t i = 0; i < x->nblocks; i++) {
+        lo = fmin(lo, x->span[2 * (size_t)i]);
+        hi = fmax(hi, x->span[2 * (size_t)i + 1]);
+    }
+    if (lo > hi) fprintf(stderr, "no times in column %u", x->time - 1);
+    else fprintf(stderr, "times from %s to %s", when_print(lo, (int)x->unit, a), when_print(hi, (int)x->unit, b));
+}
+
 static int cmd_index(const char *inp, const opts_t *o) {
     index_t x = {0};
+    x.cols = o->cols;
+    if (o->time && (!o->cols || time_column(o->time, &x) != 0)) {
+        fprintf(stderr, "drea: --time takes COLUMN:UNIT, a column counting from 0 and s, ms, us or ns; and it needs -c\n");
+        return 2;
+    }
     char *name = index_name(inp);
     double t0 = os_ms();
     if (name && os_same(inp, name)) {
@@ -1023,20 +1072,18 @@ static int cmd_index(const char *inp, const opts_t *o) {
         return 1;
     }
     int rc = !name || read_archive(inp, NULL, NULL, o->nthreads, 1, "index", &x);
-    if (!rc) {
-        x.cols = o->cols;
-        if (index_write(name, &x) != 0) {
-            fprintf(stderr, "drea: cannot write %s\n", name);
-            rc = 1;
-        }
+    if (!rc && index_write(name, &x) != 0) {
+        fprintf(stderr, "drea: cannot write %s\n", name);
+        rc = 1;
     }
     if (!rc && !o->quiet) {
         fprintf(stderr, "drea: index %s -> %s | blocks=%u ", inp, name, x.nblocks);
         if (x.cols) fprintf(stderr, "columns=%u rows=%llu", x.cols, (unsigned long long)rows_in(x.orig, x.cols));
         else        fprintf(stderr, "coded in columns of %u, but that is a guess: cut will need -c", x.coded ? x.coded : 1);
+        if (x.time) { fprintf(stderr, " | "); print_span(&x); }
         fprintf(stderr, "  %.1f ms\n", os_ms() - t0);
     }
-    free(x.crc); free(name);
+    index_free(&x); free(name);
     return rc;
 }
 
@@ -1058,18 +1105,132 @@ static int row_range(const char *s, uint64_t rows, uint64_t *from, uint64_t *to)
     return v[0] < v[1] && v[1] <= rows ? 0 : -1;
 }
 
+/* The rows wanted: those numbered from..to-1, or with a time from lo up to but
+ * without hi. Every row whose time says so is one, wherever it is: clocks are set
+ * back, and loggers write late. */
+typedef struct {
+    uint64_t rows, row;             /* in the original; bytes in one */
+    uint64_t from, to;
+    int      by_time;
+    size_t   at;                    /* where in a row its time is */
+    double   lo, hi;
+} want_t;
+
+static int wanted(const want_t *k, uint64_t r, const uint8_t *row) {
+    if (!k->by_time) return r >= k->from && r < k->to;
+    double t;
+    memcpy(&t, row + k->at, 8);
+    le_doubles(&t, 1);
+    return isfinite(t) && t >= k->lo && t < k->hi;
+}
+
+/* Marks the blocks that rows from..to-1 are in, whole. */
+static void need_rows(const arc_t *a, const want_t *k, uint64_t from, uint64_t to, uint8_t *need) {
+    if (to > k->rows) to = k->rows;
+    if (from >= to) return;
+    const uint64_t last = (to * k->row - 1) / a->block_bytes;
+    for (uint64_t b = from * k->row / a->block_bytes; b <= last; b++) need[b] = 1;
+}
+
+/* What of it wants k->lo to k->hi, by the earliest and latest time in each. */
+static void need_times(const arc_t *a, const want_t *k, const index_t *x, uint8_t *need) {
+    uint64_t done = 0;              /* rows before it are marked, if rows are longer than blocks */
+    for (uint32_t b = 0; b < a->nblocks; b++) {
+        const double *span = x->span + 2 * (size_t)b;
+        if (!(span[1] >= k->lo && span[0] < k->hi)) continue;
+        /* rows whose time starts in this block */
+        const uint64_t start = (uint64_t)b * a->block_bytes, end = start + a->block_bytes;
+        uint64_t first = start > k->at ? (start - k->at + k->row - 1) / k->row : 0;
+        uint64_t past = end > k->at ? (end - k->at + k->row - 1) / k->row : 0;
+        need_rows(a, k, first > done ? first : done, past, need);
+        if (past > done) done = past;
+    }
+}
+
+/* Rows out of bytes that come in pieces. One that lies across two is put together
+ * in `part`; those before the first whole one belong to blocks that are not read. */
+typedef struct {
+    const want_t *k;
+    const char *name;
+    FILE    *out;                   /* opened with the first row: without any, nothing is touched */
+    uint8_t *part;
+    uint64_t at;                    /* the byte of the original that comes next */
+    uint64_t rows;                  /* written */
+    int      whole;                 /* has the start of the row it is in been seen? */
+} rows_t;
+
+static int put_rows(rows_t *q, const uint8_t *p, uint64_t n) {
+    if (!q->out) q->out = os_open(q->name, "wb");
+    q->rows += n;
+    n *= q->k->row;
+    return q->out && fwrite(p, 1, (size_t)n, q->out) == n ? 0 : -1;
+}
+
+static int put_piece(rows_t *q, const uint8_t *p, uint64_t len) {
+    const uint64_t row = q->k->row;
+    while (len) {
+        const uint64_t in = q->at % row, r = q->at / row;
+        if (!in) q->whole = 1;
+        if (in || len < row) {      /* a part of a row */
+            uint64_t n = row - in < len ? row - in : len;
+            if (q->whole) memcpy(q->part + in, p, (size_t)n);
+            if (q->whole && in + n == row && wanted(q->k, r, q->part) && put_rows(q, q->part, 1) != 0) return -1;
+            p += n; len -= n; q->at += n;
+            continue;
+        }
+        /* as many together as are alike */
+        const uint64_t most = len / row;
+        const int yes = wanted(q->k, r, p);
+        uint64_t n = 1;
+        while (n < most && wanted(q->k, r + n, p + n * row) == yes) n++;
+        if (yes && put_rows(q, p, n) != 0) return -1;
+        p += n * row; len -= n * row; q->at += n * row;
+    }
+    return 0;
+}
+
+/* What --rows, or --from and --to, ask for. 0 if fine, or it has said why not. */
+static int want_what(want_t *k, const index_t *x, const opts_t *o, uint32_t cols) {
+    if (o->rows) {
+        if (row_range(o->rows, k->rows, &k->from, &k->to) == 0) return 0;
+        fprintf(stderr, "drea: --rows takes FROM:TO, counting from 0 and without TO itself; "
+                        "there are %llu rows of %u columns\n", (unsigned long long)k->rows, cols);
+        return -1;
+    }
+    if (!x->time) {
+        fprintf(stderr, "drea: the index knows no times: give drea index the column they are in, with --time\n");
+        return -1;
+    }
+    if (cols != x->cols) {
+        fprintf(stderr, "drea: the times were indexed in rows of %u columns, not %u\n", x->cols, cols);
+        return -1;
+    }
+    k->by_time = 1;
+    k->at = (size_t)(x->time - 1) * 8;
+    k->lo = -INFINITY; k->hi = INFINITY;
+    if ((o->from && when_parse(o->from, (int)x->unit, &k->lo) != 0) || (o->to && when_parse(o->to, (int)x->unit, &k->hi) != 0)) {
+        fprintf(stderr, x->unit ? "drea: --from and --to take YYYY-MM-DD[THH:MM[:SS]], and Z or +HH:MM; without either it is UTC\n"
+                                : "drea: --from and --to take numbers here: drea index was not given the unit of the times\n");
+        return -1;
+    }
+    if (!(k->lo < k->hi)) { fprintf(stderr, "drea: --from has to be before --to\n"); return -1; }
+    return 0;
+}
+
 static int cmd_cut(const char *inp, const char *outp, const opts_t *o) {
     arc_t a;
     wave_t w;
     index_t x = {0};
+    want_t k = {0};
+    rows_t q = {0};
+    uint8_t *need = NULL;
     char *name = index_name(inp);
-    FILE *fo = NULL;
     int have_wave = 0, failed = 1;
     double t0 = os_ms();
     if (arc_open(&a, inp) != 0 || !name) goto done;
     if (!has_rows(&a)) goto done;
     if (index_read(name, a.nblocks, &x) != 0 || x.archive_size != a.size || x.head_crc != a.head_crc) {
-        fprintf(stderr, "drea: %s is missing, damaged or of another archive; make it with: drea index %s\n", name, inp);
+        fprintf(stderr, "drea: %s is missing, damaged, older or of another archive; make it with: drea index %s\n", name, inp);
         goto done;
     }
     const uint32_t cols = o->cols ? o->cols : x.cols;
@@ -1077,55 +1238,66 @@ static int cmd_cut(const char *inp, const char *outp, const opts_t *o) {
         fprintf(stderr, "drea: give the numbers in a row with -c, here or once to drea index\n");
         goto done;
     }
-    const uint64_t rows = rows_in(a.orig, cols), row = (uint64_t)cols * 8;
-    uint64_t from, to;
-    if (row_range(o->rows, rows, &from, &to) != 0) {
-        fprintf(stderr, "drea: --rows takes FROM:TO, counting from 0 and without TO itself; "
-                        "there are %llu rows of %u columns\n", (unsigned long long)rows, cols);
-        goto done;
-    }
-    const uint64_t lo = from * row, hi = to * row;              /* bytes of the original */
-    const uint32_t first = (uint32_t)(lo / a.block_bytes), end = (uint32_t)((hi - 1) / a.block_bytes) + 1;
-    uint64_t at = HDR_SIZE + 4 + (uint64_t)a.nblocks * 4, coded = 0;
-    for (uint32_t i = 0; i < first; i++) at += a.table[i];
-    for (uint32_t i = first; i < end; i++) coded += a.table[i];
+    k.rows = rows_in(a.orig, cols); k.row = (uint64_t)cols * 8;
+    if (want_what(&k, &x, o, cols) != 0) goto done;
+    need = calloc((size_t)a.nblocks + 1, 1);
+    q.part = malloc((size_t)k.row);
+    if (!need || !q.part) { fprintf(stderr, "drea: out of memory\n"); goto done; }
+    if (k.by_time) need_times(&a, &k, &x, need);
+    else           need_rows(&a, &k, k.from, k.to, need);
+    uint32_t blocks = 0;
+    uint64_t coded = 0;
+    for (uint32_t i = 0; i < a.nblocks; i++) if (need[i]) { blocks++; coded += a.table[i]; }
+
     if (os_same(inp, outp) || os_same(name, outp)) {
         fprintf(stderr, "drea: input and output are the same file\n");
         goto done;
     }
-    if (arc_wave(&a, &w, o->nthreads, end - first) != 0) goto done;
+    if (arc_wave(&a, &w, o->nthreads, blocks) != 0) goto done;
     have_wave = 1;
-    if (os_seek(a.f, at) != 0) { fprintf(stderr, "drea: cannot seek in %s\n", inp); goto done; }
-    fo = os_open(outp, "wb");
-    if (!fo) { fprintf(stderr, "drea: cannot open %s\n", outp); goto done; }
+    q.k = &k; q.name = outp;
 
     failed = 0;
-    for (uint32_t bi = first; bi < end && !failed; ) {
-        int slots = arc_next(&a, &w, bi, end);
-        if (slots < 0) { failed = 1; break; }
-        for (int s = 0; s < slots && !failed; s++, bi++) {
-            uint64_t start = (uint64_t)bi * a.block_bytes;
-            uint64_t b = lo > start ? lo - start : 0, e = hi - start < w.plain_len[s] ? hi - start : w.plain_len[s];
-            if (w.crc[s] != x.crc[bi]) {
-                fprintf(stderr, "drea: CRC mismatch, output discarded\n");
-                failed = 1;
-            } else if (fwrite(slot_plain(&w, s) + b, 1, (size_t)(e - b), fo) != e - b) {
-                fprintf(stderr, "drea: write failed on %s\n", outp);
-                failed = 1;
+    uint64_t at = HDR_SIZE + 4 + (uint64_t)a.nblocks * 4;       /* where block bi starts */
+    for (uint32_t bi = 0; bi < a.nblocks && !failed; ) {
+        if (!need[bi]) { at += a.table[bi++]; continue; }
+        uint32_t end = bi;                                      /* those next to each other at one go */
+        while (end < a.nblocks && need[end]) end++;
+        q.at = (uint64_t)bi * a.block_bytes; q.whole = 0;
+        if (os_seek(a.f, at) != 0) { fprintf(stderr, "drea: cannot seek in %s\n", inp); failed = 1; }
+        while (bi < end && !failed) {
+            int slots = arc_next(&a, &w, bi, end);
+            if (slots < 0) failed = 1;
+            for (int s = 0; s < slots && !failed; s++) {
+                at += a.table[bi];
+                if (w.crc[s] != x.crc[bi++]) {
+                    fprintf(stderr, "drea: CRC mismatch, output discarded\n");
+                    failed = 1;
+                } else if (put_piece(&q, slot_plain(&w, s), w.plain_len[s]) != 0) {
+                    fprintf(stderr, "drea: cannot write %s\n", outp);
+                    failed = 1;
+                }
             }
         }
     }
-    if (fclose(fo) != 0 && !failed) { fprintf(stderr, "drea: write error on %s\n", outp); failed = 1; }
-    if (failed) os_remove(outp);
+    if (q.out && fclose(q.out) != 0 && !failed) { fprintf(stderr, "drea: write error on %s\n", outp); failed = 1; }
+    if (!failed && !q.rows) {
+        fprintf(stderr, "drea: no rows in that time; there are ");
+        print_span(&x);
+        fprintf(stderr, "\n");
+        failed = 1;
+    }
+    if (failed) { if (q.out) os_remove(outp); }
     else if (!o->quiet)
-        fprintf(stderr, "drea: cut %s -> %s | rows %llu:%llu of %llu, columns=%u, %llu bytes | read %u of %u blocks, "
-                        "%llu bytes | CRC OK  %.1f ms\n", inp, outp, (unsigned long long)from, (unsigned long long)to,
-                (unsigned long long)rows, cols, (unsigned long long)(hi - lo), end - first, a.nblocks,
+        fprintf(stderr, "drea: cut %s -> %s | rows=%llu of %llu, columns=%u, %llu bytes | read %u of %u blocks, "
+                        "%llu bytes | CRC OK  %.1f ms\n", inp, outp, (unsigned long long)q.rows,
+                (unsigned long long)k.rows, cols, (unsigned long long)(q.rows * k.row), blocks, a.nblocks,
                 (unsigned long long)coded, os_ms() - t0);
 done:
     if (have_wave) wave_free(&w);
     arc_close(&a);
-    free(x.crc); free(name);
+    index_free(&x);
+    free(need); free(q.part); free(name);
     return failed;
 }
 
@@ -1139,8 +1311,10 @@ static void usage(void) {
         "       drea d [-t threads] [-q] <in> <out>      restore\n"
         "       drea t [-t threads] [-q] <in>            check an archive, write nothing\n"
         "       drea v [-t threads] [-q] <in> <original> compare it with the original\n"
-        "       drea index [-c columns] [-t threads] [-q] <in>    write <in>.idx, for cut\n"
+        "       drea index [-c columns [--time COLUMN:UNIT]] [-t threads] [-q] <in>\n"
+        "              write <in>.idx, for cut\n"
         "       drea cut --rows FROM:TO [-c columns] [-t threads] [-q] <in> <out>\n"
+        "       drea cut [--from TIME] [--to TIME] [-t threads] [-q] <in> <out>\n"
         "              some rows of a ts archive, reading only the blocks they are in\n"
         "  -k   ts  = float64 time-series, one column or rows of several\n"
         "       lz  = general bytes (LZSS + entropy-coded length and distance)\n"
@@ -1162,6 +1336,10 @@ static void usage(void) {
         "       (fmt = 420 | 422 | 444 | mono; omit for Y4M, which self-describes)\n"
         "  -t   worker threads (default: online CPU count, max %d)\n"
         "  --rows       counted from 0, TO itself not included; either may be left out\n"
+        "  --from, --to   2026-07-20, or 2026-07-20T06:30:00+07:00; UTC if no zone is given.\n"
+        "               TO itself is not included\n"
+        "  --time       which column the times are in, counted from 0, and what they count\n"
+        "               since 1970: s, ms, us or ns. Without :UNIT, --from and --to are numbers\n"
         "  -c   numbers in a row; what index is given, cut goes by unless given another\n"
         "  --verify     read the archive back and compare before reporting success\n"
         "               (always on for ts, -x, mp3, jpg, zip and bf16 unless --no-verify)\n"
@@ -1225,6 +1403,9 @@ int main(int argc, char **argv) {
         } else if (strcmp(a, "--rows") == 0 && v) {
             o.rows = v;
             ai += 2;
+        } else if (strcmp(a, "--from") == 0 && v) { o.from = v; ai += 2;
+        } else if (strcmp(a, "--to") == 0 && v) { o.to = v; ai += 2;
+        } else if (strcmp(a, "--time") == 0 && v) { o.time = v; ai += 2;
         } else if (strcmp(a, "-x") == 0) { o.max = 1; ai++;
         } else if (strcmp(a, "--verify") == 0) { o.verify = 1; ai++;
         } else if (strcmp(a, "--no-verify") == 0) { o.verify = 0; ai++;
@@ -1234,9 +1415,9 @@ int main(int argc, char **argv) {
     int left = argc - ai;
     char **f = argv + ai;
 
-    if (strcmp(mode, "index") == 0 && left == 1 && !o.rows) return cmd_index(f[0], &o);
-    if (strcmp(mode, "cut") == 0 && left == 2 && o.rows) return cmd_cut(f[0], f[1], &o);
-    if (o.rows || o.cols) { usage(); return 2; }
+    if (strcmp(mode, "index") == 0 && left == 1 && !o.rows && !o.from && !o.to) return cmd_index(f[0], &o);
+    if (strcmp(mode, "cut") == 0 && left == 2 && !o.time && !o.rows == (o.from || o.to)) return cmd_cut(f[0], f[1], &o);
+    if (o.rows || o.cols || o.from || o.to || o.time) { usage(); return 2; }
     if (strcmp(mode, "c") == 0 && left == 2) return cmd_compress(f[0], f[1], &o);
     if (strcmp(mode, "d") == 0 && left == 2)
         return read_archive(f[0], f[1], NULL, o.nthreads, o.quiet, "d", NULL);

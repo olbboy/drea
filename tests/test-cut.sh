@@ -7,7 +7,7 @@ DREA=${DREA:-./drea}
 TD="$(mktemp -d)"
 trap 'rm -rf "$TD"' EXIT
 python3 - "$DREA" "$TD" <<'PY'
-import os, random, struct, subprocess, sys, zlib
+import datetime, math, os, random, struct, subprocess, sys, zlib
 from concurrent.futures import ThreadPoolExecutor
 drea, td = sys.argv[1:]
 r = random.Random(7)
@@ -200,7 +200,7 @@ for n in (0, 99, edge):
     struct.pack_into("<I", lie, 28, 8)
     lie += bytes(8)
     nb = struct.unpack_from("<I", lie, 24)[0]
-    x = struct.pack("<IIQIII", 0x58495244, 1, len(lie), zlib.crc32(lie[:36 + 4 * nb]), 1, nb)
+    x = struct.pack("<IIQIIIII", 0x58495244, 2, len(lie), zlib.crc32(lie[:36 + 4 * nb]), 1, nb, 0, 0)
     x += b"".join(struct.pack("<I", zlib.crc32(plain)) for _ in range(nb))
     with_index("lie.drea", bytes(lie), x + struct.pack("<I", zlib.crc32(x)))
     refused("cut", "--rows", "%d:%d" % (n, n + 1), p("lie.drea"), p("out"))
@@ -238,5 +238,175 @@ with ThreadPoolExecutor(os.cpu_count()) as pool:
     n = list(pool.map(attempt, range(240)))
 print("   %d of %d damaged archives refused, the rest gave the right rows" % (sum(n), len(n)))
 ok("damage never yields wrong rows")
+
+# --- by time ---
+DAY, T0 = 86400, 1767225600                    # 2026-01-01T00:00Z
+assert T0 == int(datetime.datetime(2026, 1, 1, tzinfo=datetime.timezone.utc).timestamp())
+
+
+def table(name, times, *more, cols=3, coded=()):
+    """a table with its time in column 1 -> its rows, as bytes"""
+    q = random.Random(name)
+    v, out = [100.0] * cols, []
+    for t in times:
+        v = [x + q.randrange(-9, 10) / 10 for x in v]
+        v[1] = t
+        out.append(struct.pack("<%dd" % cols, *v))
+    write(name + ".f64", b"".join(out))
+    done("c", "-q", "-k", "ts", *coded, p(name + ".f64"), p(name + ".drea"))
+    done("index", "-q", "-c", str(cols), *more, p(name + ".drea"))
+    return out
+
+
+def between(name, lo, hi, *more):
+    args = (["--from", lo] if lo is not None else []) + (["--to", hi] if hi is not None else [])
+    done("cut", "-q", *args, *more, p(name + ".drea"), p("out"))
+    got = read("out")
+    os.remove(p("out"))
+    return got
+
+
+def none(name, lo, hi, *more, says=""):
+    refused("cut", "--from", lo, "--to", hi, *more, p(name + ".drea"), p("out"), says=says)
+
+
+def right(rows, times, lo, hi):
+    return b"".join(x for x, t in zip(rows, times) if lo <= t < hi)
+
+
+times = [T0 + 60 * i for i in range(150000)]   # a minute apart, 104 days
+rows = table("time", times, "--time", "1:s")
+for a, b, lo, hi in (("2026-01-01", "2026-01-02", 0, DAY), ("2026-02-10", "2026-02-20", 40 * DAY, 50 * DAY),
+                     ("2026-02-15T06:30", "2026-02-15T06:31", 45 * DAY + 23400, 45 * DAY + 23460),
+                     ("2026-02-15 06:29:30", "2026-02-15T06:32:00.5Z", 45 * DAY + 23370, 45 * DAY + 23520.5),
+                     ("2026-02-15T00:00+07:00", "2026-02-16+07:00", 45 * DAY - 25200, 46 * DAY - 25200),
+                     ("2025-01-01", "2026-01-01T00:01", 0, 60), (None, "2026-01-03", 0, 2 * DAY),
+                     ("2026-04-14", None, 103 * DAY, 200 * DAY), ("1970-01-01", "2199-12-31", 0, 1e12)):
+    for t in "1", "4":
+        assert between("time", a, b, "-t", t) == right(rows, times, T0 + lo, T0 + hi), (a, b)
+said = done("index", "-c", "3", "--time", "1:s", p("time.drea"))
+assert "2026-01-01T00:00:00Z" in said and "2026-04-15T03:59:00Z" in said, said
+assert "rows=1440" in done("cut", "--from", "2026-01-05", "--to", "2026-01-06", p("time.drea"), p("out"))
+os.remove(p("out"))
+assert cut("time.drea", 7, 9) == rows[7] + rows[8]
+ok("rows from one time up to another, with and without a zone")
+
+none("time", "2025-01-01", "2025-02-01", says="2026-01-01T00:00:00Z")      # says what there is
+none("time", "2026-01-02", "2026-01-02")
+none("time", "2026-01-03", "2026-01-02")
+for bad in ("2026-02-30", "2026-13-01", "2026-1-1", "2026", "1767225600", "2026-01-01T24:00", "2026-01-01T10", "2026-01-01T10:60",
+            "2026-01-01T10:00:60", "2026-01-01x", "2026-01-01T10:00+7", "2026-01-01T10:00+25:00", "2026-01-01T10:00.5", "", "x",
+            "2026-01-01T10:00:00.", "2026-01-01T", "0000-01-01", "9999-01-01", "2025-02-29", "2026-01-01T10:00:00.1234567890"):
+    none("time", bad, "2030-01-01")
+    refused("cut", "--from", "2024-02-29", "--to", bad, p("time.drea"), p("out"))
+none("time", "2026-01-01", "2026-01-02", "--rows", "0:1")
+none("time", "2026-01-01", "2026-01-02", "-c", "6")
+none("t", "2026-01-01", "2026-01-02", says="--time")
+for bad in ("3:s", "1:h", "1:", "x:s", "-1:s", "1:s:s", ":s", "", "1:sx", "99999999999:s"):
+    rc, _ = run("index", "-c", "3", "--time", bad, p("time.drea"))
+    assert rc != 0, bad
+assert run("index", "--time", "1:s", p("time.drea"))[0] != 0       # which column 1, without -c?
+refused("d", "--from", "2026-01-01", p("time.drea"), p("out"))
+refused("cut", "--time", "1:s", "--rows", "0:1", p("time.drea"), p("out"))
+ok("dates that are none, and options that do not go together, are refused")
+
+for unit, per in (("ms", 1e3), ("us", 1e6), ("ns", 1e9)):
+    ts = [float((T0 * 10 + i) * int(per) // 10) for i in range(70000)]     # ten a second
+    x = table("unit", ts, "--time", "1:" + unit)
+    assert between("unit", "2026-01-01T01:00:00.3", "2026-01-01T01:00:01.100000000") == b"".join(x[36003:36011]), unit
+ts = [(T0 * 10 + i) / 10 for i in range(70000)]
+x = table("unit", ts, "--time", "1:s")
+assert between("unit", "2026-01-01T01:00:00.3", "2026-01-01T01:00:01.1") == b"".join(x[36003:36011])
+old = [float(-86400 * 365 + 3600 * i) for i in range(3000)]                # before 1970
+x = table("old", old, "--time", "1:s")
+assert between("old", "1969-02-01", "1969-02-02T00:00:00.5") == right(x, old, -86400 * 334, -86400 * 333 + .5)
+count = [i / 4 for i in range(70000)]
+x = table("count", count, "--time", "1")
+assert between("count", "-5", "2.5") == b"".join(x[:10]) and between("count", "17000", "1.7001e4") == b"".join(x[68000:68004])
+for bad in ("2026-01-01", "0x10", "nan", "inf", "1 ", "1,5"):
+    none("count", bad, "1e9")
+ok("seconds to nanoseconds, times before 1970, and plain counts")
+
+# clocks that are set back, stop, or say nothing; rows that lie across blocks
+odd = [T0 + 60.0 * i for i in range(150000)]
+odd[70000:] = [t - 7200 * 60 for t in odd[70000:]]
+odd[100] = odd[90000] = float("nan")
+odd[101], odd[102] = float("inf"), float("-inf")
+odd[140000] = float(T0 + 30)                   # one row far from its time
+x = table("odd", odd, "--time", "1:s")
+for a, b, lo, hi in (("2026-02-15", "2026-02-18", 45 * DAY, 48 * DAY), ("2026-01-01", "2026-01-02", 0, DAY), (None, "2026-01-02", -1e10, DAY), ("2026-04-01", None, 90 * DAY, 1e10)):
+    want = b"".join(r for r, t in zip(x, odd) if math.isfinite(t) and T0 + lo <= t < T0 + hi)
+    assert between("odd", a, b) == want, (a, b)
+wide = [T0 + 60.0 * i for i in range(40000)]
+for coded in ((), ("-x", "-b", "1")):
+    x = table("wide", wide, "--time", "1:s", cols=5, coded=coded)
+    flat = b"".join(x)
+    for c, name in ((5, "wide"),):
+        for _ in range(12):
+            a, b = sorted(r.sample(range(40000), 2))
+            f = [datetime.datetime.fromtimestamp(T0 + 60 * k, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M") for k in (a, b)]
+            assert between(name, *f) == flat[a * 40:b * 40]
+# columns drea did not see: blocks of 65,536 numbers, which rows of 3 do not fill
+q = random.Random(5)
+flat = [q.random() * 2e9 for _ in range(600000)]
+write("noise.f64", struct.pack("<600000d", *flat))
+done("c", "-q", p("noise.f64"), p("noise.drea"))
+assert struct.unpack_from("<I", read("noise.drea"), 20)[0] % 24, "blocks of whole rows: this tests nothing"
+done("index", "-q", "-c", "3", "--time", "2", p("noise.drea"))
+noise = read("noise.f64")
+for lo, hi in ((0, 1e6), (1e9, 1.001e9), (0, 3e9)):
+    assert between("noise", str(lo), str(hi)) == b"".join(noise[i * 24:i * 24 + 24] for i in range(200000) if lo <= flat[i * 3 + 2] < hi)
+for a, b in ((21844, 21847), (65535, 131073), (0, 200000)):
+    assert cut("noise.drea", a, b) == noise[a * 24:b * 24]
+done("index", "-q", "-c", "150000", "--time", "149999", p("noise.drea"))   # a row longer than two blocks
+assert between("noise", str(flat[299999]), str(flat[299999] + 1e-3)) == noise[1200000:2400000]
+# the time last, or first, in rows that lie across an edge; drea sees no columns in these
+for cols, col in ((13, 12), (1000, 0), (1000, 999)):
+    n = 600000 // cols
+    v = flat[:n * cols]
+    v[col::cols] = [float(i) for i in range(n)]
+    write("edge.f64", struct.pack("<%dd" % len(v), *v))
+    done("c", "-q", "-k", "ts", p("edge.f64"), p("edge.drea"))
+    size = struct.unpack_from("<I", read("edge.drea"), 20)[0]
+    assert size % (cols * 8), "blocks of whole rows: this tests nothing"
+    done("index", "-q", "-c", str(cols), "--time", str(col), p("edge.drea"))
+    whole = read("edge.f64")
+    for k in range(1, len(whole) // size + 1):
+        for i in range(k * size // (cols * 8) - 1, k * size // (cols * 8) + 2):
+            if i < n:
+                assert between("edge", str(i), str(i + 1)) == whole[i * cols * 8:(i + 1) * cols * 8], (cols, col, i)
+# Row 65 lies across the first edge and is wanted; row 270 is within block 4, which row
+# 262 ends in, with its time in block 3, not read: that of row 65 may not stand in for it.
+# (Column 100, so that the start of row 131, where block 1 ends, does not cover it up.)
+v = flat[:]
+v[100::1000] = [float(i in (65, 270)) for i in range(600)]
+write("edge.f64", struct.pack("<600000d", *v))
+done("c", "-q", "-k", "ts", p("edge.f64"), p("edge.drea"))
+assert struct.unpack_from("<I", read("edge.drea"), 20)[0] == 524288
+done("index", "-q", "-c", "1000", "--time", "100", p("edge.drea"))
+whole = read("edge.f64")
+assert between("edge", "1", "2") == whole[65 * 8000:66 * 8000] + whole[270 * 8000:271 * 8000]
+ok("clocks set back, holes, and rows across blocks: every row in the span, no other")
+
+write("keep", b"what was here")
+rc, said = run("cut", "--from", "2020-01-01", "--to", "2020-01-02", p("time.drea"), p("keep"))
+assert rc != 0 and read("keep") == b"what was here", said
+ok("a span without rows leaves alone what is there")
+
+good, idx = read("time.drea"), read("time.drea.idx")
+sizes = struct.unpack_from("<3I", good, 36)
+bad = bytearray(good)
+bad[48 + sizes[0] + 50] ^= 1                   # the second block: 15 February to 2 April
+with_index("t2.drea", bytes(bad), idx)
+assert between("t2", "2026-01-01", "2026-02-01") == right(rows, times, T0, T0 + 31 * DAY)
+none("t2", "2026-02-20", "2026-02-21")
+for i in list(range(60)) + r.sample(range(60, len(idx)), min(40, len(idx) - 60)):
+    b = bytearray(idx)
+    b[i] ^= 1 << r.randrange(8)
+    with_index("t3.drea", good, bytes(b))
+    none("t3", "2026-01-01", "2026-01-02")
+    write("t3.drea.idx", idx[:i])
+    none("t3", "2026-01-01", "2026-01-02")
+ok("only the blocks of that time are read, and a damaged index is refused")
 print("ALL CUT TESTS PASSED")
 PY

@@ -192,6 +192,10 @@ drea c --verify in out.drea   # nén xong đọc lại từ đĩa và so với g
 drea index -c 8 bang.drea                     # bảng 8 cột; ghi bang.drea.idx
 drea cut --rows 1000:2000 bang.drea ra.f64    # hàng 1000 tới 1999, đếm từ 0
 drea cut --rows :10 bang.drea ra.f64          # 10 hàng đầu; "100:" là từ hàng 100 tới hết
+
+drea index -c 8 --time 0:s bang.drea          # cột 0 là giờ, tính bằng giây từ 1970
+drea cut --from 2026-07-20 --to 2026-07-21 bang.drea ra.f64
+drea cut --from 2026-07-20T06:30+07:00 bang.drea ra.f64    # từ lúc đó tới hết
 ```
 
 Dùng được cho mọi archive `ts`, có hay không có `-x`, kể cả archive cũ. Archive chỉ có một CRC cho cả file, nên người đọc một phần không biết phần đó có đúng không. `index` giải cả archive một lần, kiểm CRC chung, rồi ghi CRC của từng khối ra file riêng; archive không đổi. Mất chỉ mục thì tạo lại được.
@@ -200,17 +204,30 @@ Dùng được cho mọi archive `ts`, có hay không có `-x`, kể cả archiv
 
 **Số cột** phải do bạn cho bằng `-c`: một lần ở `index`, hoặc mỗi lần ở `cut`. Lúc nén drea có tự dò số cột, nhưng để file nhỏ chứ không phải để hiểu bảng: một cột lặp lại sau mỗi 4 số có thể được nén như bảng 4 cột. Dùng số đó thì `cut` có thể trả sai hàng mà không ai biết, nên `index` chỉ in ra để tham khảo. Hàng cuối bị cắt dở không tính là hàng.
 
-Đơn vị nhỏ nhất phải giải là một khối: 65.536 hàng, ít hơn khi bảng rộng hơn 64 cột; với `-x` là 524.288 hàng, ít hơn khi rộng hơn 16 cột, trừ khi đặt `-b`. Lấy một hàng cũng tốn bằng lấy cả khối, và mọi cột đều được giải.
+**Theo thời gian.** `--time CỘT:ĐƠN_VỊ` cho biết cột nào là giờ, đếm từ 0, và nó đếm gì từ 1970: `s`, `ms`, `us` hay `ns`. `index` in ra giờ đầu và giờ cuối: nếu thấy năm vô lý thì đơn vị sai. Cột đếm thứ khác, như số giây từ lúc bật máy, thì bỏ đơn vị; khi đó `--from` và `--to` là số thường.
+
+- Lấy mọi hàng có `--from` ≤ giờ < `--to`, theo thứ tự trong file. Đồng hồ chạy lùi hay hàng ghi muộn vẫn lấy đúng, chỉ có thể phải đọc thêm khối.
+- Ngày viết không kèm múi giờ được hiểu là UTC. Nếu cột ghi giờ địa phương như thể là UTC, cứ viết giờ địa phương và đừng kèm múi giờ.
+- Hàng có giờ là NaN hay vô cực không bao giờ được lấy.
+- Giờ được so dưới dạng float64, đúng như trong cột. Với `ns`, hai số float64 liền nhau quanh năm 2026 cách nhau 256 ns, nên mốc mịn hơn thế không phân biệt được.
+- `cut` tin giờ ghi trong chỉ mục khi chọn khối. Chỉ mục có CRC nên hỏng thì bị phát hiện, còn bị cố ý sửa thì không.
+- Khoảng không có hàng nào thì `cut` báo lỗi, không đụng tới file ra, và cho biết archive có từ giờ nào tới giờ nào.
+
+Đơn vị nhỏ nhất phải giải là một khối: 65.536 hàng, ít hơn khi bảng rộng hơn 64 cột; với `-x` là 524.288 hàng, ít hơn khi rộng hơn 16 cột, trừ khi đặt `-b`. Lấy một hàng cũng tốn bằng lấy cả khối, và mọi cột đều được giải. Với `-x`, bảng dưới nửa triệu hàng chỉ có một khối, nên `cut` không nhanh hơn `d`.
 
 File `.idx`, mọi số đều little-endian:
 
 | Trường | Cỡ |
 |---|---|
-| `DRIX`, phiên bản (1) | 4 + 4 byte |
+| `DRIX`, phiên bản (2) | 4 + 4 byte |
 | cỡ archive; CRC của phần đầu archive tới hết bảng cỡ khối | 8 + 4 byte |
 | số cột (0 là chưa cho), số khối | 4 + 4 byte |
+| cột giờ, đếm từ 1 (0 là không có), đơn vị (0 không có, 1 `s`, 2 `ms`, 3 `us`, 4 `ns`) | 4 + 4 byte |
 | CRC dữ liệu gốc của từng khối | 4 byte mỗi khối |
+| giờ sớm nhất và muộn nhất trong khối, float64, chỉ khi có cột giờ | 16 byte mỗi khối |
 | CRC của mọi thứ ở trên | 4 byte |
+
+Chỉ mục phiên bản 1 (ngày 29/12/2026) bị từ chối; chạy lại `drea index`.
 
 ## Container v3
 

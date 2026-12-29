@@ -83,11 +83,12 @@ Chọn cách nén theo dữ liệu:
 Lấy vài hàng ra khỏi một bảng số đo đã nén, chỉ đọc những khối chứa chúng:
 
 ```bash
-./drea index -c 8 nam-2026.drea  # một lần, bảng 8 cột: kiểm archive rồi ghi nam-2026.drea.idx
-./drea cut --rows 1728000:1736640 nam-2026.drea ngay.f64    # đếm từ 0, không gồm hàng cuối
+./drea index -c 8 --time 0:s nam-2026.drea   # một lần: bảng 8 cột, cột đầu là giờ tính bằng giây
+./drea cut --from 2026-07-20 --to 2026-07-21 nam-2026.drea ngay.f64    # không gồm mốc --to
+./drea cut --rows 1728000:1736640 nam-2026.drea ngay.f64               # hoặc theo số hàng, đếm từ 0
 ```
 
-`cut` kiểm lỗi riêng từng khối nó đọc. Nó chỉ nhận archive `ts`, lấy theo số hàng, chưa lấy theo thời gian hay theo cột ([chi tiết](docs/max-mode.md#lấy-vài-hàng)).
+`cut` kiểm lỗi riêng từng khối nó đọc. Nó chỉ nhận archive `ts`, và chưa lấy riêng vài cột được ([chi tiết](docs/max-mode.md#lấy-vài-hàng)).
 
 `ts`, `-x`, `mp3`, `jpg`, `zip` và trọng số mô hình đọc lại archive từ đĩa rồi so với bản gốc trước khi báo thành công. Chạy `./drea` không tham số để xem mọi tuỳ chọn.
 

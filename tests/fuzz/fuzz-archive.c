@@ -27,19 +27,43 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     /* the same as cut meets it: with an index that fits, whatever the head says */
     arc_t a;
     if (arc_open(&a, path) == 0) {
-        index_t x = {a.size, a.head_crc, 1, a.nblocks, calloc((size_t)a.nblocks + 1, 4), 0, 0};
+        index_t x = {.archive_size = a.size, .head_crc = a.head_crc, .cols = 1 + size % 5, .nblocks = a.nblocks, .time = 1};
+        if (index_alloc(&x) != 0) abort();
+        for (uint32_t i = 0; i < a.nblocks; i++) { x.span[2 * i] = i % 3; x.span[2 * i + 1] = 2; }
+        /* CRCs of what the blocks decode to, as far as they do: past them, cut writes rows */
+        memset(x.crc, 0, (size_t)a.nblocks * 4);
+        wave_t w;
+        if (arc_wave(&a, &w, 1, a.nblocks) == 0) {
+            for (uint32_t i = 0; i < a.nblocks && arc_next(&a, &w, i, i + 1) == 1; i++) x.crc[i] = w.crc[0];
+            wave_free(&w);
+        }
         char *name = index_name(path), out[80], last[64];
         snprintf(out, sizeof out, "%s.out", path);
         snprintf(last, sizeof last, "%llu:", a.orig >= 8 ? (unsigned long long)a.orig / 8 - 1 : 0ull);
         opts_t o = {0};
         o.nthreads = 1; o.quiet = 1;
-        if (!x.crc || !name || index_write(name, &x) != 0) abort();
+        if (!name || index_write(name, &x) != 0) abort();
         o.rows = ":";  cmd_cut(path, out, &o);
         o.rows = last; cmd_cut(path, out, &o);
+        o.rows = NULL; o.from = "1"; cmd_cut(path, out, &o);
         remove(name); remove(out);
-        free(name); free(x.crc);
+        free(name); index_free(&x);
     }
     arc_close(&a);
+    /* and the bytes as an index, whose CRC is made to fit */
+    if (size >= 40) {
+        uint8_t *b = malloc(size);
+        if (!b || !(f = fopen(path, "wb"))) abort();
+        memcpy(b, data, size);
+        put_u32(b, 0x58495244u); put_u32(b + 4, 2);
+        put_u32(b + size - 4, drea_crc32(0, b, size - 4));
+        fwrite(b, 1, size, f);
+        fclose(f);
+        index_t x;
+        index_read(path, get_u32(b + 24) & 0xFFFF, &x);
+        index_free(&x);
+        free(b);
+    }
     remove(path);
     return 0;
 }

@@ -185,3 +185,22 @@ with open(os.path.join(out, "wrong-real-noise.safetensors"), "r+b") as f:       
     f.write(r.randbytes(n))
 with open(os.path.join(out, "wrong-seven-bytes.safetensors"), "wb") as f:
     f.write(b"\x10\0\0\0\0\0\0")
+
+# --- what the table and -x have to get right ---
+row = gauss(1, 512)
+model("same-rows", [bf("a.weight", 600, 512, row * 600)])       # noise that comes again: only the models for bytes see it
+twin = gauss(300, 512)
+model("twins", [bf("a.weight", 300, 512, twin), bf("b.weight", 300, 512, twin)])
+few = list(struct.unpack("<65536H", gauss(64, 1024)))
+for i in range(64):
+    few[i * 1024 + 7] = 0
+model("specials-few", [bf("a.weight", 64, 1024, bits(few))])    # one weight in 1024 is zero: the table still serves
+few[5] = 0x7F80
+model("specials-one-more", [bf("a.weight", 64, 1024, bits(few))])
+# 64 values of the exponent and the top fraction bits are frequent, 400 occur once:
+# more states go to the rare ones than the most frequent one can give up
+often = [(110 + k // 4) << 7 | (k % 4) << 5 for k in range(64)]
+w = [r.choice(often) for _ in range(100000)]
+for k, at in enumerate(r.sample(range(100000), 400)):
+    w[at] = (1 + k // 4) << 7 | (k % 4) << 5
+model("many-rare", [bf("a.weight", 100, 1000, bits([v | r.getrandbits(5) | r.getrandbits(1) << 15 for v in w]))])

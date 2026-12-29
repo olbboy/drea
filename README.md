@@ -38,19 +38,19 @@ Dung lượng tiết kiệm được, càng cao càng tốt:
 | Telemetry **tổng hợp**, 8 file | 90,35% | **90,71%** | 86,51% (`xz -9e`) |
 | CSV cảm biến **thật**, 6 file | 86,60% | **95,43%** | 93,90% (OpenZL có huấn luyện) |
 | Cảm biến **thật**, 12 bảng, để cả bảng trong một file | 93,33% | **94,05%** | 90,93% (Pcodec mức 12) ¹ |
-| Trọng số mô hình bfloat16, 6 mô hình, 21,3 GB | **34,45%** | chưa đo | 33,46% (ZipNN 0.5.4) ² |
+| Trọng số mô hình bfloat16, 6 mô hình, 21,3 GB | 34,10% | **34,46%** | 33,46% (ZipNN 0.5.4) ² |
 
 "Tốt nhất" là tuỳ chọn `-x`, hoặc codec riêng với MP3, JPEG và zip; ba loại này được nhận ra tự động. Đây là số trên tổng của cả nhóm: drea không thắng ở từng file, xem [Giới hạn](#giới-hạn).
 
 ¹ OpenZL **có huấn luyện trước** chỉ chạy xong 10 trong 12 bảng. Trên 10 bảng đó nó đạt 92,45%, `drea -x` 94,39%, `drea` thường 93,42%.
 
-² Sáu mô hình thuộc năm họ, từ 0,5 đến 7,7 GB; drea nhỏ hơn ZipNN 1,2–1,8% ở cả sáu, nhưng ZipNN nén nhanh hơn 2–4 lần và giải nhanh hơn 5–10 lần ([báo cáo](plans/reports/benchmark-261229-0451-drea-bf16-six-models-zipnn-report.md)). Chưa đo DFloat11. Mức giảm khoảng một phần ba là gần trần của mọi cách không mất dữ liệu, vì khoảng nửa số bit của một trọng số là nhiễu ([báo cáo trên một mô hình](plans/reports/benchmark-261229-0251-drea-bf16-weights-codec-report.md)).
+² Sáu mô hình thuộc năm họ, từ 0,5 đến 7,7 GB. Bản thường nhỏ hơn ZipNN 0,9–1,0% ở cả sáu; nó nén cả sáu trong 6,7 giây và giải trong 5,1 giây, ZipNN 8,9 và 4,9 giây. `-x` nhỏ hơn ZipNN 1,2–1,8% và mất 31 giây mỗi chiều ([báo cáo](plans/reports/benchmark-261229-1222-drea-bf16-fast-path-report.md), [so với ZipNN](plans/reports/benchmark-261229-0451-drea-bf16-six-models-zipnn-report.md)). Chưa đo DFloat11. Mức giảm khoảng một phần ba là gần trần của mọi cách không mất dữ liệu, vì khoảng nửa số bit của một trọng số là nhiễu ([báo cáo trên một mô hình](plans/reports/benchmark-261229-0251-drea-bf16-weights-codec-report.md)).
 
 Ngoài dung lượng:
 
 | Điều được hứa | Hiện trạng |
 |---|---|
-| Khôi phục đúng từng byte | 142 test đạt. Trong 2.120 archive bị cố ý phá, không cái nào cho ra dữ liệu sai |
+| Khôi phục đúng từng byte | 146 test đạt. Trong 2.600 archive bị cố ý phá, không cái nào cho ra dữ liệu sai |
 | Nhanh khi cần nhanh | Codec `ts`, file một cột, một luồng: nén 69 MB/s (111 nếu bỏ tự kiểm), giải 160 MB/s. Bốn luồng: 195 và 435 MB/s. Bảng cảm biến thật, một luồng, bỏ tự kiểm: nén 61–69, giải 134–160 MB/s (đo sau, lúc máy ảo nhanh hơn khoảng 20%). File vài chục KB nén chậm hơn nhiều |
 | RAM không tăng theo cỡ file | Codec `ts`, 4 luồng: file 128 MB nén hết 13 MB, file 2 GB hết 14 MB. Bảng 39 cột, 1 GB: 139 MB |
 | Archive giống nhau trên mọi hệ đã thử | Linux x86-64, ARM, macOS và Windows trùng từng byte trên 190 file mẫu |
@@ -109,7 +109,7 @@ Không khối nào cần khối bên cạnh. Nhờ vậy nén và giải chia đ
 | `jpg` | JPEG | tháo lớp Huffman, đoán hệ số từ khối lân cận, biên khối và các kênh khác |
 | `csv` | bảng CSV, chỉ với `-x` | giữ nguyên chữ, xếp theo cột, đoán ô kế tiếp từ hàng trên, cột liên quan và đồng hồ |
 | `zip` | zip, docx, xlsx, pptx, jar, gzip, PNG | mở ra nén phần ruột, đoán lại các lựa chọn của bộ nén gốc và chỉ ghi chỗ sai; biết sẵn khuôn mẫu của file Office; PNG có mô hình điểm ảnh riêng |
-| `bf16` | trọng số bfloat16 trong file safetensors | đoán số mũ từ độ lớn trung bình của hàng và của cột; dấu và các bit thấp là nhiễu nên chép nguyên |
+| `bf16` | trọng số bfloat16 trong file safetensors | đếm trong từng khối xem mỗi số mũ hay gặp đến đâu rồi mã hoá bằng một lần tra bảng; với `-x` thì đoán số mũ từ độ lớn trung bình của hàng và của cột; dấu và các bit thấp là nhiễu nên chép nguyên |
 
 `-x` thay phần mã hoá của ba codec đầu bằng **trộn context**: khoảng 20 dự đoán cho mỗi bit, một mạng nhỏ học trọng số ngay trong lúc chạy. Tất cả dùng số nguyên, nên archive không đổi theo trình dịch hay máy đã thử.
 
@@ -134,7 +134,7 @@ Chi tiết: [chế độ thường](docs/drea-compressor.md), [chế độ tỷ 
 - **Dữ liệu đang là CSV thì cứ để nguyên và dùng `-x`,** nếu cần nhỏ nhất. Trên 5 file đo được cả hai dạng, tổng nhỏ hơn 12% so với cách tốt nhất nén các con số, dù ở 2 file thì lớn hơn 1–2%. CSV không có `-x` thì drea vẫn thua `xz` và `zstd -19`.
 - **File Office: nhỏ lợi nhiều, lớn lợi ít.** File dưới 50 KB giảm 72,0%, trên 200 KB giảm 60,4%.
 - **PNG kèm nhiều dữ liệu ngoài điểm ảnh lợi ít.** drea giữ lại từng byte của file, còn WebP và JPEG XL bỏ phần đó. Trên 87 ảnh, drea lớn hơn WebP ở 14 file, phần lớn vì lý do này.
-- **Trọng số mô hình: mới có bfloat16 trong safetensors, và chậm hơn ZipNN.** Đi từ file đến file, ZipNN nén nhanh hơn 2,1–4,1 lần và giải nhanh hơn 4,6–9,8 lần; drea nhỏ hơn 1,5% và dùng 130 MB RAM bất kể cỡ file. Kiểu float16, float32 và định dạng GGUF đi đường `lz` như trước; trên file bfloat16 đã đo, đường đó mất 93 giây thay vì 4 giây. Trọng số ngẫu nhiên nhưng lặp lại y hệt ở gần nhau thì `-k lz` nhỏ hơn. Archive phải giải ra file rồi mới nạp được mô hình: drea không chạy mô hình từ dạng nén.
+- **Trọng số mô hình: mới có bfloat16 trong safetensors.** Bản thường nhanh ngang ZipNN trên tổng sáu mô hình, nhưng ZipNN vẫn giải nhanh hơn 1,4–1,7 lần ở bốn mô hình dưới 3,5 GB. `-x` nhỏ thêm 0,5%, nén chậm hơn 4,5 lần và giải chậm hơn 6 lần. Con số 0,5% đo trên trọng số đã huấn luyện: file tự sinh có hàng hay cột khác thang rõ rệt thì bản thường lớn hơn `-x` tới 28%. Trọng số ngẫu nhiên nhưng lặp lại y hệt ở gần nhau thì bản thường không thấy; `-x` thấy khi hơn 1/4 khối lặp, ít hơn thì `-k lz` nhỏ hơn. Nén dùng 170–230 MB RAM, giải 130 MB, bất kể cỡ file. Kiểu float16, float32 và định dạng GGUF đi đường `lz` như trước; trên file bfloat16 đã đo, đường đó mất 93 giây thay vì 1 giây. Archive phải giải ra file rồi mới nạp được mô hình: drea không chạy mô hình từ dạng nén.
 - **Trùng lặp ở rất xa nhau bị bỏ lỡ** vì mỗi khối được nén độc lập. Đây là đánh đổi có chủ ý.
 
 **An toàn và nền tảng**
@@ -164,7 +164,7 @@ Nếu còn dùng một bản `pp` cũ ở nơi khác, nó có thể không đọ
 
 | Lệnh | Việc |
 |---|---|
-| `make test` | 142 test khôi phục, có cả archive bị phá |
+| `make test` | 146 test khôi phục, có cả archive bị phá |
 | `make test-san` | chạy lại các test đó trên bản dừng ngay ở mọi truy cập sai hay phép tính không xác định |
 | `make test-fuzz` | phá bộ giải dưới ASan và UBSan |
 | `make fuzz` | fuzz theo độ phủ bằng libFuzzer, cần clang |

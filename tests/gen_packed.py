@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""gen_packed.py <dir> [small] — JPEG, zip, gzip and PNG files, whole and damaged;
+"""gen_packed.py <dir> [small] — JPEG, zip, gzip, PNG and GIF files, whole and damaged;
 with `small`, a few hundred bytes each, for fuzzers.
 
 Standard library only, so the JPEGs come from a little encoder below. It is not
@@ -509,3 +509,151 @@ put("n-small.png", noisy(127, 129, 2, 8, 1))
 put("n-mixed.zip", archive([("%d.png" % i, p) for i, p in enumerate([NOISY[1], photo, NOISY[1], NOISY[0], photo, NOISY[3]])]))
 for i in range(8):                                                   # the fuzzers take these for photographs
     put("n-tiny-%d.png" % i, noisy(12, 9, (0, 2, 4, 6)[i // 2], 8 << i % 2, i % 3))
+
+# ---------------- GIF, by encoders of different habits ----------------
+
+grng = random.Random(44)
+
+
+def lzw(px, bits, room=4096, clear=True, short=0, end=True, wipe=False, block=255, extra=b""):
+    """The data of an image. room: codes in the table when it is thrown away, if `clear`;
+    short: one code in so many stands for less than it could; wipe: also thrown away at the end."""
+    out, acc, nacc = bytearray(), 0, 0
+    stop, width = (1 << bits) + 1, bits + 1
+
+    def put_code(c):
+        nonlocal acc, nacc
+        acc |= c << nacc
+        nacc += width
+        while nacc >= 8:
+            out.append(acc & 255)
+            acc >>= 8
+            nacc -= 8
+
+    table, told, made = {bytes([i]): i for i in range(1 << bits)}, stop, stop + 1
+    put_code(stop - 1)
+    at = 0
+    while at < len(px):
+        n = 1
+        while at + n < len(px) and px[at:at + n + 1] in table:
+            n += 1
+        if short and n > 1 and grng.randrange(short) == 0:
+            n -= 1
+        put_code(table[px[at:at + n]])
+        told += told < 4096                           # codes that a decoder knows by now
+        if told == 1 << width and width < 12:
+            width += 1
+        if at + n < len(px) and made < 4096:
+            table.setdefault(px[at:at + n + 1], made)
+            made += 1
+        at += n
+        if clear and made >= room and at < len(px):
+            put_code(stop - 1)
+            table, told, made, width = {bytes([i]): i for i in range(1 << bits)}, stop, stop + 1, bits + 1
+    if wipe:
+        put_code(stop - 1)
+        width = bits + 1
+    if end:
+        put_code(stop)
+    if nacc:
+        out.append(acc & 255)
+    out += extra
+    return bytes([bits]) + b"".join(bytes([len(out[i:i + block])]) + out[i:i + block] for i in range(0, len(out), block)) + b"\0"
+
+
+def colours(n, seed):
+    r = random.Random(seed)
+    return b"".join(bytes([i * 255 // n, (i * 3 + r.randrange(9)) % 256, 255 - i * 200 // n]) for i in range(n))
+
+
+def drawn(w, h, n, seed):
+    """Flat areas, a slope and some noise, in n colours."""
+    r = random.Random(seed)
+    return bytes(((x // 11 + y // 9) * 5 if (x // 23 + y // 17) % 2 else (x + y) // 3 + r.randrange(3)) % n for y in range(h) for x in range(w))
+
+
+def interlaced(px, w, h):
+    return b"".join(px[y * w:y * w + w] for a, b in ((0, 8), (4, 8), (2, 4), (1, 2)) for y in range(a, h, b))
+
+
+def gif(w, h, frames, bits=8, shared=True, tail=b"\x3b", sign=b"GIF89a"):
+    """frames: (pixels, options of lzw, own colours, interlaced, the colour that is none)."""
+    out = sign + struct.pack("<HHBBB", w, h, (0x80 | bits - 1) if shared else 0, 0, 0) + (colours(1 << bits, 1) if shared else b"")
+    for i, (px, how, own, laced, none) in enumerate(frames):
+        if none is not None or len(frames) > 1:
+            out += b"\x21\xf9\x04" + bytes([1 if none is not None else 0, 7, 0, none or 0]) + b"\0"
+        out += b"\x2c" + struct.pack("<HHHHB", 0, 0, w, h, (0x80 | bits - 1 if own else 0) | (0x40 if laced else 0))
+        out += colours(1 << bits, 50 + i) if own else b""
+        out += lzw(interlaced(px, w, h) if laced else px, max(2, bits), **how)
+    return out + tail
+
+
+GW, GH = (31, 13) if SMALL else (190, 141)
+one = lambda px, how=None, **k: gif(GW, GH, [(px, how or {}, False, False, None)], **k)
+gpx = drawn(GW, GH, 256, 1)
+plain_gif = one(gpx)
+put("g-plain.gif", plain_gif)
+put("g-87.gif", one(gpx, sign=b"GIF87a"))
+put("g-laced.gif", gif(GW, GH, [(gpx, {}, False, True, None)]))
+put("g-own.gif", gif(GW, GH, [(gpx, {}, True, False, 3)], shared=False))
+for b in (1, 2, 3, 4, 7):
+    put("g-bits%d.gif" % b, one(drawn(GW, GH, 1 << b, b), bits=b))
+put("g-kept-table.gif", one(gpx, {"clear": False}))
+put("g-early.gif", one(gpx, {"room": 4095}))
+put("g-often.gif", one(gpx, {"room": 700}))
+put("g-short.gif", one(gpx, {"short": 90}))
+put("g-no-end.gif", one(gpx, {"end": False}))
+put("g-wipe.gif", one(gpx, {"wipe": True}))
+put("g-block254.gif", one(gpx, {"block": 254}))
+put("g-extra.gif", one(gpx, {"extra": b"\0"}))
+put("g-odd-extra.gif", one(gpx, {"extra": b"\1\2"}))
+put("g-no-lzw.gif", one(gpx, {"short": 1}))
+moving = [bytearray(gpx) for _ in range(4)]
+for i, f in enumerate(moving):
+    for y in range(3, 9):
+        f[y * GW + i * 5:y * GW + i * 5 + 9] = bytes([200 + i]) * 9
+put("g-moving.gif", gif(GW, GH, [(bytes(f), {}, i == 2, i == 1, 9 if i else None) for i, f in enumerate(moving)],
+                        tail=b"\x21\xfe\x0ccomment here\0\x21\xff\x0bNETSCAPE2.0\x03\1\0\0\0\x3b"))
+put("g-mixed.gif", gif(GW, GH, [(gpx, {}, False, False, None), (gpx, {"extra": b"\5"}, True, False, None), (gpx, {}, False, False, None)]))
+put("g-dot.gif", gif(1, 1, [(b"\0", {}, False, False, 0)], bits=1))
+put("g-short-of-pixels.gif", one(gpx[:-5]))
+put("g-tail.gif", plain_gif + grng.randbytes(500))
+put("g-no-trailer.gif", plain_gif[:-1])
+put("g-cut.gif", plain_gif[:len(plain_gif) * 2 // 3])
+put("g-in.docx", archive([("word/document.xml", xml), ("word/media/image1.gif", plain_gif)], zipfile.ZIP_STORED))
+put("g-twice.bin", plain_gif + plain_gif)
+for i in range(4):
+    b = bytearray(gif(GW, GH, [(bytes(f), {}, True, False, 1) for f in moving[:2]]))
+    for _ in range(1 + i):
+        b[grng.randrange(6, len(b))] ^= 1 << grng.randrange(8)
+    put("g-flip%d.gif" % i, bytes(b))
+
+# ---------------- a workbook ----------------
+
+
+def sheet(rows, seed):
+    """Columns that count, that repeat, that point to strings in order, and numbers."""
+    r, names, out, price = random.Random(seed), 0, [], 100.0
+    for y in range(1, rows + 1):
+        price += r.randrange(-50, 51) / 100
+        out.append('<row r="%d" spans="1:6"><c r="A%d"><v>%d</v></c><c r="B%d" s="4" t="s"><v>%d</v></c><c r="C%d" s="2"><v>%s</v></c>'
+                   '<c r="D%d" t="s"><v>%d</v></c><c r="E%d" s="3"><f>C%d*2</f><v>%s</v></c>%s</row>'
+                   % (y, y, 41000 + y, y, 9 + names, y, round(price, 2), y, r.randrange(4), y, y, round(price * 2, 2),
+                      '<c r="F%d" s="5"/>' % y if y % 3 else ""))
+        names += 1
+    return ("<?xml version=\"1.0\"?><worksheet><sheetData>%s</sheetData></worksheet>" % "".join(out)).encode()
+
+
+strings = "<sst>%s</sst>" % "".join("<si><t>%s</t></si>" % rng.choice(words).decode() for _ in range(9))
+xlsx = archive([("xl/workbook.xml", b"<workbook><sheets><sheet name=\"One\"/></sheets></workbook>"), ("xl/sharedStrings.xml", strings.encode()),
+                ("xl/worksheets/sheet1.xml", sheet(12 if SMALL else 900, 3)), ("xl/worksheets/sheet2.xml", sheet(5 if SMALL else 300, 4))])
+put("x-sheet.xlsx", xlsx)
+put("x-cut.xlsx", xlsx[:len(xlsx) * 3 // 4])
+
+# records of 24 bytes, next to a workbook and next to something else
+r, at, records = random.Random(5), 100000, b""
+for i in range(40 if SMALL else 4000):
+    at += r.randrange(-50, 60)
+    records += struct.pack("<IiiiiI", i, at, at + r.randrange(20), at * 3, 100 + r.randrange(5), 0x11223344)
+for name, main in (("x-records.xlsx", "xl/workbook.xml"), ("x-records.zip", "my/workbook.xml")):
+    put(name, archive([(main, b"<workbook/>"), ("media/data.bin", records)]))

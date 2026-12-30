@@ -5,6 +5,7 @@
  */
 #include "codec_cm.h"
 #include "cm_avx2.h"
+#include "cm_grid.h"
 #include "cm_lines.h"
 #include "cm_xml.h"
 #include <stdlib.h>
@@ -38,6 +39,8 @@ typedef struct {
 
     int   text;                    /* read stretches without a row length as XML */
     xml_t xml;
+    int   sheet;                   /* and look for tables in it; learns a little faster, too */
+    grid_t grid;
 
     int       jump;                /* repeats may be followed in one go */
     void    (*tell)(void *arg, size_t done);
@@ -205,12 +208,12 @@ CM_V void sum_v(const int32_t *x, int32_t *const *w, int32_t *o) {
         o[s] = v_st(v_sum(a));
     }
 }
-CM_V void learn_v(model_t *m, say_t *y, int node, int b, int c0, int bit, int32_t *const *w, const int32_t *x, const int32_t *err) {
+CM_V void learn_v(model_t *m, say_t *y, int node, int b, int c0, int bit, int memory, int32_t *const *w, const int32_t *x, const int32_t *err) {
     for (int s = 0; s < NSETS; s++) if (!cm_idle(err[s])) v_train(w[s], x, NIN8, err[s]);
     cm_slot_t s[NCTX8] = {0};
     int32_t rate[NCTX8] = {0};
     for (int k = 0; k < NCTX; k++) { s[k] = y->line[k][node]; rate[k] = cm_rate_tab[s[k] & 1023]; }
-    const __m256i late = _mm256_set1_epi32(30), first = _mm256_setr_epi32(250, 250, 250, 30, 30, 30, 30, 30);
+    const __m256i late = _mm256_set1_epi32(memory), first = _mm256_setr_epi32(250, 250, 250, memory, memory, memory, memory, memory);
     for (int j = 0; j < 3; j++) v_store(s + 8 * j, v_update(v_load(s + 8 * j), v_load(rate + 8 * j), bit, j ? late : first));
     for (int k = 0; k < NCTX; k++) y->line[k][node] = s[k];
     for (int k = 0; k < NCTX; k++)
@@ -230,6 +233,8 @@ static int code_block(model_t *m, uint8_t *buf, size_t from, size_t n, int strid
     const int dec = m->ac.dec, text = m->text && stride == 4 && unit == 1, data = m->text && stride == 4 && unit == CMC_DATA;
     if (data) unit = 1;
     xml_t *xml = &m->xml;
+    grid_t *grid = &m->grid;
+    const int memory = text && m->sheet ? 250 : 30;     /* how many bits a slot goes by */
 
     for (size_t i = from; i < n; i++) {
         if (m->tell && i && i % 32768 == 0) m->tell(m->arg, i);
@@ -240,11 +245,15 @@ static int code_block(model_t *m, uint8_t *buf, size_t from, size_t n, int strid
         if (again) ;
         else if (is_word(c1)) word = (word + (uint32_t)(c1 >= 'A' && c1 <= 'Z' ? c1 + 32 : c1) + 1) * 0x2F0B4C47u;
         else if (word) { word2 = word1; word1 = word; word = 0; }
-        if (m->text && i && !again) xml_step(xml, c1, (int)(c4 >> 8 & 255), (uint32_t)i);
+        if (m->text && i && !again) {
+            xml_step(xml, c1, (int)(c4 >> 8 & 255), (uint32_t)i);
+            if (m->sheet) grid_step(grid, xml, c1, (uint32_t)i);
+        }
         if (!again) num = c1 >= '0' && c1 <= '9' ? num + 1 : 0;
         uint32_t up = B(stride), upup = B(2 * stride), upl = B(stride + unit), upr = B(stride - unit);
         uint32_t col = (uint32_t)((i - from) % (size_t)stride);
         uint32_t left = B(unit), grad = left + up - upl;
+        uint32_t count = 0;                             /* which guesses there are at a number */
         uint32_t c[NCTX] = {
             0, c4 & 0xFF, c4 & 0xFFFF, c4 & 0xFFFFFF, c4,
             c4 * 31 + (c8 & 0xFF) * 0x01000193u + 1, cm_hash(c4, c8 & 0xFFFF), cm_hash(c4, c8),
@@ -264,6 +273,18 @@ static int code_block(model_t *m, uint8_t *buf, size_t from, size_t n, int strid
             c[19] = cm_hash(xml->key, (uint32_t)(xml->pos < 40 ? xml->pos : 40)) + 1;
             col = (uint32_t)(xml->kind * 16 + (xml->pos < 15 ? xml->pos : 15));
             up = was & 255;
+            if (m->sheet) {
+                const uint32_t next = grid_says(grid, &grid->next), more = grid_says(grid, &grid->more);
+                count = (next != 0) + 2 * (more != 0) + 4 * (next && next == more);
+                if (count) c[13] = cm_hash(next << 8 | more, (uint32_t)(grid->run < 3 ? grid->run : 3)) + 5;
+                c[10] = cm_hash(xml->key, word) + 10;
+                if (grid->cell) {
+                    const uint32_t over = grid->above ? buf[grid->above] | (uint32_t)buf[grid->above + 1 < i ? grid->above + 1 : i - 1] << 8 | 1u << 16 : 0;
+                    c[11] = cm_hash(grid->key, xml->seen);
+                    c[12] = cm_hash(over, (uint32_t)(c1 | xml->kind << 8)) + 3;
+                    up = over & 255;
+                }
+            }
         } else if (data) col += 128;
         for (int k = 0; k < NCTX; k++) ctx[k] = cm_hash(c[k], (uint32_t)k * 0x3D4D51CBu + 1);
 
@@ -291,7 +312,10 @@ static int code_block(model_t *m, uint8_t *buf, size_t from, size_t n, int strid
                 int c = buf[i++] = buf[mptr++], before = buf[i - 2];
                 if (is_word(c)) word = (word + (uint32_t)(c >= 'A' && c <= 'Z' ? c + 32 : c) + 1) * 0x2F0B4C47u;
                 else if (word) { word2 = word1; word1 = word; word = 0; }
-                if (m->text && i < n) xml_step(xml, c, before, (uint32_t)i);     /* or the next stretch does */
+                if (m->text && i < n) {                                          /* or the next stretch does */
+                    xml_step(xml, c, before, (uint32_t)i);
+                    if (m->sheet) grid_step(grid, xml, c, (uint32_t)i);
+                }
                 num = c >= '0' && c <= '9' ? num + 1 : 0;
                 if (k + 1 < len) m->mtab[cm_hash(B(1) | B(2) << 8 | B(3) << 16 | B(4) << 24, B(5) | B(6) << 8) >> (32 - m->mbits)] = (uint32_t)i;
             }
@@ -357,7 +381,7 @@ static int code_block(model_t *m, uint8_t *buf, size_t from, size_t n, int strid
             for (int k = NIN; k < NIN8; k++) x[k] = 0;
 
             int sel[NSETS] = {
-                c0, 256 + c1, live ? 1 + run : 0, sure * 8 + b,
+                c0 + 256 * (int)count, 256 + c1, live ? 1 + run : 0, sure * 8 + b,
                 (int)(col < 255 ? col : 255) * 8 + b, (int)(up >> 1) * 8 + b,
             };
             if (sel[1] > 2047) sel[1] = 2047;
@@ -383,17 +407,17 @@ static int code_block(model_t *m, uint8_t *buf, size_t from, size_t n, int strid
 
             int t = bit ? 65535 : 0;
             int32_t err[NSETS];
-            for (int s = 0; s < NSETS; s++) err[s] = (t - cm_squash(o[s])) >> 1;
+            for (int s = 0; s < NSETS; s++) err[s] = m->sheet ? (t - cm_squash(o[s])) * 3 / 4 : (t - cm_squash(o[s])) >> 1;
             cm_train(wf, o, NSETS, (t - p) >> 3);
             cm_apm_update(&a0, bit, 6);
             cm_apm_update(&a1, bit, 6);
 #ifdef CM_AVX2
-            if (v8) learn_v(m, &y, node, b, c0, bit, w, x, err);
+            if (v8) learn_v(m, &y, node, b, c0, bit, memory, w, x, err);
 #endif
             if (!v8) {
                 for (int s = 0; s < NSETS; s++) if (!cm_idle(err[s])) cm_train(w[s], x, NIN, err[s]);
                 for (int k = 0; k < NCTX; k++) {
-                    cm_slot_update(&line[k][node], bit, k < 3 ? 250 : 30);
+                    cm_slot_update(&line[k][node], bit, k < 3 ? 250 : memory);
                     if (rexp[k] >= 0) cm_slot_update(rslot[k], bit == rexp[k], 1000);
                 }
             }
@@ -483,7 +507,7 @@ size_t cmc_encode_segs(int how, size_t most, const uint8_t *dict, size_t nd, con
     uint8_t *buf = malloc(n + nd + 1);
     size_t r = 0;
     if (m && buf) {
-        m->text = how & CMC_XML; m->left = ~(size_t)0;
+        m->text = how & CMC_XML; m->sheet = how & CMC_GRID; m->left = ~(size_t)0;
         if (nd) memcpy(buf, dict, nd);
         if (n) memcpy(buf + nd, in, n);
         if (!learn(m, buf, nd)) {
@@ -502,7 +526,7 @@ int cmc_decode_segs(int how, size_t most, const uint8_t *dict, size_t nd, const 
     uint8_t *buf = malloc(n + nd + 1);
     int rc = -1;
     if (m && buf) {
-        m->text = how & CMC_XML; m->left = ~(size_t)0;
+        m->text = how & CMC_XML; m->sheet = how & CMC_GRID; m->left = ~(size_t)0;
         if (nd) memcpy(buf, dict, nd);
         if (!learn(m, buf, nd)) {
             cm_dec_init(&m->ac, in, inlen);

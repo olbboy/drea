@@ -24,6 +24,8 @@ void    pixc_limit(pixc_t *m, size_t most);
 int     pixc_code(pixc_t *m, cm_ac_t *ac, const pix_shape_t *s, uint8_t *rows);
 /* The same for the colours of a palette, three bytes each. */
 int     pixc_palette(pixc_t *m, cm_ac_t *ac, uint8_t *rgb, size_t n);
+/* Colours that both sides know already. */
+void    pixc_colours(pixc_t *m, const uint8_t *rgb, size_t n);
 /* And how opaque they are; colours past n are entirely. */
 void    pixc_alpha(pixc_t *m, const uint8_t *alpha, size_t n);
 

@@ -26,11 +26,13 @@ int cmc_stride(const uint8_t *in, size_t n);       /* a likely row length */
 #define CMC_MAX_STRIDE (1 << 20)
 typedef struct { size_t len; int stride, unit; } cmc_seg_t;
 /* `how`, part of the format. XML: stretches of stride 4 are read as such, unless
- * their unit says that they are DATA of some other kind. JUMP: long repeats are
+ * their unit says that they are DATA of some other kind. GRID, along with XML: and
+ * their tables are followed cell by cell (see cm_grid.h). JUMP: long repeats are
  * followed to their end at once, and at most `most` bytes are coded one by one,
  * which is what takes the time. */
 #define CMC_XML  1
 #define CMC_JUMP 2
+#define CMC_GRID 4
 #define CMC_DATA 2
 size_t cmc_encode_segs(int how, size_t most, const uint8_t *dict, size_t nd, const uint8_t *in, size_t n,
                        const cmc_seg_t *seg, size_t nseg, uint8_t *out, size_t cap);

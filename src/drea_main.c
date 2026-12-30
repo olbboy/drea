@@ -1321,7 +1321,7 @@ static void usage(void) {
         "       vid = raw planar video (MED spatial, temporal or motion prediction)\n"
         "       mp3 = MP3, rebuilt bit for bit on restore (slow, like -x)\n"
         "       jpg = JPEG, likewise\n"
-        "       zip = zip, docx, xlsx, jar, gzip, PNG: opened, and rebuilt bit for bit\n"
+        "       zip = zip, docx, xlsx, jar, gzip, PNG, GIF: opened, and rebuilt bit for bit\n"
         "       bf16 = the bfloat16 weights of a model in a safetensors file (fast; -x\n"
         "              tries a model of them as well: a fifth as fast, 0.5%% smaller)\n"
         "       omitted: Y4M, MP3, JPEG and zip are recognised by content (the last two\n"
@@ -1349,7 +1349,7 @@ static void usage(void) {
         "honesty notes:\n"
         "  no universal ratio is claimed or possible (pigeonhole principle).\n"
         "  already-compressed input stays at ~1.0x unless drea can take it apart, as it\n"
-        "  can MP3, JPEG and deflate (zip, docx, gzip, PNG). -k vid is for RAW video.\n",
+        "  can MP3, JPEG, GIF and deflate (zip, docx, gzip, PNG). -k vid is for RAW video.\n",
         MAX_THREADS);
 }
 

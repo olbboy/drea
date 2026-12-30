@@ -1,9 +1,9 @@
 /* codec_pack.h — looks inside data that is already compressed.
  *
- * A zip, a docx, a PNG or a JPEG looks like noise from outside. This finds the
+ * A zip, a docx, a PNG, a GIF or a JPEG looks like noise from outside. This finds the
  * JPEG images and deflate streams in a block, wherever they are, undoes their
  * last stage, and codes what comes out: coefficients with codec_jpg, the
- * choices of the deflate encoder with codec_dfl, and everything else, the
+ * choices of the deflate encoder with codec_dfl, pixels with codec_pix, and everything else, the
  * bytes in between included, with codec_cm as one text. What comes out of a
  * deflate stream is searched again, so a photo in a docx is found too. */
 #ifndef DREA_CODEC_PACK_H

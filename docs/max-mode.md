@@ -87,7 +87,7 @@ File hỏng, bị cắt, nối nhau hay lẫn rác vẫn khôi phục đúng t�
 
 `codec_jpg.c` mã hoá hệ số theo thứ tự: 49 hệ số bên trong, hàng đầu, cột đầu, cuối cùng mới tới DC. Mỗi vị trí tần số có một bộ dự đoán bình phương tối thiểu cho **giá trị có dấu**, lấy từ bốn khối lân cận, độ liên tục qua biên khối, độ sáng ở cùng chỗ và kênh màu kia. Nhờ vậy đoán được cả dấu, thứ mà các bộ nén JPEG khác thường lưu gần như nguyên.
 
-## Zip, docx, gzip, PNG
+## Zip, docx, gzip, PNG, GIF
 
 `codec_pack.c` tìm JPEG và luồng deflate ở bất cứ đâu trong block, tháo tới 6 lớp lồng nhau. Kết quả gồm ba phần: một **bản kế hoạch** ghi cách ghép lại, một **văn bản** gồm mọi byte thường và mọi nội dung đã bung, và luồng số học chứa hệ số JPEG cùng sai lệch deflate. Dữ liệu trông như ngẫu nhiên (video, mã hoá) được để riêng, không phí thời gian mô hình hoá.
 
@@ -107,11 +107,17 @@ File PNG được nhận ra nguyên vẹn, kể cả khi nằm trong docx hay zi
 
 Mô hình hiểu mọi loại màu và độ sâu từ 1 tới 16 bit. Ảnh interlace, hoặc file có CRC sai hay điểm ảnh không hợp lệ, đi đường cũ. PNG ghi hoạ tiết thẳng vào phần hiệu của bộ lọc (chưa gặp ở ảnh thật nào đã đo) sẽ nén kém hơn trước.
 
+### GIF
+
+GIF nén điểm ảnh bằng LZW: mỗi mã thay cho một chuỗi điểm ảnh đã gặp. `gif_lzw.c` gỡ lớp đó ra, điểm ảnh đi vào mô hình của PNG có bảng màu, kể cả ảnh interlace và ảnh động. Bộ nén GIF chỉ có vài chỗ được tự chọn, nên chỉ cần ghi lại những chỗ đó: xoá bảng mã khi nào, mã nào ngắn hơn mức có thể, và dữ liệu cắt thành khối bao nhiêu byte. Khung nào không dựng lại được y hệt thì giữ nguyên khung đó, các khung khác vẫn được mở. File có các khối dài ngắn khác nhau chưa mở được.
+
 ### File Office
 
 docx, xlsx và pptx nào cũng chép lại cùng một bộ theme, kiểu chữ và tên thẻ. `office_dict.h` chứa sẵn phần chung đó (18–30 KB cho mỗi loại). Mô hình đọc nó trước khi bắt đầu, nên file nhỏ không phải kể lại từ đầu. Mất thêm 0,1–0,5 giây cho mỗi chiều.
 
 Với các file này, mô hình byte còn biết mình đang ở đâu trong XML (`cm_xml.h`): thẻ nào đang mở, thuộc tính nào, và lần trước cùng chỗ đó đã ghi gì. JPEG, PNG và zip thường không dùng phần này, archive của chúng không đổi.
+
+Với bảng tính, `cm_grid.h` cho mô hình biết thêm hai điều: ô cùng cột ở hàng trên ghi gì, và con số sắp tới sẽ là bao nhiêu nếu nó tăng đều, như số hàng, địa chỉ ô, hay số thứ tự của chuỗi chữ. Trước đây các đoạn XML dài còn bị đoán là dữ liệu có hàng dài cố định, nên mô hình bỏ mất phần hiểu XML đúng ở những bảng tính lớn; nay file Office không bị đoán như vậy nữa.
 
 ### Đoạn lặp dài và giới hạn an toàn
 
@@ -243,7 +249,7 @@ Bản `pp` cũ từ chối file v3 bằng thông báo rõ ràng. Bản đã bi�
 
 | Lệnh | Kiểm gì |
 |---|---|
-| `make test` | round-trip của mọi codec và chế độ, MP3 nhiều kiểu kể cả file hỏng, chạy 1 và 4 luồng ra cùng byte, JPEG/zip/PNG (mọi loại màu và độ sâu) và 28 kiểu bảng CSV tự sinh, lành và hỏng, 63 file trọng số trong đó 26 file có header sai, nén cả hai cách, `cut` so với đúng đoạn của bản gốc, 1.960 archive bị làm hỏng |
+| `make test` | round-trip của mọi codec và chế độ, MP3 nhiều kiểu kể cả file hỏng, chạy 1 và 4 luồng ra cùng byte, JPEG/zip/PNG (mọi loại màu và độ sâu)/GIF (mười thói quen của bộ nén) và 28 kiểu bảng CSV tự sinh, lành và hỏng, 63 file trọng số trong đó 26 file có header sai, nén cả hai cách, `cut` so với đúng đoạn của bản gốc, 2.720 archive bị làm hỏng |
 | `make test-fuzz` | bộ giải v3 dưới ASan + UBSan với block bị phá ngẫu nhiên |
 | `make test-san` | mọi test ở trên, chạy trên bản có ASan và UBSan |
 | `make fuzz` | năm bộ libFuzzer: bộ giải block, bộ đọc archive, khứ hồi, lớp đóng gói JPEG/zip, và file trọng số với header bất kỳ, có và không có `-x` |

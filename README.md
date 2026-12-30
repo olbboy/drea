@@ -1,6 +1,6 @@
 # drea
 
-**drea** là bộ nén không mất dữ liệu, hiểu được thứ nó đang nén. Nó tháo JPEG, MP3, PNG, file Office, bảng CSV, video thô và số đo cảm biến ra theo đúng cấu trúc của từng loại, rồi khi giải nén dựng lại đúng từng byte.
+**drea** là bộ nén không mất dữ liệu, hiểu được thứ nó đang nén. Nó tháo JPEG, MP3, PNG, GIF, file Office, bảng CSV, video thô và số đo cảm biến ra theo đúng cấu trúc của từng loại, rồi khi giải nén dựng lại đúng từng byte.
 
 Viết bằng C99 thuần, khoảng 20.000 dòng, không cần thư viện ngoài. Mã nguồn công khai, **miễn phí cho mục đích phi thương mại**; dùng trong kinh doanh cần [giấy phép thương mại](COMMERCIAL.md).
 
@@ -28,8 +28,8 @@ Dung lượng tiết kiệm được, càng cao càng tốt:
 |---|---:|---:|---:|
 | JPEG từ Scratch, 54 ảnh | 2,87% | **22,19%** | 18,30% (Lepton) |
 | JPEG từ endless-sky, 18 ảnh | 0,99% | **20,68%** | 15,24% (Lepton) |
-| docx, xlsx, pptx **thật**, 84 file | – | **62,02%** | 48,10% (preflate + Lepton + `zpaq -m5`) |
-| PNG **thật**, 87 ảnh | – | **49,90%** | 35,13% (JPEG XL, chỉ giữ điểm ảnh) |
+| docx, xlsx, pptx **thật**, 84 file | – | **63,79%** | 58,99% (precomp + `paq8px -8T`) |
+| PNG **thật**, 87 ảnh | – | **49,90%** | 42,36% (`paq8px -8`, có hoặc không có precomp) |
 | PNG ảnh chụp 4–12,5 megapixel, 14 ảnh | – | **43,14%** | 32,31% (JPEG XL, chỉ giữ điểm ảnh) |
 | MP3 độc lập, 15 file | 0,68% | **18,05%** | 15,21% (dx-audio V2) |
 | MP3 của dx-audio, 10 file | 10,29% | **28,24%** | 26,78% (dx-audio V2) |
@@ -50,12 +50,12 @@ Ngoài dung lượng:
 
 | Điều được hứa | Hiện trạng |
 |---|---|
-| Khôi phục đúng từng byte | 146 test đạt. Trong 2.600 archive bị cố ý phá, không cái nào cho ra dữ liệu sai |
+| Khôi phục đúng từng byte | 166 test đạt. Trong 2.720 archive bị cố ý phá, không cái nào cho ra dữ liệu sai |
 | Nhanh khi cần nhanh | Codec `ts`, file một cột, một luồng: nén 69 MB/s (111 nếu bỏ tự kiểm), giải 160 MB/s. Bốn luồng: 195 và 435 MB/s. Bảng cảm biến thật, một luồng, bỏ tự kiểm: nén 61–69, giải 134–160 MB/s (đo sau, lúc máy ảo nhanh hơn khoảng 20%). File vài chục KB nén chậm hơn nhiều |
 | RAM không tăng theo cỡ file | Codec `ts`, 4 luồng: file 128 MB nén hết 13 MB, file 2 GB hết 14 MB. Bảng 39 cột, 1 GB: 139 MB |
 | Archive giống nhau trên mọi hệ đã thử | Linux x86-64, ARM, macOS và Windows trùng từng byte trên 190 file mẫu |
 
-Số từng file nằm trong các báo cáo: [file Office](plans/reports/benchmark-261226-1100-pied-piper-office-report.md) và [ảnh chụp màn hình bên trong](plans/reports/benchmark-261226-1400-pied-piper-jumps-report.md) · [PNG](plans/reports/benchmark-261227-2300-pied-piper-png-report.md) và [ảnh chụp cỡ lớn](plans/reports/benchmark-261228-2100-pied-piper-png-photo-speed-report.md) · [JPEG, zip](plans/reports/benchmark-261225-1600-pied-piper-jpeg-zip-fuzz-report.md) · [MP3, video, byte tổng quát](plans/reports/benchmark-261225-1130-pied-piper-context-mixing-mp3-verify-report.md) · [cảm biến](plans/reports/benchmark-261225-2000-pied-piper-real-sensor-data-report.md), [codec `ts`](plans/reports/benchmark-261226-0400-pied-piper-ts-grid-report.md), [bảng nhiều cột](plans/reports/benchmark-261226-0600-pied-piper-ts-table-report.md) · [CSV](plans/reports/benchmark-261225-2100-pied-piper-csv-codec-report.md) · [trọng số mô hình](plans/reports/benchmark-261229-0251-drea-bf16-weights-codec-report.md).
+Số từng file nằm trong các báo cáo: [file Office](plans/reports/benchmark-261226-1100-pied-piper-office-report.md), [ảnh chụp màn hình bên trong](plans/reports/benchmark-261226-1400-pied-piper-jumps-report.md) và [bảng tính, GIF](plans/reports/benchmark-261230-1945-drea-excel-gif-report.md) · [PNG](plans/reports/benchmark-261227-2300-pied-piper-png-report.md) và [ảnh chụp cỡ lớn](plans/reports/benchmark-261228-2100-pied-piper-png-photo-speed-report.md) · [JPEG, zip](plans/reports/benchmark-261225-1600-pied-piper-jpeg-zip-fuzz-report.md) · [MP3, video, byte tổng quát](plans/reports/benchmark-261225-1130-pied-piper-context-mixing-mp3-verify-report.md) · [cảm biến](plans/reports/benchmark-261225-2000-pied-piper-real-sensor-data-report.md), [codec `ts`](plans/reports/benchmark-261226-0400-pied-piper-ts-grid-report.md), [bảng nhiều cột](plans/reports/benchmark-261226-0600-pied-piper-ts-table-report.md) · [CSV](plans/reports/benchmark-261225-2100-pied-piper-csv-codec-report.md) · [trọng số mô hình](plans/reports/benchmark-261229-0251-drea-bf16-weights-codec-report.md).
 
 ## Dùng nhanh
 
@@ -74,7 +74,7 @@ Chọn cách nén theo dữ liệu:
 
 ```bash
 ./drea c data.f64 out.drea       # số đo float64, nhận ra theo đuôi .f64
-./drea c song.mp3 out.drea       # MP3, JPEG, PNG, zip, gzip, Y4M nhận ra theo nội dung
+./drea c song.mp3 out.drea       # MP3, JPEG, PNG, GIF, zip, gzip, Y4M nhận ra theo nội dung
 ./drea c model.safetensors out.drea       # trọng số bfloat16 của mô hình, nhận ra theo header
 ./drea c -x log.csv out.drea     # nhỏ nhất nhưng chậm; CSV được mã hoá theo từng cột
 ./drea c -g 1920x1080 raw.yuv out.drea    # video thô không có header thì cần kích thước
@@ -118,7 +118,7 @@ Không khối nào cần khối bên cạnh. Nhờ vậy nén và giải chia đ
 | `mp3` | MP3 | tháo lớp Huffman, đoán hệ số bằng cách kéo dài tín hiệu âm thanh và tìm đoạn nhạc giống |
 | `jpg` | JPEG | tháo lớp Huffman, đoán hệ số từ khối lân cận, biên khối và các kênh khác |
 | `csv` | bảng CSV, chỉ với `-x` | giữ nguyên chữ, xếp theo cột, đoán ô kế tiếp từ hàng trên, cột liên quan và đồng hồ |
-| `zip` | zip, docx, xlsx, pptx, jar, gzip, PNG | mở ra nén phần ruột, đoán lại các lựa chọn của bộ nén gốc và chỉ ghi chỗ sai; biết sẵn khuôn mẫu của file Office; PNG có mô hình điểm ảnh riêng |
+| `zip` | zip, docx, xlsx, pptx, jar, gzip, PNG, GIF | mở ra nén phần ruột, đoán lại các lựa chọn của bộ nén gốc và chỉ ghi chỗ sai; biết sẵn khuôn mẫu của file Office và đọc bảng tính theo cột; PNG và GIF có mô hình điểm ảnh riêng |
 | `bf16` | trọng số bfloat16 trong file safetensors | đếm trong từng khối xem mỗi số mũ hay gặp đến đâu rồi mã hoá bằng một lần tra bảng; với `-x` thì đoán số mũ từ độ lớn trung bình của hàng và của cột; dấu và các bit thấp là nhiễu nên chép nguyên |
 
 `-x` thay phần mã hoá của ba codec đầu bằng **trộn context**: khoảng 20 dự đoán cho mỗi bit, một mạng nhỏ học trọng số ngay trong lúc chạy. Tất cả dùng số nguyên, nên archive không đổi theo trình dịch hay máy đã thử.
@@ -137,12 +137,12 @@ Chi tiết: [chế độ thường](docs/drea-compressor.md), [chế độ tỷ 
 
 **Tỷ lệ nén**
 
-- **Không thắng ở mọi file.** dx-audio V2 hơn 2,5% ở một bài nhạc, `zpaq` hơn ở một file lớn, x264 hơn sát nút ở một clip. Chưa so với paq8px và cmix, nhiều khả năng còn nhỏ hơn.
+- **Không thắng ở mọi file.** dx-audio V2 hơn 2,5% ở một bài nhạc, `zpaq` hơn ở một file lớn, x264 hơn sát nút ở một clip. paq8px (có precomp mở file giúp) nhỏ hơn ở 19 trong 84 file Office, dù tổng lớn hơn ([báo cáo](plans/reports/benchmark-261230-1945-drea-excel-gif-report.md)), và ở 24 trong 87 ảnh PNG ([báo cáo](plans/reports/benchmark-261230-1156-drea-vs-paq8px-precomp-report.md)). Chưa so với cmix.
 - **MP4 không nhỏ đi,** vì chưa có codec cho H.264. Với video thô, không có `-x` thì x264 lossless vẫn nhỏ hơn ở cảnh tĩnh và ảnh chụp chi tiết.
 - **Cảm biến thật:** so với Pcodec mức 8, drea nhỏ hơn 29,7% trên 12 bảng nhưng chỉ 5,1% trên 9 bảng giữ riêng để kiểm, còn thua ở 2 trên 21 bảng đó, và giải chậm hơn khoảng 15 lần.
 - **Bảng nhiều cột nên để chung một file `.f64`.** drea đoán cột này từ cột kia nên nhỏ hơn nén từng cột: 14,8% trên 12 bảng nhà máy, chỉ 1,0% trên 9 bảng giữ riêng ([báo cáo](plans/reports/benchmark-261226-1500-pied-piper-ts-join-report.md)). Đổi lại, nén 12 bảng nhà máy chậm hơn khoảng một phần ba ([báo cáo tốc độ](plans/reports/benchmark-261227-0400-pied-piper-ts-speed-3-report.md)); bảng có nhiều cột cùng loại nằm cạnh nhau cũng nén và giải chậm hơn. Vài bảng vẫn bị nhận sót cột, mất 1–3% ([báo cáo](plans/reports/benchmark-261227-0610-pied-piper-ts-columns-report.md)).
 - **Dữ liệu đang là CSV thì cứ để nguyên và dùng `-x`,** nếu cần nhỏ nhất. Trên 5 file đo được cả hai dạng, tổng nhỏ hơn 12% so với cách tốt nhất nén các con số, dù ở 2 file thì lớn hơn 1–2%. CSV không có `-x` thì drea vẫn thua `xz` và `zstd -19`.
-- **File Office: nhỏ lợi nhiều, lớn lợi ít.** File dưới 50 KB giảm 72,0%, trên 200 KB giảm 60,4%.
+- **File Office: nhỏ lợi nhiều, lớn lợi ít.** File dưới 50 KB giảm 73,1%, trên 200 KB giảm 62,3%.
 - **PNG kèm nhiều dữ liệu ngoài điểm ảnh lợi ít.** drea giữ lại từng byte của file, còn WebP và JPEG XL bỏ phần đó. Trên 87 ảnh, drea lớn hơn WebP ở 14 file, phần lớn vì lý do này.
 - **Trọng số mô hình: mới có bfloat16 trong safetensors.** Bản thường nhanh ngang ZipNN trên tổng sáu mô hình, nhưng ZipNN vẫn giải nhanh hơn 1,4–1,7 lần ở bốn mô hình dưới 3,5 GB. `-x` nhỏ thêm 0,5%, nén chậm hơn 4,5 lần và giải chậm hơn 6 lần. Con số 0,5% đo trên trọng số đã huấn luyện: file tự sinh có hàng hay cột khác thang rõ rệt thì bản thường lớn hơn `-x` tới 28%. Trọng số ngẫu nhiên nhưng lặp lại y hệt ở gần nhau thì bản thường không thấy; `-x` thấy khi hơn 1/4 khối lặp, ít hơn thì `-k lz` nhỏ hơn. Nén dùng 170–230 MB RAM, giải 130 MB, bất kể cỡ file. Kiểu float16, float32 và định dạng GGUF đi đường `lz` như trước; trên file bfloat16 đã đo, đường đó mất 93 giây thay vì 1 giây. Archive phải giải ra file rồi mới nạp được mô hình: drea không chạy mô hình từ dạng nén.
 - **Trùng lặp ở rất xa nhau bị bỏ lỡ** vì mỗi khối được nén độc lập. Đây là đánh đổi có chủ ý.
@@ -167,6 +167,7 @@ Nếu còn dùng một bản `pp` cũ ở nơi khác, nó có thể không đọ
 | PNG; `ts` có cột gốc là float32 | 27/12/2026 |
 | PNG ảnh chụp | 28/12/2026 |
 | trọng số bfloat16 (safetensors) | 29/12/2026 |
+| GIF; file Office có đọc bảng tính theo cột | 30/12/2026 |
 
 > Archive `ts` tạo **trước ngày 25/12/2026** nên được kiểm bằng `./drea v` khi còn giữ file gốc. Hai lỗi đã sửa hôm đó từng khiến archive không giải được: cột timestamp micro giây bị ngắt từ 6 giờ trở lên, và cột số thập phân có giá trị −0,0.
 

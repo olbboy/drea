@@ -777,6 +777,12 @@ void pixc_alpha(pixc_t *m, const uint8_t *a, size_t n) {
     for (size_t i = 0; i < 256; i++) m->rgb[i][3] = i < n ? a[i] : 255;
 }
 
+void pixc_colours(pixc_t *m, const uint8_t *rgb, size_t n) {
+    memset(m->rgb, 0, sizeof m->rgb); m->colours = (int)(n > 256 ? 256 : n);
+    for (size_t i = 0; i < 3 * (size_t)m->colours; i++) m->rgb[i / 3][i % 3] = rgb[i];
+    pixc_alpha(m, NULL, 0);
+}
+
 int pixc_palette(pixc_t *m, cm_ac_t *ac, uint8_t *rgb, size_t n) {
     img_t g = {0};
     uint8_t *x;
@@ -784,10 +790,8 @@ int pixc_palette(pixc_t *m, cm_ac_t *ac, uint8_t *rgb, size_t n) {
     if (!n || !(x = begin(m, &g, 1))) return -1;
     if (!ac->dec) for (size_t i = 0; i < 3 * n; i++) x[i] = rgb[i / 3 * 3 + order[3][i % 3]];
     if (code_row(m, &g, x, 0)) return -1;
-    memset(m->rgb, 0, sizeof m->rgb); m->colours = (int)(n > 256 ? 256 : n);
-    for (size_t i = 0; i < 3 * (size_t)m->colours; i++) m->rgb[i / 3][order[3][i % 3]] = x[i];
-    pixc_alpha(m, NULL, 0);
     if (ac->dec) for (size_t i = 0; i < 3 * n; i++) rgb[i / 3 * 3 + order[3][i % 3]] = x[i];
+    pixc_colours(m, rgb, n);
     return 0;
 }
 

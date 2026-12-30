@@ -1,5 +1,5 @@
 #!/bin/sh
-# test-pack.sh — JPEG, zip, gzip and PNG taken apart and put back, whole and
+# test-pack.sh — JPEG, zip, gzip, PNG and GIF taken apart and put back, whole and
 # damaged, and video frames of awkward sizes. Run from the repo root (make test).
 set -e
 
@@ -63,6 +63,29 @@ python3 -c 'import base64, sys; sys.stdout.buffer.write(base64.b64decode(open("t
 $DREA d -q "$TD/old.drea" "$TD/old.png" && [ "$(cksum < "$TD/old.png")" = "3614051010 9616" ] || fail "archive of a photograph from before its model"
 $DREA c -q -k zip "$TD/old.png" "$TD/c.drea" && ! cmp -s "$TD/c.drea" "$TD/old.drea" || fail "a photograph is not taken for one"
 ok "photographs, and those in older archives"
+# GIF, whatever habits its encoder had; what is no LZW as anyone writes it stays as it is
+is zip g-plain.gif 52; is zip g-moving.gif 21
+a=$(size "$TD/in/g-plain.gif")
+for i in 87 laced kept-table early often block254 no-end wipe no-trailer extra; do
+    [ $(($(size "$TD/in/g-$i.gif") - a)) -le 400 ] || fail "GIF: $i was not opened"
+done
+[ "$(size -k zip "$TD/in/g-short.gif")" -lt $((a * 115 / 100)) ] || fail "GIF with codes that could stand for more"
+[ $(($(size -k zip "$TD/in/g-twice.bin") - a)) -le 200 ] || fail "the same GIF twice"
+[ "$(size "$TD/in/g-tail.gif")" -lt $((a + 700)) ] || fail "a GIF with something behind it"
+[ "$(size "$TD/in/g-mixed.gif")" -lt $((a + 13500)) ] || fail "a GIF of which one frame cannot be opened"
+ok "GIF, by encoders of ten habits"
+# workbooks are read as such (32), and archives from before that still open
+[ "$(how x-sheet.xlsx)" -ge 32 ] || fail "a workbook is not taken for one"
+[ "$(size -k zip "$TD/in/x-sheet.xlsx")" -le 4900 ] || fail "columns that count: $(size -k zip "$TD/in/x-sheet.xlsx")"
+[ "$(size -k zip "$TD/in/x-records.xlsx")" -le $(($(size -k zip "$TD/in/x-records.zip") * 101 / 100)) ] || fail "rows in an office file, outside its XML"
+python3 - "$TD" <<'EOF'
+import base64, io, sys, zipfile
+zipfile.ZipFile(io.BytesIO(base64.b64decode(open("tests/office-text.b64").read()))).extractall(sys.argv[1] + "/before")
+EOF
+for f in "$TD/before"/*.drea; do $DREA d -q "$f" "$f.out" || fail "archive from before workbooks were read as such"; done
+[ "$(cksum < "$TD/before/workbook.drea.out")" = "837069662 42125" ] || fail "older archive of a workbook"
+[ "$(cksum < "$TD/before/document.drea.out")" = "2617921503 2221" ] || fail "older archive of a document"
+ok "workbooks, and office files in older archives"
 head -c 8388608 /dev/zero > "$TD/pad"; cat "$TD/in/j-420.jpg" "$TD/pad" > "$TD/huge.jpg"
 $DREA c "$TD/huge.jpg" "$TD/c.drea" > "$TD/log" 2>&1; grep -q "codec=lz" "$TD/log" && grep -q "drea: -k jpg would" "$TD/log" || fail "large files are for the user to decide"
 ok "a large JPEG takes the fast way, and says so"
@@ -122,7 +145,7 @@ from concurrent.futures import ThreadPoolExecutor
 drea, td = sys.argv[1:]
 r = random.Random(9)
 jobs = []
-for name in ("../office/7z9.zip", "../office/zopfli.zip", "j-420.jpg", "j-prog.jpg", "z-document.docx", "z-picture.png", "p-3-8.png", "p-4-16.png", "p-many.zip", "n-0.png", "n-mixed.zip", "z-level9.gz", "z-fixed.zz"):
+for name in ("../office/7z9.zip", "../office/zopfli.zip", "j-420.jpg", "j-prog.jpg", "z-document.docx", "z-picture.png", "p-3-8.png", "p-4-16.png", "p-many.zip", "n-0.png", "n-mixed.zip", "z-level9.gz", "z-fixed.zz", "g-moving.gif", "g-short.gif", "x-sheet.xlsx"):
     arc, orig = td + "/x.drea", open(td + "/small/" + name, "rb").read()
     subprocess.run([drea, "c", "-q", "-k", "zip", td + "/small/" + name, arc], check=True)
     good = open(arc, "rb").read()

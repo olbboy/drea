@@ -1,4 +1,4 @@
-/* fuzz-pack.c — libFuzzer entry for the taking apart of JPEG, zip, gzip and PNG,
+/* fuzz-pack.c — libFuzzer entry for the taking apart of JPEG, zip, gzip, PNG and GIF,
  * and the putting back together.
  *
  * The text model in between is slow and hides the plan from a fuzzer, so here it

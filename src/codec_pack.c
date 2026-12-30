@@ -16,6 +16,7 @@
 #include "codec_jpg.h"
 #include "codec_pix.h"
 #include "crc32.h"
+#include "gif_lzw.h"
 #include "office_dict.h"
 #include "pack_dict.h"
 #include "png_dict.h"
@@ -31,6 +32,7 @@ enum {
     P_IDAT,
     P_INDEX,                   /* lines of a zip's directory, which repeat its headers */
     P_PNG,                     /* a PNG file from end to end */
+    P_GIF,                     /* a GIF file, but for what may be missing at its end */
     P_KINDS
 };
 
@@ -64,6 +66,7 @@ typedef struct {
     dflc_model_t *dm;
     pixc_t    *xm;
     int        pieces, pngs, bad;
+    int        office;         /* XML is not searched for rows of a fixed length */
     /* reading */
     const uint8_t *pp, *pend, *tp, *tend;
 } pk_t;
@@ -74,6 +77,7 @@ typedef struct {
 #define FAMILIES 3
 #define WIDE (1 << FAMILIES)   /* in the same byte: unfolded to the wider limit */
 #define PNGS (WIDE * 2)        /* and: with PNG files, taken apart as such */
+#define GRID (PNGS * 2)        /* and: tables in XML are read as such */
 static const struct { const char *sign, *p; size_t n; } family[FAMILIES] = {
     {"word/document", dict_docx, sizeof dict_docx - 1}, {"xl/workbook", dict_xlsx, sizeof dict_xlsx - 1},
     {"ppt/presentation", dict_pptx, sizeof dict_pptx - 1},
@@ -206,12 +210,19 @@ static int is_data(const uint8_t *p, size_t n) {
     return c > m / 32;
 }
 
+/* XML from its start, perhaps with a byte order mark in front. */
+static int is_xml(const uint8_t *p, size_t n) {
+    const size_t mark = n > 3 && !memcmp(p, "\xEF\xBB\xBF", 3) ? 3 : 0;
+    return n > mark && p[mark] == '<';
+}
+
 static void add_part(pk_t *k, const uint8_t *p, size_t n, shape_t s) {
     if (!n) return;
     int loud = s.stride == NOISE;
     jpg_put(loud ? &k->noise : &k->text, p, n);
     if (s.stride == plain.stride && s.unit == plain.unit) {
-        if (n >= 16384) s.stride = cmc_stride(p, n);
+        if (n >= 16384 && !(k->office && is_xml(p, n))) s.stride = cmc_stride(p, n);
+        if (k->office && s.stride < 3) s.stride = plain.stride;      /* words, which are not rows */
         if (s.stride == plain.stride && n >= DATA_MIN && is_data(p, n)) s.unit = CMC_DATA;
     }
     if (k->nseg) {
@@ -436,6 +447,101 @@ static size_t try_png(pk_t *k, const uint8_t *p, size_t from, size_t at, size_t 
     return end - at;
 }
 
+/* A GIF. Its text is all but the first three letters, the colours that images share
+ * and, of each image that can be put back together, its own colours and its data. */
+#define GIF_TABLE(f) ((f) & 0x80 ? (size_t)6 << ((f) & 7) : 0)
+
+/* Shape of the image whose description starts at d; its rows have a byte in front, as in a PNG. */
+static pix_shape_t gif_shape(const uint8_t *d) { return (pix_shape_t){le16(d + 5), le16(d + 7), 3, 8, 0}; }
+
+/* Between the order of the pixels in the data and rows from top to bottom. */
+static void gif_rows(uint8_t *data, uint8_t *rows, const pix_shape_t *s, int laced, int back) {
+    static const uint8_t first[4] = {0, 4, 2, 1}, step[4] = {8, 8, 4, 2};
+    for (int pass = 0; pass < (laced ? 4 : 1); pass++)
+        for (size_t y = laced ? first[pass] : 0; y < s->h; y += laced ? step[pass] : 1, data += s->w) {
+            uint8_t *row = rows + y * ((size_t)s->w + 1);
+            if (back) memcpy(data, row + 1, s->w); else { row[0] = 0; memcpy(row + 1, data, s->w); }
+        }
+}
+
+typedef struct { size_t at, used; uint8_t *rows; jpg_buf_t side; } gif_image_t;
+
+static size_t try_gif(pk_t *k, const uint8_t *p, size_t from, size_t at, size_t n, int depth, shape_t shape) {
+    if (n - at < 32 || (p[at + 4] != '7' && p[at + 4] != '9') || p[at + 3] != '8' || p[at + 5] != 'a' || depth + 1 >= MAX_DEPTH ||
+        k->wasted > k->total * 8 + (1 << 24)) return 0;
+    const size_t shared = GIF_TABLE(p[at + 10]);
+    size_t q = at + 13 + shared, count = 0, cap = 0, open = 0, left = k->budget, r = 0, nt = 0;
+    gif_image_t *im = NULL;
+    uint8_t *t = NULL;
+    if (q >= n) return 0;
+    while (q < n) {
+        if (p[q] == 0x3B) { q++; break; }
+        size_t l = 0;
+        if (p[q] == 0x21 && n - q > 2) { if ((l = gif_blocks(p + q + 2, n - q - 2)) != 0) l += 2; }
+        else if (p[q] == 0x2C && n - q > 11) {
+            const size_t own = GIF_TABLE(p[q + 9]), head = 10 + own;
+            const pix_shape_t s = gif_shape(p + q);
+            const size_t size = (size_t)s.w * s.h;
+            if (n - q > head + 1 && (l = gif_blocks(p + q + head + 1, n - q - head - 1)) != 0) {
+                if (count == cap) {
+                    gif_image_t *m = realloc(im, (cap = cap * 2 + 4) * sizeof *m);
+                    if (!m) goto done;
+                    im = m;
+                }
+                gif_image_t *i = &im[count++];
+                memset(i, 0, sizeof *i);
+                i->at = q;
+                l += head + 1;
+                if (size && size + s.h <= left && k->wasted <= k->total * 8 + (1 << 24)) {
+                    uint8_t *px = malloc(size);
+                    if (px && (i->rows = malloc(size + s.h)) && (i->used = gif_read(p + q + head, l - head, px, size, &i->side)) != 0) {
+                        gif_rows(px, i->rows, &s, p[q + 9] & 0x40, 0);
+                        left -= size + s.h; open++;
+                    } else { free(i->rows); i->rows = NULL; k->wasted += l + size / 8; }
+                    free(px);
+                }
+            }
+        }
+        if (!l) break;
+        q += l;
+    }
+    if (!open || q - at > left || !(t = malloc(q - at)) || !pixels(k)) goto done;
+    size_t copied = at + 3;
+#define COPY(to) (memcpy(t + nt, p + copied, (to) - copied), nt += (to) - copied, copied = (to))
+    COPY(at + 13); copied += shared;
+    for (size_t i = 0; i < count; i++) if (im[i].rows) {
+        COPY(im[i].at + 10);
+        copied += GIF_TABLE(p[im[i].at + 9]) + im[i].used;
+    }
+    COPY(q);
+#undef COPY
+    k->budget = left - nt;
+    lead_in(k, p, from, at, shape, P_GIF);
+    jpg_put_num(&k->plan, nt);
+    take_apart(k, t, nt, depth + 1, plain);
+    const uint8_t *all = p + at + 13;
+    if (shared && pixc_palette(k->xm, &k->ac, (uint8_t *)all, shared / 3)) k->bad = 1;                 /* reads only, here */
+    for (size_t i = 0; i < count && !k->bad; i++) {
+        const uint8_t *d = p + im[i].at;
+        const size_t own = GIF_TABLE(d[9]);
+        const pix_shape_t s = gif_shape(d);
+        jpg_put_num(&k->plan, im[i].rows != NULL);
+        if (im[i].rows) {
+            jpg_put(&k->plan, im[i].side.p, im[i].side.n);
+            k->bad |= im[i].side.bad;
+            if (!own) pixc_colours(k->xm, all, shared / 3);
+            else if (pixc_palette(k->xm, &k->ac, (uint8_t *)d + 10, own / 3)) k->bad = 1;
+            if (pixc_code(k->xm, &k->ac, &s, im[i].rows)) k->bad = 1;
+        }
+    }
+    r = q - at;
+done:
+    if (!r) k->wasted += q - at;
+    for (size_t i = 0; i < count; i++) { free(im[i].rows); free(im[i].side.p); }
+    free(im); free(t);
+    return r;
+}
+
 /* The IDAT chunks of a PNG hold one zlib stream between them. */
 static size_t try_idat(pk_t *k, const uint8_t *p, size_t from, size_t at, size_t n, int depth, shape_t shape, shape_t rows) {
     size_t q = at, sum = 0, count = 0;
@@ -505,6 +611,9 @@ static void take_apart(pk_t *k, const uint8_t *p, size_t n, int depth, shape_t s
                 skip = q - i;
                 if (q < n) used = try_deflate(k, p, from, q, n, 15, depth, shape, plain, P_GZIP, 0);
             }
+            break;
+        case 'G':
+            if (s[1] == 'I' && s[2] == 'F') used = try_gif(k, p, from, i, n, depth, shape);
             break;
         case 0x89:
             if (n - i > 33 && !memcmp(s, PNG_START, 16)) {
@@ -593,6 +702,7 @@ static size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int 
     size_t r = 0;
     if (!a) return 0;
     cm_enc_init(&k.ac, a, n + 65536);
+    for (int i = 0; i < FAMILIES; i++) k.office |= holds(in, n, family[i].sign);
     take_apart(&k, in, n, 0, plain);
     if (!(k.pieces || anyway) || k.bad || k.plan.bad || k.text.bad || k.noise.bad) goto done;
     int which = 0;
@@ -601,7 +711,7 @@ static size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int 
     wide = wide && (which || limit - k.budget > text_limit(n) || repeated(k.text.p, k.text.n) > k.text.n / 8);
     const int text = which;                          /* the newer model of text is for these */
     if (k.pngs) which |= PNGS;
-    const int newer = which || wide, how = (text ? CMC_XML : 0) | (wide ? CMC_JUMP : 0);
+    const int newer = which || wide, how = (text ? CMC_XML | CMC_GRID : 0) | (wide ? CMC_JUMP : 0);
     if (!text) one_kind(&k);
     size_t na = cm_enc_flush(&k.ac), nd = dictionary(which, &dict);
     if (k.ac.overflow || !nd) goto done;
@@ -616,7 +726,7 @@ static size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int 
     size_t ns = quiet(&k);
     uint8_t *c = malloc(n + 65536);
     if (c && !plan.bad) {
-        const uint8_t mark[2] = {0, (uint8_t)(which | (wide ? WIDE : 0))};
+        const uint8_t mark[2] = {0, (uint8_t)(which | (wide ? WIDE : 0) | (text ? GRID : 0))};
         if (newer) jpg_put(&all, mark, 2);
         cmc_seg_t one = {plan.n, 4, 1};
         size_t nc = cmc_encode_segs(0, 0, NULL, 0, plan.p, plan.n, &one, 1, c, n + 65536);
@@ -732,6 +842,59 @@ done:
     return r;
 }
 
+/* The same for a GIF. */
+static size_t put_gif(pk_t *k, uint8_t *out, size_t n, int depth) {
+    size_t nt, at = 13, q = 10, r = 0;
+    if (num(k, &nt, k->budget) || nt < 10 || n < 13) return 0;
+    uint8_t *t = build(k, nt, depth + 1), *all = out + 13, *rows = NULL, *px = NULL;
+    if (!t || !pixels(k)) goto done;
+    memcpy(out, "GIF", 3); memcpy(out + 3, t, 10);
+    const size_t shared = GIF_TABLE(out[10]);
+    if (shared > n - at || (shared && pixc_palette(k->xm, &k->ac, all, shared / 3))) goto done;
+    at += shared;
+    while (q < nt) {
+        const uint8_t *b = t + q;
+        const size_t left = nt - q;
+        size_t l, kept = 0;
+        if (b[0] == 0x3B) l = left == 1;
+        else if (b[0] == 0x21 && left > 2) {
+            if ((l = gif_blocks(b + 2, left - 2)) != 0) l += 2;
+        } else if (b[0] == 0x2C && left >= 10) {
+            const size_t own = GIF_TABLE(b[9]);
+            const pix_shape_t s = gif_shape(b);
+            const size_t size = (size_t)s.w * s.h;
+            if (num(k, &kept, 1)) goto done;
+            l = 10;
+            if (!kept) {
+                if (left < 12 + own || !(l = gif_blocks(b + 11 + own, left - 11 - own))) goto done;
+                l += 11 + own;
+            } else {
+                if (!size || size + s.h > k->budget || n - at < 10 + own) goto done;
+                k->budget -= size + s.h;
+                memcpy(out + at, b, 10);
+                at += 10;
+                if (!own) pixc_colours(k->xm, all, shared / 3);
+                else if (pixc_palette(k->xm, &k->ac, out + at, own / 3)) goto done;
+                at += own;
+                rows = calloc(size + s.h, 1); px = malloc(size);
+                if (!rows || !px || pixc_code(k->xm, &k->ac, &s, rows)) goto done;
+                gif_rows(px, rows, &s, b[9] & 0x40, 1);
+                const size_t used = gif_write(&k->pp, k->pend, px, size, out + at, n - at);
+                if (!used) goto done;
+                at += used;
+                free(rows); free(px); rows = px = NULL;
+            }
+        } else goto done;
+        if (!l || (!kept && l > n - at)) goto done;
+        if (!kept) { memcpy(out + at, b, l); at += l; }
+        q += l;
+    }
+    r = at;
+done:
+    free(t); free(rows); free(px);
+    return r;
+}
+
 static int put_together(pk_t *k, uint8_t *out, size_t n, int depth) {
     size_t at = 0, raw, kind, used, inner;
     if (depth > MAX_DEPTH) return -1;
@@ -774,6 +937,9 @@ static int put_together(pk_t *k, uint8_t *out, size_t n, int depth) {
             rc = 0;
         } else if (kind == P_PNG) {
             used = put_png(k, out + at, n - at, depth);
+            rc = used ? 0 : -1;
+        } else if (kind == P_GIF) {
+            used = put_gif(k, out + at, n - at, depth);
             rc = used ? 0 : -1;
         } else if (kind != P_IDAT) {
             size_t wbits;
@@ -825,9 +991,9 @@ int pack_decode(const uint8_t *in, size_t inlen, uint8_t *out, size_t n) {
     int rc = -1, which = 0, newer = inlen > 2 && !in[0];
     if (newer) {
         which = in[1]; in += 2;
-        if (which >= PNGS * 2) return -1;
+        if (which >= GRID * 2) return -1;
     }
-    const int how = (which & (WIDE - 1) ? CMC_XML : 0) | (which & WIDE ? CMC_JUMP : 0);
+    const int how = (which & (WIDE - 1) ? CMC_XML : 0) | (which & WIDE ? CMC_JUMP : 0) | (which & GRID ? CMC_GRID : 0);
     const size_t limit = k.budget = which & WIDE ? wide_limit(n) : text_limit(n);
     if (jpg_get_num(&in, end, &np) || jpg_get_num(&in, end, &nc) || nc > (uint64_t)(end - in) ||
         !np || np > n * 4 + (1 << 20)) return -1;
@@ -883,5 +1049,6 @@ int pack_probe(const uint8_t *in, size_t n) {
     if (n > 30 && !memcmp(in, "PK\3\4", 4)) return PACK_ZIP;
     if (n > 18 && in[0] == 0x1F && in[1] == 0x8B && in[2] == 8) return PACK_ZIP;
     if (n > 33 && !memcmp(in, "\x89PNG\r\n\x1a\n", 8)) return PACK_ZIP;
+    if (n > 32 && (!memcmp(in, "GIF89a", 6) || !memcmp(in, "GIF87a", 6))) return PACK_ZIP;
     return PACK_NONE;
 }

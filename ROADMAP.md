@@ -14,7 +14,7 @@ Mỗi mục ghi điều đã đo được và mốc cần vượt, để biết 
 
 **Đã biết:** từ 26/12/2026, 84 file văn phòng thật giữ riêng để kiểm giảm 58,49%, so với 48,10% của preflate + Lepton + `zpaq -m5` ([báo cáo](plans/reports/benchmark-261226-1100-pied-piper-office-report.md)). Phần đoán sai của 7-Zip còn 1–2% cỡ luồng. Cả hai mốc cũ đều đạt; archive docx 7,5 MB từng thất bại thì chưa đo được vì không có file. Mọi file đo đều từ một nguồn (Apache POI).
 
-**Đã sửa:** file duy nhất từng thua, một pptx nhiều ảnh chụp màn hình, nay còn 37.000 byte so với 62.108 của đối thủ ([báo cáo](plans/reports/benchmark-261226-1400-pied-piper-jumps-report.md)). Cả 84 file giảm 59,06%, và `drea` nhỏ hơn đối thủ ở mọi file. Với mô hình điểm ảnh cho PNG thì giảm 62,02%.
+**Đã sửa:** file duy nhất từng thua, một pptx nhiều ảnh chụp màn hình, nay còn 37.000 byte so với 62.108 của đối thủ ([báo cáo](plans/reports/benchmark-261226-1400-pied-piper-jumps-report.md)). Cả 84 file giảm 59,06%, và `drea` nhỏ hơn đối thủ ở mọi file. Với mô hình điểm ảnh cho PNG thì giảm 62,02%. Từ 30/12/2026, khi bảng tính được đọc theo cột và ảnh GIF được mở ra, thì giảm 63,79% ([báo cáo](plans/reports/benchmark-261230-1945-drea-excel-gif-report.md)).
 
 **Mốc:** đo trên file từ một nguồn khác POI, và nhanh gấp đôi mà không lớn thêm quá 0,5%.
 
@@ -74,6 +74,7 @@ Hai clip video ảnh trượt đều trong tập phát triển cũng còn thua x
 
 ## Đã xong
 
+- **Bảng tính và GIF** (30/12/2026): 28 file Excel giữ riêng nhỏ thêm 13,6%, phần lớn nhờ ba bảng tính lớn; ảnh GIF được mở ra và dựng lại đúng từng byte ([báo cáo](plans/reports/benchmark-261230-1945-drea-excel-gif-report.md)).
 - **Đường nhanh cho trọng số bfloat16** (29/12/2026): phương pháp 14, một bộ mã tra bảng, là mặc định; phương pháp 13 chuyển sang `-x`. So với phương pháp 13, nén nhanh hơn 3,5 lần và giải nhanh hơn 5,7 lần, file lớn hơn 0,54% và vẫn nhỏ hơn ZipNN 0,97% ([báo cáo](plans/reports/benchmark-261229-1222-drea-bf16-fast-path-report.md)).
 - **Trọng số bfloat16 trong safetensors** (29/12/2026): phương pháp 13 của container v3, tự nhận theo header. Một mô hình 3,09 GB nhỏ đi 34,38% trong khoảng 4 giây, nhỏ hơn bản thử PPW ngày 28/12 0,30%; tensor hằng số, mặt nạ và ma trận thưa trong các file thử không lớn hơn so với `lz` quá 5% ([báo cáo](plans/reports/benchmark-261229-0251-drea-bf16-weights-codec-report.md)).
 - **Tăng tốc ảnh chụp** (28/12/2026): mô hình gọn riêng cho ảnh chụp, nén và giải nhanh hơn 2,1–2,8 lần, file gần như không đổi cỡ. Nhận định trước đây rằng phép giải bình phương tối thiểu chiếm gần nửa thời gian là sai; chỗ tốn là bảng ngữ cảnh ([báo cáo](plans/reports/benchmark-261228-2100-pied-piper-png-photo-speed-report.md)).

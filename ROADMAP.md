@@ -16,7 +16,7 @@ Mỗi mục ghi điều đã đo được và mốc cần vượt, để biết 
 
 **Đã sửa:** file duy nhất từng thua, một pptx nhiều ảnh chụp màn hình, nay còn 37.000 byte so với 62.108 của đối thủ ([báo cáo](plans/reports/benchmark-261226-1400-pied-piper-jumps-report.md)). Cả 84 file giảm 59,06%, và `drea` nhỏ hơn đối thủ ở mọi file. Với mô hình điểm ảnh cho PNG thì giảm 62,02%. Từ 30/12/2026, khi bảng tính được đọc theo cột và ảnh GIF được mở ra, thì giảm 63,79% ([báo cáo](plans/reports/benchmark-261230-1945-drea-excel-gif-report.md)).
 
-**Mốc:** đo trên file từ một nguồn khác POI, và nhanh gấp đôi mà không lớn thêm quá 0,5%.
+**Mốc:** ~~đo trên file từ một nguồn khác POI~~ (đạt ngày 30/12/2026: 230 file từ NapierOne giảm 66,6%, và trên 194 file có số của paq8px thì `drea` nhỏ hơn ở 161 file, [báo cáo](plans/reports/benchmark-261230-2300-drea-napierone-office-gif-report.md)); nhanh gấp đôi mà không lớn thêm quá 0,5%.
 
 ## 3. Tốc độ của `-x` và `mp3`
 

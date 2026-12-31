@@ -15,7 +15,8 @@
 
 /* On disk: never renumber. */
 enum { M_RAW, M_TS, M_CM, M_TSX, M_VID, M_VIDX, M_MP3, M_PACK, M_CSV, M_TABLE,
-       M_JOINED /* a column in a table, see ts_table.h */, M_PARTS, M_MIXED, M_BF16, M_BF16_FAST };
+       M_JOINED /* a column in a table, see ts_table.h */, M_PARTS, M_MIXED, M_BF16,
+       M_BF16_ONE /* one table a block, only read */, M_BF16_FAST };
 
 void bm_init(void) { cm_init(); mp3c_init(); bf16_init(); }
 
@@ -245,6 +246,7 @@ int bm_decode(int codec, const uint8_t *in, size_t inlen, uint8_t *out, size_t n
     case M_VIDX: return codec == CODEC_VID ? vidx_decode(in, inlen, out, n, g) : -1;
     case M_MP3:  return codec == CODEC_MP3 ? mp3c_decode(in, inlen, out, n) : -1;
     case M_BF16: return bf16_decode(in, inlen, out, n);
+    case M_BF16_ONE:  return bf16_decode_one(in, inlen, out, n);
     case M_BF16_FAST: return bf16_decode_fast(in, inlen, out, n);
     }
     return -1;

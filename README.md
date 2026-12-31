@@ -38,13 +38,13 @@ Dung lượng tiết kiệm được, càng cao càng tốt:
 | Telemetry **tổng hợp**, 8 file | 90,35% | **90,71%** | 86,51% (`xz -9e`) |
 | CSV cảm biến **thật**, 6 file | 86,60% | **95,43%** | 93,90% (OpenZL có huấn luyện) |
 | Cảm biến **thật**, 12 bảng, để cả bảng trong một file | 93,33% | **94,05%** | 90,93% (Pcodec mức 12) ¹ |
-| Trọng số mô hình bfloat16, 6 mô hình, 21,3 GB | 34,10% | **34,46%** | 33,46% (ZipNN 0.5.4) ² |
+| Trọng số mô hình bfloat16, 6 mô hình, 21,3 GB | 34,39% | **34,46%** | 33,46% (ZipNN 0.5.4) ² |
 
 "Tốt nhất" là tuỳ chọn `-x`, hoặc codec riêng với MP3, JPEG và zip; ba loại này được nhận ra tự động. Đây là số trên tổng của cả nhóm: drea không thắng ở từng file, xem [Giới hạn](#giới-hạn).
 
 ¹ OpenZL **có huấn luyện trước** chỉ chạy xong 10 trong 12 bảng. Trên 10 bảng đó nó đạt 92,45%, `drea -x` 94,39%, `drea` thường 93,42%.
 
-² Sáu mô hình thuộc năm họ, từ 0,5 đến 7,7 GB. Bản thường nhỏ hơn ZipNN 0,9–1,0% ở cả sáu; nó nén cả sáu trong 6,7 giây và giải trong 5,1 giây, ZipNN 8,9 và 4,9 giây. `-x` nhỏ hơn ZipNN 1,2–1,8% và mất 31 giây mỗi chiều ([báo cáo](plans/reports/benchmark-261229-1222-drea-bf16-fast-path-report.md), [so với ZipNN](plans/reports/benchmark-261229-0451-drea-bf16-six-models-zipnn-report.md)). Chưa đo DFloat11. Mức giảm khoảng một phần ba là gần trần của mọi cách không mất dữ liệu, vì khoảng nửa số bit của một trọng số là nhiễu ([báo cáo trên một mô hình](plans/reports/benchmark-261229-0251-drea-bf16-weights-codec-report.md)).
+² Sáu mô hình thuộc năm họ, từ 0,5 đến 7,7 GB. Bản thường nhỏ hơn ZipNN 1,40% tính trên tổng. Con số này đo ngày 31/12/2026 bằng bản thử của cách nén hiện tại; trên mô hình thứ bảy, Qwen2.5-3B-Instruct, bản chính thức ra file lệch bản thử 0,001% ([báo cáo](plans/reports/benchmark-261231-2210-drea-bf16-row-column-default-report.md)). Thời gian mới đo cho cách nén cũ, ngày 29/12/2026: cả sáu nén trong 6,7 giây và giải trong 5,1 giây, ZipNN 8,9 và 4,9 giây; cách hiện tại nén chậm hơn khoảng 18%. `-x` nhỏ hơn ZipNN 1,2–1,8% và mất 31 giây mỗi chiều ([báo cáo](plans/reports/benchmark-261229-1222-drea-bf16-fast-path-report.md), [so với ZipNN](plans/reports/benchmark-261229-0451-drea-bf16-six-models-zipnn-report.md)). Chưa đo DFloat11. Mức giảm khoảng một phần ba là gần trần của mọi cách không mất dữ liệu, vì khoảng nửa số bit của một trọng số là nhiễu ([báo cáo trên một mô hình](plans/reports/benchmark-261229-0251-drea-bf16-weights-codec-report.md)).
 
 Ngoài dung lượng:
 
@@ -119,7 +119,7 @@ Không khối nào cần khối bên cạnh. Nhờ vậy nén và giải chia đ
 | `jpg` | JPEG | tháo lớp Huffman, đoán hệ số từ khối lân cận, biên khối và các kênh khác |
 | `csv` | bảng CSV, chỉ với `-x` | giữ nguyên chữ, xếp theo cột, đoán ô kế tiếp từ hàng trên, cột liên quan và đồng hồ |
 | `zip` | zip, docx, xlsx, pptx, jar, gzip, PNG, GIF | mở ra nén phần ruột, đoán lại các lựa chọn của bộ nén gốc và chỉ ghi chỗ sai; biết sẵn khuôn mẫu của file Office và đọc bảng tính theo cột; PNG và GIF có mô hình điểm ảnh riêng |
-| `bf16` | trọng số bfloat16 trong file safetensors | đếm trong từng khối xem mỗi số mũ hay gặp đến đâu rồi mã hoá bằng một lần tra bảng; với `-x` thì đoán số mũ từ độ lớn trung bình của hàng và của cột; dấu và các bit thấp là nhiễu nên chép nguyên |
+| `bf16` | trọng số bfloat16 trong file safetensors | đoán số mũ từ độ lớn trung bình của hàng và của cột, rồi mã hoá phần lệch bằng một lần tra bảng; với `-x` thì thử thêm một mô hình tự học; dấu và các bit thấp là nhiễu nên chép nguyên |
 
 `-x` thay phần mã hoá của ba codec đầu bằng **trộn context**: khoảng 20 dự đoán cho mỗi bit, một mạng nhỏ học trọng số ngay trong lúc chạy. Tất cả dùng số nguyên, nên archive không đổi theo trình dịch hay máy đã thử.
 
@@ -144,7 +144,7 @@ Chi tiết: [chế độ thường](docs/drea-compressor.md), [chế độ tỷ 
 - **Dữ liệu đang là CSV thì cứ để nguyên và dùng `-x`,** nếu cần nhỏ nhất. Trên 5 file đo được cả hai dạng, tổng nhỏ hơn 12% so với cách tốt nhất nén các con số, dù ở 2 file thì lớn hơn 1–2%. CSV không có `-x` thì drea vẫn thua `xz` và `zstd -19`.
 - **File Office: nhỏ lợi nhiều, lớn lợi ít.** File dưới 50 KB giảm 73,1%, trên 200 KB giảm 62,3%.
 - **PNG kèm nhiều dữ liệu ngoài điểm ảnh lợi ít.** drea giữ lại từng byte của file, còn WebP và JPEG XL bỏ phần đó. Trên 87 ảnh, drea lớn hơn WebP ở 14 file, phần lớn vì lý do này.
-- **Trọng số mô hình: mới có bfloat16 trong safetensors.** Bản thường nhanh ngang ZipNN trên tổng sáu mô hình, nhưng ZipNN vẫn giải nhanh hơn 1,4–1,7 lần ở bốn mô hình dưới 3,5 GB. `-x` nhỏ thêm 0,5%, nén chậm hơn 4,5 lần và giải chậm hơn 6 lần. Con số 0,5% đo trên trọng số đã huấn luyện: file tự sinh có hàng hay cột khác thang rõ rệt thì bản thường lớn hơn `-x` tới 28%. Trọng số ngẫu nhiên nhưng lặp lại y hệt ở gần nhau thì bản thường không thấy; `-x` thấy khi hơn 1/4 khối lặp, ít hơn thì `-k lz` nhỏ hơn. Nén dùng 170–230 MB RAM, giải 130 MB, bất kể cỡ file. Kiểu float16, float32 và định dạng GGUF đi đường `lz` như trước; trên file bfloat16 đã đo, đường đó mất 93 giây thay vì 1 giây. Archive phải giải ra file rồi mới nạp được mô hình: drea không chạy mô hình từ dạng nén.
+- **Trọng số mô hình: mới có bfloat16 trong safetensors.** Với cách nén trước ngày 31/12/2026, bản thường nhanh ngang ZipNN trên tổng sáu mô hình, nhưng ZipNN giải nhanh hơn 1,4–1,7 lần ở bốn mô hình dưới 3,5 GB; cách hiện tại chưa đo lại với ZipNN. `-x` chỉ nhỏ thêm khoảng 0,1% mà chậm hơn nhiều lần. Trọng số ngẫu nhiên nhưng lặp lại y hệt ở gần nhau thì bản thường không thấy; `-x` thấy khi hơn 1/4 khối lặp, ít hơn thì `-k lz` nhỏ hơn. Nén dùng khoảng 240 MB RAM, giải 130 MB, bất kể cỡ file. Kiểu float16, float32 và định dạng GGUF đi đường `lz` như trước; trên file bfloat16 đã đo, đường đó mất 93 giây thay vì 1 giây. Archive phải giải ra file rồi mới nạp được mô hình: drea không chạy mô hình từ dạng nén.
 - **Trùng lặp ở rất xa nhau bị bỏ lỡ** vì mỗi khối được nén độc lập. Đây là đánh đổi có chủ ý.
 
 **An toàn và nền tảng**
@@ -168,6 +168,7 @@ Nếu còn dùng một bản `pp` cũ ở nơi khác, nó có thể không đọ
 | PNG ảnh chụp | 28/12/2026 |
 | trọng số bfloat16 (safetensors) | 29/12/2026 |
 | GIF; file Office có đọc bảng tính theo cột | 30/12/2026 |
+| trọng số bfloat16 nén từ ngày 31/12/2026 | 31/12/2026 |
 
 > Archive `ts` tạo **trước ngày 25/12/2026** nên được kiểm bằng `./drea v` khi còn giữ file gốc. Hai lỗi đã sửa hôm đó từng khiến archive không giải được: cột timestamp micro giây bị ngắt từ 6 giờ trở lên, và cột số thập phân có giá trị −0,0.
 

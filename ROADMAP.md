@@ -66,7 +66,7 @@ Hai clip video ảnh trượt đều trong tập phát triển cũng còn thua x
 
 ## 10. Trọng số mô hình
 
-**Đã biết:** từ 29/12/2026, file safetensors chứa trọng số bfloat16 được nhận ra và nén riêng, theo hai cách. Trên sáu mô hình thuộc năm họ (21,3 GB), bản thường giảm 34,10%, nén trong 6,7 giây và giải trong 5,1 giây trên 18 luồng; `-x` giảm 34,46% và mất 31 giây mỗi chiều ([báo cáo](plans/reports/benchmark-261229-1222-drea-bf16-fast-path-report.md)). ZipNN giảm 33,46% trong 8,9 và 4,9 giây ([báo cáo](plans/reports/benchmark-261229-0451-drea-bf16-six-models-zipnn-report.md)). Trên Qwen2.5-1.5B-Instruct, 3,09 GB, đường `lz` cũ giảm 29,88% trong 93 giây và `xz -9` giảm 29,81% ([báo cáo](plans/reports/benchmark-261229-0251-drea-bf16-weights-codec-report.md)). Mới đo trên một máy. Mức giảm đã gần trần: dấu và phần lẻ của trọng số gần như ngẫu nhiên.
+**Đã biết:** từ 29/12/2026, file safetensors chứa trọng số bfloat16 được nhận ra và nén riêng, theo hai cách. Trên sáu mô hình thuộc năm họ (21,3 GB), bản thường giảm 34,39% (đo bằng bản thử của cách nén hiện tại, [báo cáo](plans/reports/benchmark-261231-0318-drea-bf16-row-column-table-prototype-report.md)); cách nén cũ, giảm 34,10%, nén cả sáu trong 6,7 giây và giải trong 5,1 giây trên 18 luồng; `-x` giảm 34,46% và mất 31 giây mỗi chiều ([báo cáo](plans/reports/benchmark-261229-1222-drea-bf16-fast-path-report.md)). ZipNN giảm 33,46% trong 8,9 và 4,9 giây ([báo cáo](plans/reports/benchmark-261229-0451-drea-bf16-six-models-zipnn-report.md)). Trên Qwen2.5-1.5B-Instruct, 3,09 GB, đường `lz` cũ giảm 29,88% trong 93 giây và `xz -9` giảm 29,81% ([báo cáo](plans/reports/benchmark-261229-0251-drea-bf16-weights-codec-report.md)). Mới đo trên một máy. Mức giảm đã gần trần: dấu và phần lẻ của trọng số gần như ngẫu nhiên.
 
 **Mốc:** archive trùng từng byte trên các máy của CI; mô hình không phải mô hình ngôn ngữ; kiểu float16; giải nhanh bằng ZipNN ở mô hình nhỏ, nơi CRC-32 đang chiếm 42% thời gian giải.
 
@@ -74,6 +74,7 @@ Hai clip video ảnh trượt đều trong tập phát triển cũng còn thua x
 
 ## Đã xong
 
+- **Tra bảng theo hàng và cột cho trọng số bfloat16** (31/12/2026): phương pháp 15 thay phương pháp 14 làm mặc định; archive cũ vẫn đọc được. Trên Qwen2.5-3B-Instruct, 6,17 GB, file nhỏ thêm 1,05%, chỉ còn lớn hơn `-x` 0,12% và nhỏ hơn DXW 6.3 0,72%; nén chậm hơn khoảng 18% ([báo cáo](plans/reports/benchmark-261231-2210-drea-bf16-row-column-default-report.md)).
 - **Bảng tính và GIF** (30/12/2026): 28 file Excel giữ riêng nhỏ thêm 13,6%, phần lớn nhờ ba bảng tính lớn; ảnh GIF được mở ra và dựng lại đúng từng byte ([báo cáo](plans/reports/benchmark-261230-1945-drea-excel-gif-report.md)).
 - **Đường nhanh cho trọng số bfloat16** (29/12/2026): phương pháp 14, một bộ mã tra bảng, là mặc định; phương pháp 13 chuyển sang `-x`. So với phương pháp 13, nén nhanh hơn 3,5 lần và giải nhanh hơn 5,7 lần, file lớn hơn 0,54% và vẫn nhỏ hơn ZipNN 0,97% ([báo cáo](plans/reports/benchmark-261229-1222-drea-bf16-fast-path-report.md)).
 - **Trọng số bfloat16 trong safetensors** (29/12/2026): phương pháp 13 của container v3, tự nhận theo header. Một mô hình 3,09 GB nhỏ đi 34,38% trong khoảng 4 giây, nhỏ hơn bản thử PPW ngày 28/12 0,30%; tensor hằng số, mặt nạ và ma trận thưa trong các file thử không lớn hơn so với `lz` quá 5% ([báo cáo](plans/reports/benchmark-261229-0251-drea-bf16-weights-codec-report.md)).

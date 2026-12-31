@@ -81,6 +81,7 @@ if small:
     head, data = header([bf("a.weight", 33, 130, gauss(33, 130))])
     put("odd-start", head + b" " * (len(head) % 2 == 0), data, pad=0)
     model("tall", [bf("a.weight", 300, 128, scaled(300, 128, lambda i: 0.02, lambda j: 2.0 ** (j % 7 - 3)))])     # scales for its columns
+    model("rows-and-columns", [bf("a.weight", 200, 128, scaled(200, 128, lambda i: 2.0 ** (i % 9 - 4), lambda j: 2.0 ** (j % 5)))])
     model("tiny", [bf("a", 3, 130, gauss(3, 130))])                 # a block that the fuzzers can hold
     model("tiny-mixed", [bf("a", 2, 128, gauss(2, 128)), ("v", "BF16", (40,), gauss(1, 40)), ("f", "F32", (5,), r.randbytes(20)),
                          ("c", "BF16", (2, 3, 30), gauss(6, 30))])
@@ -92,6 +93,12 @@ model("one-row", [bf("a.weight", 1, 256, gauss(1, 256))])
 model("several-blocks", [bf("a.weight", 900, 1536, gauss(900, 1536))])
 model("row-scales", [bf("a.weight", 400, 256, scaled(400, 256, lambda i: 10.0 ** -(i % 13), lambda j: 1))])
 model("column-scales", [bf("a.weight", 700, 512, scaled(700, 512, lambda i: 0.02, lambda j: 2.0 ** ((j * 7) % 41 - 20)))])
+model("both-scales", [bf("a.weight", 500, 512, scaled(500, 512, lambda i: 2.0 ** ((i * 5) % 11 - 8), lambda j: 2.0 ** ((j * 3) % 9 / 2)))])
+model("few-rows", [bf("a.weight", 40, 8192, scaled(40, 8192, lambda i: 0.02, lambda j: 2.0 ** ((j * 7) % 9 - 4)))])
+model("above-two", [bf("a.weight", 300, 512, scaled(300, 512, lambda i: 2.0 ** (i % 12 - 4), lambda j: 1)),      # a scale may go past 1023
+                    ("n.weight", "BF16", (2048,), words([r.uniform(1.5, 9) for _ in range(2048)]))])
+model("least-and-most", [bf("a.weight", 300, 512, scaled(300, 512, lambda i: 1e-34 if i < 150 else 1e37, lambda j: 1))])      # a step of several rows
+model("zero-rows", [bf("a.weight", 3000, 512, gauss(1500, 512) + bytes(1024) + gauss(1499, 512))])
 model("zeros", [bf("a.weight", 300, 256, bytes(300 * 256 * 2))])
 model("minus-zeros", [bf("a.weight", 300, 256, bits([0x8000]) * (300 * 256))])
 model("specials", [bf("a.weight", 600, 512, sprinkle(gauss(600, 512), 0.03, [0, 0x8000, 0x7F80, 0xFF80, 0x7FC1, 0xFFFF, 1, 0x807F]))])

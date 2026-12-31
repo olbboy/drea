@@ -6,9 +6,9 @@
  * and the last five bits are noise. So the first is predicted and coded, the
  * second coded given the first, and the third copied.
  *
- * That is the model, and it takes its time. The fast way leaves the row and the
- * column out of it: see bf16_table.h. It is what a file gets unless -x is asked
- * for, and half a percent larger.
+ * That is the model, and it takes its time. The fast way counts instead of
+ * learning: the row and the column choose one of four tables, see bf16_table.h.
+ * It is what a file gets unless -x is asked for, and a tenth of a percent larger.
  *
  * A file is cut into blocks without regard to its tensors, so a block says of
  * itself what it holds: stretches of plain bytes, and stretches of weights with
@@ -54,5 +54,7 @@ size_t bf16_encode_fast(const bf16_map_t *m, uint64_t at, const uint8_t *in, siz
  * on malformed input. */
 int bf16_decode(const uint8_t *in, size_t inlen, uint8_t *out, size_t n);
 int bf16_decode_fast(const uint8_t *in, size_t inlen, uint8_t *out, size_t n);
+/* And of the fast way as it was until 31/12/2026, which is no longer written. */
+int bf16_decode_one(const uint8_t *in, size_t inlen, uint8_t *out, size_t n);
 
 #endif /* DREA_CODEC_BF16_H */

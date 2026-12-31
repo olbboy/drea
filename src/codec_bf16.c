@@ -21,11 +21,24 @@
  * exponent; of a column, it is how far that lies from the mean of the run.
  *
  * The fast way writes a block otherwise:
- *   runs, then for each: length * 2 + kind, and no more
+ *   runs, as above
  *   bytes * 2 + how, then the plain bytes, as above
- *   the weights of all runs, one after the other, as bf16_table.h writes them */
+ *   the scales of all rows, or parts of one, that the runs have, one after the
+ *     other: each less the one before it in its run, the first less 1024, and 512
+ *     added
+ *   if a run has them, the scales of its columns, 512 added; all runs in one
+ *   the weights of all runs, one after the other
+ * the last three as bf16_table.h writes them. Scales here are in eighths of an
+ * exponent, those of rows modulo 2048. The scale of the row and that of the column
+ * add up to where the exponent should be. Whole exponents of that are taken from
+ * the symbol, 512 being added so that it lies in the middle, and quarters of one
+ * choose the table.
+ *
+ * Until 31/12/2026 the fast way had no scales: length * 2 + kind for a run and no
+ * more, the plain bytes, and the weights by one table. That is still read. */
 #include "codec_bf16.h"
 #include "bf16_table.h"
+#include "bytes.h"
 #include "codec_lz.h"
 #include "cm.h"
 #include <stdlib.h>
@@ -38,7 +51,13 @@ enum { MIN_COLS = 128,              /* narrower than this, a scale a row costs m
        MIN_WORDS = 16,              /* fewer weights are not worth a run */
        MIN_LZ = 64,                 /* nor fewer plain bytes worth looking for repeats in */
        COLUMN_ROWS = 256,           /* rows a run needs before a scale a column pays: measured */
+       FEW_ROWS = 8,                /* rows below which the fast way does not look at columns */
+       SEEN_ROWS = 65535,           /* rows beyond which it does not look: so many times 32767 fit an int32_t */
        RARE = 1024 };               /* one weight in so many that is zero or no number: the fast way still serves */
+
+enum { MIDDLE = 512,                /* added to what is written of a scale, so that it is not negative */
+       HALF = 255,                  /* how far the scale of a column goes */
+       SCALES = 2048, FIRST = 1024 };   /* those of rows are below the one; the other is what stands before the first */
 
 /* Exponent minus the one foreseen, the likeliest first. Part of the format. */
 static const int8_t ORDER[STEPS] = {-1, 0, -2, -3, 1, -4, -5, -6, -7, 2, -8, -9, 3, -10, -11, -12,
@@ -151,7 +170,8 @@ static void code_columns(cm_ac_t *a, model_t *m, int16_t *cs, uint32_t cols) {
 
 /* ---------------- a block, out of the map ---------------- */
 
-typedef struct { size_t at, len; uint32_t words, cols, col0; int columns; } run_t;   /* words 0: plain bytes */
+/* words 0: plain bytes. matrix: a column means something; columns: it has a scale */
+typedef struct { size_t at, len; uint32_t words, cols, col0; int matrix, columns; } run_t;
 
 typedef struct { run_t *r; size_t n, cap; } runs_t;
 static int run_add(runs_t *l, size_t at, size_t len, uint32_t words, const bf16_tensor_t *t, uint32_t col0) {
@@ -165,7 +185,8 @@ static int run_add(runs_t *l, size_t at, size_t len, uint32_t words, const bf16_
     run_t *x = &l->r[l->n++];
     x->at = at; x->len = len; x->words = words; x->col0 = col0;
     x->cols = t ? t->cols : 0;
-    x->columns = t && t->columns && words / t->cols >= COLUMN_ROWS;
+    x->matrix = t && t->columns;
+    x->columns = x->matrix && words / t->cols >= COLUMN_ROWS;
     return 0;
 }
 
@@ -297,6 +318,20 @@ static size_t plain_runs(const runs_t *l, const uint8_t *in, size_t plain, uint8
     return took;
 }
 
+/* How many runs, and each of them: 5 + 16 * l->n bytes at most. */
+static size_t runs_put(const runs_t *l, uint8_t *out) {
+    size_t pos = num_put(out, (uint32_t)l->n);
+    for (size_t i = 0; i < l->n; i++) {
+        const run_t *x = &l->r[i];
+        pos += num_put(out + pos, x->words ? x->words * 2 + 1 : (uint32_t)x->len * 2);
+        if (!x->words) continue;
+        pos += num_put(out + pos, x->cols);
+        pos += num_put(out + pos, x->col0);
+        out[pos++] = (uint8_t)x->columns;
+    }
+    return pos;
+}
+
 size_t bf16_encode(const bf16_map_t *m, uint64_t at, const uint8_t *in, size_t n, uint8_t *out, size_t cap, size_t *plain) {
     runs_t l = {NULL, 0, 0};
     tally_t c;
@@ -310,15 +345,7 @@ size_t bf16_encode(const bf16_map_t *m, uint64_t at, const uint8_t *in, size_t n
     *plain = c.plain;
     const size_t words = c.words, widest = c.widest, noise = ((c.words - c.special) * 6 + 7) / 8;
     if (cap < 10 + l.n * 16 || cap - 10 - l.n * 16 < noise) goto done;        /* a number is 5 bytes at most */
-    pos = num_put(out, (uint32_t)l.n);
-    for (size_t i = 0; i < l.n; i++) {
-        const run_t *x = &l.r[i];
-        pos += num_put(out + pos, x->words ? x->words * 2 + 1 : (uint32_t)x->len * 2);
-        if (!x->words) continue;
-        pos += num_put(out + pos, x->cols);
-        pos += num_put(out + pos, x->col0);
-        out[pos++] = (uint8_t)x->columns;
-    }
+    pos = runs_put(&l, out);
     pos += num_put(out + pos, (uint32_t)noise);
     const size_t took = plain_runs(&l, in, c.plain, out + pos, cap - pos - noise, &lz);
     if (took == BF16_NO_MEMORY) r = BF16_NO_MEMORY;
@@ -347,32 +374,6 @@ done:
     return r;
 }
 
-size_t bf16_encode_fast(const bf16_map_t *m, uint64_t at, const uint8_t *in, size_t n, uint8_t *out, size_t cap) {
-    runs_t l = {NULL, 0, 0};
-    tally_t c;
-    size_t pos = 0, r = 0;
-    int lz;
-    uint8_t *held = NULL;
-    if (n > UINT32_MAX / 2) return 0;
-    if (block_runs(m, at, in, n, &l, &c)) { r = BF16_NO_MEMORY; goto done; }
-    /* six bits of a zero, or of what is no number, are no noise: the table would
-     * copy them all the same */
-    if (!c.words || c.special > c.words / RARE || cap < 10 + l.n * 5) goto done;
-    pos = num_put(out, (uint32_t)l.n);
-    for (size_t i = 0; i < l.n; i++)
-        pos += num_put(out + pos, l.r[i].words ? l.r[i].words * 2 + 1 : (uint32_t)l.r[i].len * 2);
-    size_t took = plain_runs(&l, in, c.plain, out + pos, cap - pos, &lz);
-    if (took == BF16_NO_MEMORY) r = BF16_NO_MEMORY;
-    if (!took || took == BF16_NO_MEMORY) goto done;
-    pos += took;
-    const uint8_t *w = together(&l, in, 1, c.words * 2, &held);
-    took = w ? bft_encode(w, c.words, out + pos, cap - pos) : BFT_NO_MEMORY;
-    r = took == BFT_NO_MEMORY ? BF16_NO_MEMORY : took ? pos + took : 0;
-done:
-    free(l.r); free(held);
-    return r;
-}
-
 /* The length and kind of a run at *p. 0, or -1 if it does not fit in `left` bytes. */
 static int span_get(const uint8_t **p, const uint8_t *end, size_t left, run_t *x) {
     uint32_t v;
@@ -392,7 +393,7 @@ static int run_get(const uint8_t **p, const uint8_t *end, size_t left, run_t *x)
     flag = *(*p)++;
     x->columns = (int)flag;
     /* scales for more columns than there are weights would be memory for nothing */
-    return flag > 1 || !x->cols || x->col0 >= x->cols || (flag && x->cols > x->words) ? -1 : 0;
+    return flag > 1 || !x->cols || x->cols > MAX_COLS || x->col0 >= x->cols || (flag && x->cols > x->words) ? -1 : 0;
 }
 
 int bf16_decode(const uint8_t *in, size_t inlen, uint8_t *out, size_t n) {
@@ -444,23 +445,197 @@ done:
     return rc;
 }
 
-int bf16_decode_fast(const uint8_t *in, size_t inlen, uint8_t *out, size_t n) {
-    const uint8_t *p = in, *end = in + inlen, *table;
+/* ---------------- the fast way ---------------- */
+
+static size_t rows_of(const run_t *x) { return ((size_t)x->col0 + x->words + x->cols - 1) / x->cols; }
+
+/* Hands out the weights of a block in order, with the table of each and what its
+ * symbol was moved by. Both directions use it, and both from the runs as written. */
+typedef struct {
+    const uint8_t *runs, *end;           /* the runs still to come */
+    const uint16_t *row, *col;           /* the scales still to come */
+    const uint16_t *cs;                  /* those of the columns of this run, or NULL */
+    size_t left, in_row;                 /* weights still to come of the run, and of the row */
+    uint32_t cols, at, scale;            /* the column of the next one, and the scale of its row */
+} walk_t;
+
+static void walk(void *from, uint8_t *table, uint16_t *lift, size_t n) {
+    walk_t *k = from;
+    while (n) {
+        while (!k->left) {
+            run_t x;
+            if (run_get(&k->runs, k->end, SIZE_MAX, &x)) return;     /* not so: they were looked at */
+            if (!x.words) continue;
+            k->left = x.words; k->cols = x.cols; k->at = x.col0;
+            k->in_row = 0; k->scale = FIRST;
+            k->cs = x.columns ? k->col : NULL;
+            if (x.columns) k->col += x.cols;
+        }
+        if (!k->in_row) {
+            k->in_row = k->cols - k->at < k->left ? k->cols - k->at : k->left;
+            k->scale = (k->scale + *k->row++ - MIDDLE) % SCALES;
+        }
+        const size_t m = k->in_row < n ? k->in_row : n;
+        const uint32_t scale = k->scale;
+        if (k->cs) {
+            const uint16_t *cs = k->cs + k->at;
+            for (size_t j = 0; j < m; j++) {
+                const uint32_t t = scale + cs[j];
+                table[j] = (uint8_t)(t >> 1 & 3);
+                lift[j] = (uint16_t)((t >> 3) * 4 - (MIDDLE / 8 * 4 + 512));
+            }
+        } else {
+            const uint32_t t = scale + MIDDLE;
+            const uint16_t up = (uint16_t)((t >> 3) * 4 - (MIDDLE / 8 * 4 + 512));
+            memset(table, (int)(t >> 1 & 3), m);
+            for (size_t j = 0; j < m; j++) lift[j] = up;
+        }
+        table += m; lift += m; n -= m;
+        k->left -= m; k->in_row -= m;
+        k->at = k->in_row ? k->at + (uint32_t)m : 0;
+    }
+}
+
+/* The scales of a run to row[], one for each of rows_of(x), and to col[] those of
+ * its columns: how far a column lies from the rows it crosses. Whether the latter
+ * save more than they take goes to x->columns. dev has room for a column each. */
+static void scales_of(const uint8_t *w, run_t *x, uint16_t *row, uint16_t *col, int32_t *dev) {
+    const uint32_t cols = x->cols;
+    const size_t rows = rows_of(x);
+    const int look = x->matrix && rows >= FEW_ROWS;
+    int32_t last = FIRST;
+    x->columns = 0;
+    if (look) memset(dev, 0, cols * sizeof *dev);
+    for (size_t r = 0, left = x->words, j = x->col0; left; r++, j = 0) {
+        const size_t len = cols - j < left ? cols - j : left;
+        uint64_t sum = 0;
+        size_t of = 0;
+        for (size_t k = 0; k < len; k++) {
+            const uint32_t v = get_u16(w + 2 * k) & 32767u, counts = !is_special((int)(v >> 7));
+            sum += counts ? v : 0; of += counts;
+        }
+        const int32_t mean = of ? (int32_t)((sum + of / 2) / of) : 0;
+        /* 2040 at most. A step too long for ten bits is made in several rows */
+        int32_t step = (mean + 8) / 16 - last;
+        step = step < -MIDDLE ? -MIDDLE : step > MIDDLE - 1 ? MIDDLE - 1 : step;
+        row[r] = (uint16_t)(step + MIDDLE);
+        last += step;
+        if (look && r < SEEN_ROWS)
+            for (size_t k = 0; k < len; k++) {
+                const int32_t v = get_u16(w + 2 * k) & 32767;
+                dev[j + k] += is_special(v >> 7) ? 0 : v - mean;
+            }
+        w += 2 * len; left -= len;
+    }
+    if (!look) return;
+    const int32_t seen = rows < SEEN_ROWS ? (int32_t)rows : SEEN_ROWS;
+    const uint32_t stop = rows > SEEN_ROWS ? cols : (uint32_t)(((size_t)x->col0 + x->words - 1) % cols + 1);
+    uint64_t gain = 0;
+    for (uint32_t j = 0; j < cols; j++) {
+        const int32_t of = seen - (j < x->col0) - (j >= stop), d = dev[j];      /* the first row and the last may be parts */
+        int32_t s = d < 0 ? -((8 * of - d) / (16 * of)) : (d + 8 * of) / (16 * of);
+        s = s < -HALF ? -HALF : s > HALF ? HALF : s;
+        col[j] = (uint16_t)(s + MIDDLE);
+        gain += (uint64_t)(s * s) * (uint32_t)of;
+    }
+    /* A table that is off by s eighths costs about s * s / 92 bits a weight; noise
+     * alone puts a column off by some, and its scale takes four or five bits. */
+    x->columns = gain > (uint64_t)cols * 600 + 75000;
+}
+
+size_t bf16_encode_fast(const bf16_map_t *m, uint64_t at, const uint8_t *in, size_t n, uint8_t *out, size_t cap) {
+    runs_t l = {NULL, 0, 0};
+    tally_t c;
+    size_t pos = 0, r = 0, rows = 0, cols = 0, widest = 0;
+    int lz;
+    uint8_t *held = NULL;
+    uint16_t *row = NULL, *sym = NULL;
+    int32_t *dev = NULL;
+    if (n > UINT32_MAX / 2) return 0;
+    if (block_runs(m, at, in, n, &l, &c)) { r = BF16_NO_MEMORY; goto done; }
+    const size_t rest = (c.words * 6 + 7) / 8;
+    /* six bits of a zero, or of what is no number, are no noise: the tables would
+     * copy them all the same */
+    if (!c.words || c.special > c.words / RARE || cap < 5 + l.n * 16 || cap - 5 - l.n * 16 < rest) goto done;
+    for (size_t i = 0; i < l.n; i++) {
+        const run_t *x = &l.r[i];
+        if (!x->words) continue;
+        rows += rows_of(x);
+        if (!x->matrix || rows_of(x) < FEW_ROWS) continue;
+        cols += x->cols;
+        if (x->cols > widest) widest = x->cols;
+    }
+    row = malloc((rows + cols) * sizeof *row);
+    dev = malloc((widest + 1) * sizeof *dev);
+    sym = malloc(c.words * sizeof *sym);
+    if (!row || !dev || !sym) { r = BF16_NO_MEMORY; goto done; }
+    uint16_t *const col = row + rows;
+    rows = cols = 0;
+    for (size_t i = 0; i < l.n; i++) {
+        run_t *x = &l.r[i];
+        if (!x->words) continue;
+        scales_of(in + x->at, x, row + rows, col + cols, dev);
+        rows += rows_of(x);
+        if (x->columns) cols += x->cols;
+    }
+    pos = runs_put(&l, out);
+    walk_t k = {out, out + pos, row, col, NULL, 0, 0, 0, 0, 0};
+    uint32_t count;
+    num_get(&k.runs, k.end, &count);
+    cap -= rest;
+    size_t took = plain_runs(&l, in, c.plain, out + pos, cap - pos, &lz);
+    if (took == BF16_NO_MEMORY) r = BF16_NO_MEMORY;
+    if (!took || took == BF16_NO_MEMORY) goto done;
+    pos += took;
+    const uint8_t *w = together(&l, in, 1, c.words * 2, &held);
+    if (!w) { r = BF16_NO_MEMORY; goto done; }
+    for (size_t i = 0; i < c.words;) {
+        uint8_t table[1024];
+        uint16_t lift[1024];
+        const size_t some = c.words - i < 1024 ? c.words - i : 1024;
+        walk(&k, table, lift, some);
+        for (size_t j = 0; j < some; j++)
+            sym[i + j] = (uint16_t)((bft_symbol(w + 2 * (i + j)) - lift[j]) % BFT_SYMBOLS + table[j] * (uint32_t)BFT_SYMBOLS);
+        i += some;
+    }
+    const struct { const uint16_t *of; size_t n; int tables; } part[3] = {{row, rows, 1}, {col, cols, 1}, {sym, c.words, BFT_TABLES}};
+    for (int i = 0; i < 3; i++) {
+        if (!part[i].n) continue;
+        took = bft_encode(part[i].of, part[i].n, part[i].tables, out + pos, cap - pos);
+        if (took == BFT_NO_MEMORY) r = BF16_NO_MEMORY;
+        if (!took || took == BFT_NO_MEMORY) goto done;
+        pos += took;
+    }
+    bft_rest_put(w, c.words, out + pos);
+    r = pos + rest;
+done:
+    free(l.r); free(held); free(row); free(sym); free(dev);
+    return r;
+}
+
+/* `scaled`: runs with rows, and the scales of these. */
+static int decode_fast(const uint8_t *in, size_t inlen, uint8_t *out, size_t n, int scaled) {
+    const uint8_t *p = in, *end = in + inlen, *runs;
     uint32_t count, how;
-    size_t total = 0, plain = 0, words = 0;
+    size_t total = 0, plain = 0, words = 0, rows = 0, cols = 0;
     run_t x;
     if (num_get(&p, end, &count) || !count || count > n) return -1;
-    table = p;
+    runs = p;
     for (uint32_t i = 0; i < count; i++) {         /* all of it, before anything is written or asked for */
-        if (span_get(&p, end, n - total, &x)) return -1;
+        if (scaled ? run_get(&p, end, n - total, &x) : span_get(&p, end, n - total, &x)) return -1;
         total += x.len;
-        if (x.words) words += x.words; else plain += x.len;
+        if (!x.words) { plain += x.len; continue; }
+        words += x.words;
+        if (scaled) rows += rows_of(&x);           /* no more than words, and nor are the columns */
+        if (x.columns) cols += x.cols;
     }
+    const uint8_t *const runs_end = p;
     if (total != n || !words || num_get(&p, end, &how)) return -1;
     const size_t packed = how / 2;
     if ((how & 1 ? !packed || packed >= plain : packed != plain) || (size_t)(end - p) < packed) return -1;
     const uint8_t *from = p;
     uint8_t *held = NULL, *w = out + plain;
+    uint16_t *scales = NULL;
     int rc = -1;
     if (how & 1) {
         from = held = malloc(plain);
@@ -470,18 +645,27 @@ int bf16_decode_fast(const uint8_t *in, size_t inlen, uint8_t *out, size_t n) {
     /* The weights go to the end of the block, and from there each run to its place:
      * that lies before where the run is by the plain bytes still to come, so a run
      * never lands on weights not yet moved, and the block needs no room but its own. */
-    if (bft_decode(p, (size_t)(end - p), w, words)) goto done;
+    if (scaled) {
+        scales = malloc((rows + cols) * sizeof *scales);
+        if (!scales || bft_decode_symbols(&p, end, scales, rows) ||
+            (cols && bft_decode_symbols(&p, end, scales + rows, cols))) goto done;
+        walk_t k = {runs, runs_end, scales, scales + rows, NULL, 0, 0, 0, 0, 0};
+        if (bft_decode(p, (size_t)(end - p), w, words, walk, &k)) goto done;
+    } else if (bft_decode_one(p, (size_t)(end - p), w, words)) goto done;
     for (uint32_t i = 0; count > 1 && i < count; i++) {
-        span_get(&table, end, n, &x);
+        if (scaled) run_get(&runs, end, n, &x); else span_get(&runs, end, n, &x);
         if (x.words) { memmove(out, w, x.len); w += x.len; }
         else { memcpy(out, from, x.len); from += x.len; }
         out += x.len;
     }
     rc = 0;
 done:
-    free(held);
+    free(held); free(scales);
     return rc;
 }
+
+int bf16_decode_fast(const uint8_t *in, size_t inlen, uint8_t *out, size_t n) { return decode_fast(in, inlen, out, n, 1); }
+int bf16_decode_one(const uint8_t *in, size_t inlen, uint8_t *out, size_t n) { return decode_fast(in, inlen, out, n, 0); }
 
 /* ---------------- the header of a safetensors file ----------------
  * Eight bytes that say how long it is, then JSON: an object with one member a

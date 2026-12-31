@@ -138,7 +138,7 @@ Từ 29/12/2026, và nén chặt hơn từ 31/12/2026. Khác các codec trên, p
 
 Phương pháp 14 là cách tra bảng của hai ngày 29 và 30/12/2026: một bảng cho cả khối, không xét hàng và cột. Bộ nén không ghi nó nữa, bộ giải vẫn đọc.
 
-Phần không phải trọng số đi qua `lz` và chậm như `lz`. Nó nằm ở đây vì dùng chung container v3 và bộ mã số học của `cm.h`. Số đo ở [báo cáo tra bảng theo hàng và cột](../plans/reports/benchmark-261231-2210-drea-bf16-row-column-default-report.md), [báo cáo đường nhanh](../plans/reports/benchmark-261229-1222-drea-bf16-fast-path-report.md), [báo cáo sáu mô hình](../plans/reports/benchmark-261229-0451-drea-bf16-six-models-zipnn-report.md) và [báo cáo đầu tiên](../plans/reports/benchmark-261229-0251-drea-bf16-weights-codec-report.md).
+Phần không phải trọng số đi qua `lz` và chậm như `lz`. Nó nằm ở đây vì dùng chung container v3 và bộ mã số học của `cm.h`. Trên sáu mô hình khác, 21,3 GB, mặc định lớn hơn `-x` 0,10%. Số đo ở [báo cáo sáu mô hình mới nhất](../plans/reports/benchmark-270101-0025-drea-bf16-six-models-row-column-zipnn-report.md), [báo cáo tra bảng theo hàng và cột](../plans/reports/benchmark-261231-2210-drea-bf16-row-column-default-report.md), [báo cáo đường nhanh](../plans/reports/benchmark-261229-1222-drea-bf16-fast-path-report.md), [báo cáo sáu mô hình](../plans/reports/benchmark-261229-0451-drea-bf16-six-models-zipnn-report.md) và [báo cáo đầu tiên](../plans/reports/benchmark-261229-0251-drea-bf16-weights-codec-report.md).
 
 **Dữ liệu.** Một file safetensors gồm 8 byte độ dài, một header JSON kể tên, kiểu, kích thước và vị trí từng tensor (mảng số nhiều chiều), rồi dữ liệu các tensor nối nhau. Một trọng số bfloat16 là nửa trên của một số float32: 1 bit dấu, 8 bit số mũ, 7 bit phần lẻ.
 

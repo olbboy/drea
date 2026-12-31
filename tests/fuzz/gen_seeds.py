@@ -85,7 +85,7 @@ for name in sorted(os.listdir(fx)):
         for mode in ([], ["-x"]):
             subprocess.run([drea, "c", "-q"] + mode + [os.path.join(fx, name), tmp + ".drea"], check=True)
             arc = open(tmp + ".drea", "rb").read()
-            assert arc[4] == 3 and (mode or arc[40] in (13, 14)), name
+            assert arc[4] == 3 and (mode or arc[40] in (13, 15)), name
             put("archive", name + "".join(mode), arc)
             if len(data) < 1024:
                 put("block", name + "".join(mode), bytes([4, len(data) & 255, len(data) >> 8, 0, 0, 1]) + arc[40:])

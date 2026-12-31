@@ -124,7 +124,7 @@ Các dòng từ "95% là số 0" trở xuống từng tệ hơn nhiều: bản �
 - **`make fuzz` (libFuzzer, fuzz có dẫn đường theo độ phủ) chưa chạy:** trình dịch trên máy này không kèm libFuzzer. Bộ fuzz mới `tests/fuzz/fuzz-bf16.c` đã biên dịch và chạy được qua một bộ phá ngẫu nhiên tự viết, nhưng đó không phải fuzz có dẫn đường. CI của kho chạy `make fuzz` cho mỗi pull request.
 - **Archive trùng nhau giữa các máy:** mới có một máy và một trình dịch. `tests/cross.py` đã thêm file trọng số để CI so trên Linux x86-64, ARM và macOS Intel. Máy big-endian và máy 32 bit chưa thử.
 - **Mới một mô hình** ở báo cáo này. Năm mô hình khác và ZipNN được đo sau đó, trong [báo cáo sáu mô hình](benchmark-261229-0451-drea-bf16-six-models-zipnn-report.md).
-- **Chưa chạy DFloat11 hay dxw** trên file này.
+- **Chưa chạy DFloat11 hay dxw** trên file này. dxw đã được so trên Qwen2.5-3B-Instruct, xem [báo cáo ngày 31/12](benchmark-261231-0259-drea-bf16-dxw-qwen3b-report.md).
 - **`-x` trên cả mô hình chưa đo:** ước chừng vài giờ. Với `-x`, mỗi khối thử cả hai cách và giữ cái nhỏ hơn.
 
 ## Giới hạn đã biết

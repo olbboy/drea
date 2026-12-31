@@ -137,4 +137,4 @@ Mỗi bên mạnh đúng chỗ bên kia yếu. Phía pied-piper đã được v�
 
 1. ~~Có sửa các câu ở `README.md:43`, docs dòng 119–129 và `verify-roundtrip.c:10` không?~~ Đã sửa, cùng chú thích ở `deflate.h`. Số dòng trong báo cáo này trỏ tới bản trước khi sửa (`bc65843`). Các báo cáo tháng 8 giữ nguyên làm bản ghi lịch sử.
 2. Có mở lại hướng deflate bằng cách dự đoán + sửa sai không? Nên thử trước trên archive docx 7,5 MB cũ.
-3. Báo lỗi `leftExtra` cho tác giả dx-audio: nội dung và bản vá đã soạn, chưa gửi.
+3. ~~Báo lỗi `leftExtra` cho tác giả dx-audio: nội dung và bản vá đã soạn, chưa gửi.~~ Đã gửi ở [issue 1](https://github.com/nclamvn/dx-audio/issues/1). Tác giả sửa theo hướng ở mục 3 và gộp vào `main` ngày 30/12/2026 ([pull request 2](https://github.com/nclamvn/dx-audio/pull/2)). Kiểm lại ngày 31/12 trên `051d35b`: bản clang giải đúng từng byte hai archive tạo bằng `72e1768`, và nén lại 10/10 file trùng SHA-256 công bố ([kết quả đã gửi tác giả](https://github.com/nclamvn/dx-audio/issues/1#issuecomment-8232469926)). Nội dung mục 3 và 6 giữ nguyên, vì chúng mô tả bản `72e1768`.

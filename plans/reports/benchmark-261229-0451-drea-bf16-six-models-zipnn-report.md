@@ -101,7 +101,7 @@ Tổng cộng 359.424 byte trên 21,3 GB, dưới 0,002%. Các vectơ này chỉ
 - **`zstd` và `xz`** trên năm mô hình mới; mới có trên Qwen ở báo cáo trước.
 - **Mô hình không phải mô hình ngôn ngữ:** mô hình khuếch tán, mô hình giọng nói. Hai mô hình có phần nhìn ảnh là gần nhất.
 - **Mô hình lớn hơn 8 GB,** và mô hình mà bfloat16 không chiếm toàn bộ file.
-- **DFloat11 và dxw** vẫn chưa chạy.
+- **DFloat11** vẫn chưa chạy. dxw đã được so trên Qwen2.5-3B-Instruct, xem [báo cáo ngày 31/12](benchmark-261231-0259-drea-bf16-dxw-qwen3b-report.md).
 
 ## Chỗ trống cần điền
 

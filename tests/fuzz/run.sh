@@ -22,6 +22,7 @@ MIX_SEEDS="$TD/seeds/block" "$TD/mix" "$TD/fx/echo.f64:2" "$TD/fx/table-7.f64:7"
     "$TD/fx/step-lost.f64" "$TD/fx/tiny.f64" "$TD/fx/few-levels.f64" "$TD/fx/float32-raw.f64" "$TD/fx/computed.f64" \
     "$TD/fx/written-odd.f64" "$TD/fx/table-written.f64:5"
 cp tests/fuzz/found/*.drea "$TD/seeds/archive/"
+base64 -d < tests/bf16-v1.b64 | gzip -dc | (cd "$TD" && tar xf -) && cp "$TD"/v1/*.drea "$TD/seeds/archive/"      # blocks of method 14 are no longer written
 python3 - "$TD" <<'EOF'
 import base64, io, sys, zipfile
 z = zipfile.ZipFile(io.BytesIO(base64.b64decode(open("tests/office.b64").read())))

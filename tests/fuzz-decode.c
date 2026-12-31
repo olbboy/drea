@@ -58,7 +58,7 @@ int main(int argc, char **argv) {
             if (bf16_map_read(in, (size_t)bf16_head_len(in, n, n), n, &m) || !m.n) return 2;
             c = bm_encode_bf16(&m, 0, in, n, enc, n + 1, k[4] == 'x');
             bf16_map_free(&m);
-            if (c && enc[0] != 13 && enc[0] != 14) { fprintf(stderr, "FAIL: %s was not coded as weights\n", argv[a + 1]); return 1; }
+            if (c && enc[0] != 13 && enc[0] != 15) { fprintf(stderr, "FAIL: %s was not coded as weights\n", argv[a + 1]); return 1; }
         } else c = bm_encode(codec, in, n, &g, &vs, cols, enc, n + 1, 1);
         if (codec == CODEC_VID) vid_scratch_free(&vs);
         if (!c || bm_decode(codec, enc, c, out, n, &g, 1) || memcmp(in, out, n)) {

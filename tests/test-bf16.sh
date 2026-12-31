@@ -16,7 +16,7 @@ mkdir "$TD/in" "$TD/small"
 python3 tests/gen_bf16.py "$TD/in"
 python3 tests/gen_bf16.py "$TD/small" small
 
-# version of an archive, and the methods of its blocks, e.g. "3: 0 14"
+# version of an archive, and the methods of its blocks, e.g. "3: 0 15"
 cat > "$TD/methods.py" <<'EOF'
 import struct, sys
 a = open(sys.argv[1], "rb").read()
@@ -30,9 +30,10 @@ for k in range(blocks):
 print("%d: %s" % (a[4], " ".join(str(m) for m in sorted(found))))
 EOF
 methods() { python3 "$TD/methods.py" "$1"; }
-# 14 is the table, which is fast; 13 the model, which is smaller; 0 a block left as it was
-as_weights() { case "$(methods "$1")" in "3: 13"|"3: 0 13"|"3: 14"|"3: 0 14"|"3: 13 14"|"3: 0 13 14") return 0 ;; esac; return 1; }
-by_table()   { case "$(methods "$1")" in "3: 14"|"3: 0 14") return 0 ;; esac; return 1; }
+# 15 is the tables, which are fast; 13 the model, which is smaller; 0 a block left as it
+# was. 14, one table for a whole block, is no longer written
+as_weights() { case "$(methods "$1")" in "3: 13"|"3: 0 13"|"3: 15"|"3: 0 15"|"3: 13 15"|"3: 0 13 15") return 0 ;; esac; return 1; }
+by_table()   { case "$(methods "$1")" in "3: 15"|"3: 0 15") return 0 ;; esac; return 1; }
 by_model()   { case "$(methods "$1")" in "3: 13"|"3: 0 13") return 0 ;; esac; return 1; }
 
 cat > "$TD/rt.sh" <<'EOF'
@@ -53,13 +54,15 @@ for f in mostly-float32 no-matrix nothing wrong-not-an-object wrong-seven-bytes 
 done
 ok "weights are recognised by the header, and only where it can be believed"
 
-for f in normal several-blocks odd-start untidy-header order-of-data four-dimensions; do
+for f in normal several-blocks odd-start untidy-header order-of-data four-dimensions \
+         row-scales column-scales both-scales few-rows above-two least-and-most; do
     [ $(($(size "$TD/rt-$f.drea") * 100)) -le $(($(size "$TD/in/$f.safetensors") * 68)) ] ||
         fail "$f: $(size "$TD/in/$f.safetensors") -> $(size "$TD/rt-$f.drea") bytes"
 done
-ok "weights drawn from a bell curve take two thirds of their size"
+ok "weights drawn from a bell curve take two thirds of their size, whatever the scales of their rows and columns"
 
-for f in normal several-blocks row-scales column-scales odd-start long-row four-dimensions half-zeros specials-few many-rare; do
+for f in normal several-blocks row-scales column-scales odd-start long-row four-dimensions half-zeros specials-few many-rare \
+         both-scales few-rows above-two least-and-most zero-rows; do
     by_table "$TD/rt-$f.drea" || fail "$f did not go the fast way: $(methods "$TD/rt-$f.drea")"
 done
 for f in specials sparse zeros specials-one-more; do
@@ -74,18 +77,15 @@ $1 c -q -x -t 1 --no-verify "$f" "$b.drea" && $1 d -q -t 1 "$b.drea" "$b.out" &&
 rm -f "$b.out"
 EOF
 find "$TD/in" -type f | sort | xargs -P "$JOBS" -I{} sh "$TD/rtx.sh" "$DREA" {} "$TD" || fail "round trip with -x"
-# weights drawn alike everywhere give the model nothing to foresee: the table stays
-for f in row-scales column-scales long-row; do
-    by_model "$TD/x-$f.drea" || fail "-x $f did not use the model: $(methods "$TD/x-$f.drea")"
-done
-for f in normal several-blocks odd-start; do
+for f in normal several-blocks odd-start row-scales column-scales both-scales long-row; do
     as_weights "$TD/x-$f.drea" || fail "-x $f not taken for weights: $(methods "$TD/x-$f.drea")"
 done
-for f in row-scales column-scales; do
-    [ $(($(size "$TD/x-$f.drea") * 100)) -le $(($(size "$TD/rt-$f.drea") * 98)) ] ||
-        fail "-x $f: $(size "$TD/x-$f.drea") bytes, $(size "$TD/rt-$f.drea") without"
+# what the tables know of rows and columns is what the model knows
+for f in row-scales column-scales both-scales few-rows; do
+    [ $(($(size "$TD/rt-$f.drea") * 100)) -le $(($(size "$TD/x-$f.drea") * 102)) ] ||
+        fail "$f: $(size "$TD/rt-$f.drea") bytes, $(size "$TD/x-$f.drea") with -x"
 done
-ok "-x takes the model where rows or columns have scales, comes back byte for byte, and is never larger"
+ok "-x takes the smaller of the two ways, comes back byte for byte, and saves no more than 2% where rows or columns have scales"
 
 # weights that come again look like noise to both ways of coding them
 $DREA c -q --no-verify -k lz "$TD/in/same-rows.safetensors" "$TD/lz.drea" || fail "-k lz same-rows"
@@ -102,6 +102,13 @@ for f in table model; do
     $DREA d -q "$TD/v1/$f.drea" "$TD/o" && cmp -s "$TD/v1/$f.safetensors" "$TD/o" || fail "old archive $f"
 done
 ok "archives of both kinds from 29/12/2026 are still read"
+# and one from the day the scales came in: two blocks, cut inside a weight of a row, with
+# scales of columns and without, and plain bytes between. Both directions share the code
+# for the scales, so only an old archive tells when what it says is no longer the same
+base64 -d < tests/bf16-v2.b64 > "$TD/v2.tar" && (cd "$TD" && gzip -dc v2.tar | tar xf -)
+[ "$(methods "$TD/v2/scales.drea")" = "3: 15" ] || fail "the archive with scales is not what it was"
+$DREA d -q "$TD/v2/scales.drea" "$TD/o" && cmp -s "$TD/v2/scales.safetensors" "$TD/o" || fail "old archive with scales"
+ok "an archive with scales from 31/12/2026 is still read"
 
 for f in zeros minus-zeros sparse specials inf-nan mixed half-zeros every-value ones mask coarse few-values ones-and-weights; do
     $DREA c -q --no-verify -k lz "$TD/in/$f.safetensors" "$TD/lz.drea" || fail "-k lz $f"
@@ -124,7 +131,7 @@ $DREA c -q -b 1 -t 3 "$TD/in/odd-start.safetensors" "$TD/c.drea" & p3=$!
 $DREA c -q -b 1 -t 2 "$TD/in/long-row.safetensors" "$TD/d.drea" & p4=$!
 wait $p1; wait $p2; wait $p3; wait $p4
 cmp -s "$TD/a.drea" "$TD/b.drea" || fail "archive depends on the number of threads"
-[ "$(methods "$TD/a.drea")" = "3: 14" ] || fail "a block of several-blocks was not weights: $(methods "$TD/a.drea")"
+[ "$(methods "$TD/a.drea")" = "3: 15" ] || fail "a block of several-blocks was not weights: $(methods "$TD/a.drea")"
 $DREA c -q -x -b 1 -t 1 "$TD/long.safetensors" "$TD/e.drea" & p1=$!
 $DREA c -q -x -b 1 -t 4 "$TD/long.safetensors" "$TD/f.drea" & p2=$!
 wait $p1; wait $p2
@@ -161,12 +168,9 @@ from concurrent.futures import ThreadPoolExecutor
 drea, td = sys.argv[1:]
 r = random.Random(3)
 jobs, seen = [], set()
-for name, flags in [(n, f) for n in ("normal", "mixed", "specials", "odd-start") for f in ([], ["-x"])]:
-    arc, orig = td + "/x.drea", open("%s/small/%s.safetensors" % (td, name), "rb").read()
-    subprocess.run([drea, "c", "-q"] + flags + ["%s/small/%s.safetensors" % (td, name), arc], check=True)
-    good = open(arc, "rb").read()
-    assert good[4] == 3, name
-    seen.add(good[40])
+
+
+def damage(name, good, orig):
     for i in range(120):
         d = bytearray(good)
         if i % 4 == 3:
@@ -179,7 +183,17 @@ for name, flags in [(n, f) for n in ("normal", "mixed", "specials", "odd-start")
         jobs.append((len(jobs), name, bytes(d), orig))
 
 
-assert {13, 14} <= seen, "both ways of coding weights are to be damaged: %s" % sorted(seen)
+for name, flags in [(n, f) for n in ("normal", "mixed", "specials", "odd-start", "rows-and-columns") for f in ([], ["-x"])]:
+    arc, orig = td + "/x.drea", open("%s/small/%s.safetensors" % (td, name), "rb").read()
+    subprocess.run([drea, "c", "-q"] + flags + ["%s/small/%s.safetensors" % (td, name), arc], check=True)
+    good = open(arc, "rb").read()
+    assert good[4] == 3, name
+    seen.add(good[40])
+    damage(name, good, orig)
+damage("old table", *(open(td + "/v1/table." + x, "rb").read() for x in ("drea", "safetensors")))      # 14: read, no longer written
+
+
+assert {13, 15} <= seen, "both ways of coding weights are to be damaged: %s" % sorted(seen)
 
 
 def attempt(job):

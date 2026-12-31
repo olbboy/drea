@@ -1323,7 +1323,7 @@ static void usage(void) {
         "       jpg = JPEG, likewise\n"
         "       zip = zip, docx, xlsx, jar, gzip, PNG, GIF: opened, and rebuilt bit for bit\n"
         "       bf16 = the bfloat16 weights of a model in a safetensors file (fast; -x\n"
-        "              tries a model of them as well: a fifth as fast, 0.5%% smaller)\n"
+        "              tries a model of them as well: a fifth as fast, 0.1%% smaller)\n"
         "       omitted: Y4M, MP3, JPEG and zip are recognised by content (the last two\n"
         "       up to 8 MB), safetensors that is half bfloat16 or more likewise,\n"
         "       .f64 by name, everything else is lz\n"

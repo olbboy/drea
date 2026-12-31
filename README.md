@@ -38,13 +38,13 @@ Dung lượng tiết kiệm được, càng cao càng tốt:
 | Telemetry **tổng hợp**, 8 file | 90,35% | **90,71%** | 86,51% (`xz -9e`) |
 | CSV cảm biến **thật**, 6 file | 86,60% | **95,43%** | 93,90% (OpenZL có huấn luyện) |
 | Cảm biến **thật**, 12 bảng, để cả bảng trong một file | 93,33% | **94,05%** | 90,93% (Pcodec mức 12) ¹ |
-| Trọng số mô hình bfloat16, 6 mô hình, 21,3 GB | 34,39% | **34,46%** | 33,46% (ZipNN 0.5.4) ² |
+| Trọng số mô hình bfloat16, 6 mô hình, 21,3 GB | 34,39% | **34,45%** | 33,46% (ZipNN 0.5.4) ² |
 
 "Tốt nhất" là tuỳ chọn `-x`, hoặc codec riêng với MP3, JPEG và zip; ba loại này được nhận ra tự động. Đây là số trên tổng của cả nhóm: drea không thắng ở từng file, xem [Giới hạn](#giới-hạn).
 
 ¹ OpenZL **có huấn luyện trước** chỉ chạy xong 10 trong 12 bảng. Trên 10 bảng đó nó đạt 92,45%, `drea -x` 94,39%, `drea` thường 93,42%.
 
-² Sáu mô hình thuộc năm họ, từ 0,5 đến 7,7 GB. Bản thường nhỏ hơn ZipNN 1,40% tính trên tổng. Con số này đo ngày 31/12/2026 bằng bản thử của cách nén hiện tại; trên mô hình thứ bảy, Qwen2.5-3B-Instruct, bản chính thức ra file lệch bản thử 0,001% ([báo cáo](plans/reports/benchmark-261231-2210-drea-bf16-row-column-default-report.md)). Thời gian mới đo cho cách nén cũ, ngày 29/12/2026: cả sáu nén trong 6,7 giây và giải trong 5,1 giây, ZipNN 8,9 và 4,9 giây; cách hiện tại nén chậm hơn khoảng 18%. `-x` nhỏ hơn ZipNN 1,2–1,8% và mất 31 giây mỗi chiều ([báo cáo](plans/reports/benchmark-261229-1222-drea-bf16-fast-path-report.md), [so với ZipNN](plans/reports/benchmark-261229-0451-drea-bf16-six-models-zipnn-report.md)). Chưa đo DFloat11. Mức giảm khoảng một phần ba là gần trần của mọi cách không mất dữ liệu, vì khoảng nửa số bit của một trọng số là nhiễu ([báo cáo trên một mô hình](plans/reports/benchmark-261229-0251-drea-bf16-weights-codec-report.md)).
+² Sáu mô hình thuộc năm họ, từ 0,5 đến 7,7 GB. Bản thường nhỏ hơn ZipNN 1,1–1,7% ở cả sáu, 1,40% trên tổng. Từ file đến file, nó nén cả sáu trong 8,2 giây và giải trong 8,5 giây, ZipNN 12,6 và 9,1 giây. Các số này dao động nhiều vì phần lớn là ghi đĩa: ngày 29/12/2026, lúc máy rảnh hơn, ZipNN chỉ mất 8,9 và 4,9 giây. `-x` nhỏ hơn ZipNN 1,2–1,8% và mất khoảng 30 giây mỗi chiều ([báo cáo](plans/reports/benchmark-270101-0025-drea-bf16-six-models-row-column-zipnn-report.md)). Chưa đo DFloat11. Mức giảm khoảng một phần ba là gần trần của mọi cách không mất dữ liệu, vì khoảng nửa số bit của một trọng số là nhiễu ([báo cáo trên một mô hình](plans/reports/benchmark-261229-0251-drea-bf16-weights-codec-report.md)).
 
 Ngoài dung lượng:
 
@@ -144,7 +144,7 @@ Chi tiết: [chế độ thường](docs/drea-compressor.md), [chế độ tỷ 
 - **Dữ liệu đang là CSV thì cứ để nguyên và dùng `-x`,** nếu cần nhỏ nhất. Trên 5 file đo được cả hai dạng, tổng nhỏ hơn 12% so với cách tốt nhất nén các con số, dù ở 2 file thì lớn hơn 1–2%. CSV không có `-x` thì drea vẫn thua `xz` và `zstd -19`.
 - **File Office: nhỏ lợi nhiều, lớn lợi ít.** File dưới 50 KB giảm 73,1%, trên 200 KB giảm 62,3%.
 - **PNG kèm nhiều dữ liệu ngoài điểm ảnh lợi ít.** drea giữ lại từng byte của file, còn WebP và JPEG XL bỏ phần đó. Trên 87 ảnh, drea lớn hơn WebP ở 14 file, phần lớn vì lý do này.
-- **Trọng số mô hình: mới có bfloat16 trong safetensors.** Với cách nén trước ngày 31/12/2026, bản thường nhanh ngang ZipNN trên tổng sáu mô hình, nhưng ZipNN giải nhanh hơn 1,4–1,7 lần ở bốn mô hình dưới 3,5 GB; cách hiện tại chưa đo lại với ZipNN. `-x` chỉ nhỏ thêm khoảng 0,1% mà chậm hơn nhiều lần. Trọng số ngẫu nhiên nhưng lặp lại y hệt ở gần nhau thì bản thường không thấy; `-x` thấy khi hơn 1/4 khối lặp, ít hơn thì `-k lz` nhỏ hơn. Nén dùng khoảng 240 MB RAM, giải 130 MB, bất kể cỡ file. Kiểu float16, float32 và định dạng GGUF đi đường `lz` như trước; trên file bfloat16 đã đo, đường đó mất 93 giây thay vì 1 giây. Archive phải giải ra file rồi mới nạp được mô hình: drea không chạy mô hình từ dạng nén.
+- **Trọng số mô hình: mới có bfloat16 trong safetensors.** Khi giải, phần tính toán của ZipNN nhanh hơn, nên đĩa càng nhanh ZipNN càng có lợi; trên đĩa của máy đã đo, thời gian ghi file che gần hết chênh lệch đó. `-x` chỉ nhỏ thêm khoảng 0,1% mà chậm hơn nhiều lần. Trọng số ngẫu nhiên nhưng lặp lại y hệt ở gần nhau thì bản thường không thấy; `-x` thấy khi hơn 1/4 khối lặp, ít hơn thì `-k lz` nhỏ hơn. Nén dùng 220–290 MB RAM, giải 130 MB, bất kể cỡ file. Kiểu float16, float32 và định dạng GGUF đi đường `lz` như trước; trên file bfloat16 đã đo, đường đó mất 93 giây thay vì 1 giây. Archive phải giải ra file rồi mới nạp được mô hình: drea không chạy mô hình từ dạng nén.
 - **Trùng lặp ở rất xa nhau bị bỏ lỡ** vì mỗi khối được nén độc lập. Đây là đánh đổi có chủ ý.
 
 **An toàn và nền tảng**

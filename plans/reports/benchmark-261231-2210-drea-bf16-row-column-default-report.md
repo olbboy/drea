@@ -20,7 +20,7 @@ Hai file trọng số của Qwen2.5-3B-Instruct, gốc 6.171.926.992 byte:
 | `-x` | 4.051.357.505 (34,36%) | 4.045.607.760 (34,45%) | −0,14% |
 
 - `-x` cũng nhỏ đi, vì nó thử cả hai cách rồi giữ cách nhỏ hơn: 114 trong 1.473 khối chọn phương pháp 15.
-- Bản thử cho 4.050.373.042 byte, lệch bản chính thức 0,001%. Vì vậy tôi dùng số của bản thử cho sáu mô hình cũ (giảm 34,39%) thay vì tải lại 21,3 GB. **Sáu mô hình đó chưa được đo bằng bản chính thức.**
+- Bản thử cho 4.050.373.042 byte, lệch bản chính thức 0,001%. Vì vậy tôi dùng số của bản thử cho sáu mô hình cũ (giảm 34,39%) thay vì tải lại 21,3 GB. Đã đo lại bằng bản chính thức ngày 1/1/2027, cũng ra 34,39% ([báo cáo](benchmark-270101-0025-drea-bf16-six-models-row-column-zipnn-report.md)).
 - So với DXW 6.3 (4.081.415.874 byte, gồm cấu hình và bộ tách từ), drea cộng cùng hai phần đó là 4.051.905.020 byte.
 - File trọng số vài KB lớn hơn trước: file mẫu 10.352 byte nén còn 7.248 thay vì 6.985, vì bốn bảng tốn chỗ hơn một bảng. Trên 700 KB, mức lớn thêm là 0,13%.
 
@@ -52,8 +52,8 @@ Khi ghi file ra đĩa, thời gian dao động tới hai, ba lần giữa các l
 
 ## Chưa kiểm
 
-- Máy x86-64 thật; tốc độ ở trên chỉ đo trên Mac. Máy 32 bit thật.
-- Sáu mô hình cũ và so tốc độ với ZipNN, bằng bản chính thức.
+- Tốc độ trên máy x86-64 thật; CI đã chạy test trên máy Intel thật và đạt, nhưng tốc độ ở trên chỉ đo trên Mac. Máy 32 bit thật.
+- ~~Sáu mô hình cũ và so tốc độ với ZipNN, bằng bản chính thức.~~ Đã đo ngày 1/1/2027 ([báo cáo](benchmark-270101-0025-drea-bf16-six-models-row-column-zipnn-report.md)).
 
 ## Cần biết
 

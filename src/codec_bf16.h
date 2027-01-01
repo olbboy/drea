@@ -25,8 +25,10 @@
 #define BF16_HEAD_LIMIT (100u * 1024u * 1024u)
 
 /* Bytes at..end of the file are weights, in rows of `cols`. `columns`: the rows
- * are those of a matrix, so that a column means something. */
-typedef struct { uint64_t at, end; uint32_t cols; int columns; } bf16_tensor_t;
+ * are those of a matrix, so that a column means something. `key`: the same for two
+ * tensors of one name and one shape but for the number of rows, and for others
+ * hardly ever. */
+typedef struct { uint64_t at, end, key; uint32_t cols; int columns; } bf16_tensor_t;
 typedef struct { bf16_tensor_t *t; size_t n; uint64_t bytes; } bf16_map_t;
 
 void bf16_init(void);                         /* idempotent; call before threads */
@@ -49,6 +51,11 @@ size_t bf16_encode(const bf16_map_t *m, uint64_t at, const uint8_t *in, size_t n
 /* The same the fast way. 0 also where that does not serve: a block without
  * weights, or with more than a few that are zero or no number. */
 size_t bf16_encode_fast(const bf16_map_t *m, uint64_t at, const uint8_t *in, size_t n, uint8_t *out, size_t cap);
+
+/* n bytes at `from`, which are no weights, to `out`: bytes * 2 + how, and then so
+ * many, as they are or with how = 1 as codec_lz.h writes them, whichever is less.
+ * What that took; 0 if it does not fit in cap; BF16_NO_MEMORY. */
+size_t bf16_plain_put(const uint8_t *from, size_t n, uint8_t *out, size_t cap);
 
 /* Decode exactly n bytes of what the one and the other wrote. 0 on success, -1
  * on malformed input. */

@@ -16,9 +16,10 @@
 /* On disk: never renumber. */
 enum { M_RAW, M_TS, M_CM, M_TSX, M_VID, M_VIDX, M_MP3, M_PACK, M_CSV, M_TABLE,
        M_JOINED /* a column in a table, see ts_table.h */, M_PARTS, M_MIXED, M_BF16,
-       M_BF16_ONE /* one table a block, only read */, M_BF16_FAST };
+       M_BF16_ONE /* one table a block, only read */, M_BF16_FAST,
+       M_DELTA /* needs another file, see codec_delta.h */ };
 
-void bm_init(void) { cm_init(); mp3c_init(); bf16_init(); }
+void bm_init(void) { cm_init(); mp3c_init(); bf16_init(); delta_init(); }
 
 typedef struct { uint8_t *best, *spare; size_t len; } race_t;
 
@@ -182,6 +183,23 @@ size_t bm_encode_bf16(const bf16_map_t *m, uint64_t at, const uint8_t *in, size_
     if (!r) memcpy(out + 1, in, n);
     return (r ? r : n) + 1;
 }
+
+size_t bm_encode_given(const delta_map_t *from, const delta_base_t *base, const bf16_map_t *m, uint64_t at,
+                       const uint8_t *in, size_t n, uint8_t *out, size_t cap, int deep) {
+    if (cap < n + 1) return 0;
+    const size_t r = n ? delta_encode(from, base, at, in, n, out + 1, n - 1, deep) : 0;
+    if (r == DELTA_FAILED) return 0;
+    if (!r) return bm_encode_bf16(m, at, in, n, out, cap, deep);
+    out[0] = M_DELTA;
+    /* Always both: weights of few values are less on their own, whatever the base. */
+    uint8_t *other = malloc(n + 1);
+    const size_t s = other ? bm_encode_bf16(m, at, in, n, other, n + 1, deep) : 0;
+    if (s && s < r + 1) memcpy(out, other, s);
+    free(other);
+    return !s ? 0 : s < r + 1 ? s : r + 1;
+}
+int bm_needs_base(const uint8_t *in, size_t inlen) { return inlen && in[0] == M_DELTA; }
+
 static size_t col_encode(const double *s, size_t n, tsg_column_t *c, size_t len, uint8_t *out, size_t cap) {
     (void)c; (void)len;
     void *t = DREA_BIG_ENDIAN ? turned(s, n * 8) : NULL;
@@ -250,4 +268,9 @@ int bm_decode(int codec, const uint8_t *in, size_t inlen, uint8_t *out, size_t n
     case M_BF16_FAST: return bf16_decode_fast(in, inlen, out, n);
     }
     return -1;
+}
+
+int bm_decode_given(const delta_base_t *base, const uint8_t *in, size_t inlen, uint8_t *out, size_t n) {
+    return bm_needs_base(in, inlen) ? delta_decode(in + 1, inlen - 1, base, out, n)
+                                    : bm_decode(CODEC_LZ, in, inlen, out, n, NULL, 1);
 }

@@ -28,7 +28,7 @@ def sha256(path):
 
 def make(d):
     os.makedirs(d, exist_ok=True)
-    for kind, args in (("fixtures", []), ("ts", ["small"]), ("csv", ["small"]), ("packed", ["small"]), ("bf16", ["small"])):
+    for kind, args in (("fixtures", []), ("ts", ["small"]), ("csv", ["small"]), ("packed", ["small"]), ("bf16", ["small"]), ("base", ["small"])):
         sub = os.path.join(d, kind)
         os.makedirs(sub, exist_ok=True)
         subprocess.run([sys.executable, "%s/gen_%s.py" % (HERE, kind), sub] + args, check=True)
@@ -51,9 +51,16 @@ def cases(d):
     for sub in sorted(os.listdir(d)):
         for name in sorted(os.listdir(os.path.join(d, sub))):
             path = os.path.join(d, sub, name)
+            if name.endswith(".base"):
+                continue
             geometry = ["-g", VIDEO[name]] if name in VIDEO else []
             for mode in ([], ["-x"]):
-                yield path, geometry + mode, "%s-%s%s.drea" % (sub, name, "-x" if mode else "")
+                yield path, geometry + mode + base_of(path), "%s-%s%s.drea" % (sub, name, "-x" if mode else "")
+
+
+def base_of(path):
+    """What a model that was trained on from another needs, both to write and to read."""
+    return ["--base", path[:-6] + ".base"] if path.endswith(".tuned") else []
 
 
 def each(work, items):
@@ -65,7 +72,7 @@ def each(work, items):
 
 
 def restores(arc, path):
-    p = subprocess.run(DREA + ["v", "-q", arc, path], capture_output=True, timeout=1200)
+    p = subprocess.run(DREA + ["v", "-q"] + base_of(path) + [arc, path], capture_output=True, timeout=1200)
     return p.returncode == 0
 
 

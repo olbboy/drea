@@ -11,6 +11,9 @@ void   os_start(int *argc, char ***argv);           /* first thing in main */
 FILE  *os_open(const char *path, const char *mode);
 int    os_remove(const char *path);
 int    os_seek(FILE *f, uint64_t at);               /* from the start; 0 if fine */
+/* n bytes from byte `at` on, wherever the file is; threads may do so at the same
+ * time, as long as nothing else reads it. 0, or -1: not so many, or an error. */
+int    os_read_at(FILE *f, uint64_t at, void *to, size_t n);
 int    os_size(const char *path, uint64_t *out);    /* 0 if fine */
 int    os_same(const char *a, const char *b);       /* one file by two names? */
 int    os_cpus(void);

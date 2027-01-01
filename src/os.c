@@ -1,10 +1,12 @@
 /* os.c — see os.h */
+#define _DEFAULT_SOURCE               /* pread and fileno, with -std=c99 */
 #include "os.h"
 #include <stdlib.h>
 
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include <io.h>
 #include <shellapi.h>
 #include <wchar.h>
 
@@ -50,6 +52,19 @@ int os_remove(const char *path) {
 }
 int os_seek(FILE *f, uint64_t at) { return _fseeki64(f, (__int64)at, SEEK_SET); }
 
+int os_read_at(FILE *f, uint64_t at, void *to, size_t n) {
+    HANDLE h = (HANDLE)_get_osfhandle(_fileno(f));
+    uint8_t *p = to;
+    while (n) {
+        OVERLAPPED o = {0};
+        DWORD got = 0;
+        o.Offset = (DWORD)at; o.OffsetHigh = (DWORD)(at >> 32);
+        if (!ReadFile(h, p, n < 1u << 30 ? (DWORD)n : 1u << 30, &got, &o) || !got) return -1;
+        p += got; at += got; n -= got;
+    }
+    return 0;
+}
+
 /* stat gives every file the number 0; only an open one tells who it is. */
 static int about(const char *path, BY_HANDLE_FILE_INFORMATION *b) {
     wchar_t *p = wide(path);
@@ -85,6 +100,7 @@ double os_ms(void) {
 }
 
 #else
+#include <errno.h>
 #include <unistd.h>
 #include <sys/time.h>
 #include <sys/stat.h>
@@ -93,6 +109,16 @@ void  os_start(int *argc, char ***argv) { (void)argc; (void)argv; }
 FILE *os_open(const char *path, const char *mode) { return fopen(path, mode); }
 int   os_remove(const char *path) { return remove(path); }
 int   os_seek(FILE *f, uint64_t at) { return fseek(f, (long)at, SEEK_SET); }
+int os_read_at(FILE *f, uint64_t at, void *to, size_t n) {
+    uint8_t *p = to;
+    while (n) {
+        const ssize_t got = pread(fileno(f), p, n < 1u << 30 ? n : 1u << 30, (off_t)at);
+        if (got < 0 && errno == EINTR) continue;
+        if (got <= 0) return -1;
+        p += got; at += (uint64_t)got; n -= (size_t)got;
+    }
+    return 0;
+}
 int os_size(const char *path, uint64_t *out) {
     struct stat st;
     if (stat(path, &st) != 0) return -1;

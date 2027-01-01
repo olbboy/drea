@@ -13,6 +13,7 @@
 #include "codec_lz.h"
 #include "codec_vid.h"
 #include "codec_bf16.h"
+#include "codec_delta.h"
 
 #define CODEC_TS   1
 #define CODEC_LZ   2
@@ -38,11 +39,21 @@ size_t bm_encode(int codec, const uint8_t *in, size_t n, const vid_geom_t *g,
 size_t bm_encode_bf16(const bf16_map_t *m, uint64_t at, const uint8_t *in, size_t n,
                       uint8_t *out, size_t cap, int deep);
 
+/* The same for one whose weights came from those of a base: as what they differ by,
+ * see codec_delta.h, or as above if that is smaller. 0 also if the base could not be
+ * read. Whether it took the former: bm_needs_base of what it wrote. */
+size_t bm_encode_given(const delta_map_t *from, const delta_base_t *base, const bf16_map_t *m, uint64_t at,
+                       const uint8_t *in, size_t n, uint8_t *out, size_t cap, int deep);
+int bm_needs_base(const uint8_t *in, size_t inlen);
+
 /* Columns a block of numbers was coded in, 0 if it does not say. */
 int bm_block_cols(const uint8_t *in, size_t inlen);
 
 /* Decodes exactly n bytes. 0 on success, -1 on malformed input. */
 int bm_decode(int codec, const uint8_t *in, size_t inlen, uint8_t *out, size_t n,
               const vid_geom_t *g, int threads);
+/* The same for a block of a file that has a base; what delta_decode returns. Without
+ * one, blocks that need it are malformed. */
+int bm_decode_given(const delta_base_t *base, const uint8_t *in, size_t inlen, uint8_t *out, size_t n);
 
 #endif /* DREA_BLOCK_MAX_H */

@@ -7,12 +7,21 @@
 #undef main
 #include <unistd.h>
 
-static char path[64];
+static char path[64], base[80];
 
 int LLVMFuzzerInitialize(int *argc, char ***argv) {
     (void)argc; (void)argv;
     lz_init(); vid_init(); bm_init();
     snprintf(path, sizeof path, "/dev/shm/drea-fuzz-%ld", (long)getpid());
+    /* the smallest file that is somebody's base, and that of the seeds of version 4 */
+    snprintf(base, sizeof base, "%s.base", path);
+    FILE *f = fopen(base, "wb");
+    if (!f) abort();
+    const char *of = getenv("DREA_FUZZ_BASE");
+    FILE *g = of ? fopen(of, "rb") : NULL;
+    for (int c; g && (c = fgetc(g)) != EOF;) fputc(c, f);
+    if (g) fclose(g);
+    fclose(f);
     return 0;
 }
 
@@ -23,7 +32,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     if (!f) abort();
     fwrite(data, 1, size, f);
     fclose(f);
-    read_archive(path, NULL, NULL, 1, 1, "t", NULL);
+    read_archive(path, NULL, NULL, NULL, 1, 1, "t", NULL);
+    read_archive(path, NULL, NULL, base, 1, 1, "t", NULL);
     /* the same as cut meets it: with an index that fits, whatever the head says */
     arc_t a;
     if (arc_open(&a, path) == 0) {

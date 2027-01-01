@@ -1,6 +1,6 @@
 # JPEG: nén dữ liệu kèm theo ảnh
 
-Ngày 01/01/2027. Nhánh `jpeg-metadata`. Trạng thái: xong, chưa commit. Kết quả: [báo cáo](../reports/benchmark-270101-2357-drea-jpeg-metadata-report.md).
+Ngày 01/01/2027. Nhánh `jpeg-metadata`. Trạng thái: xong. Kết quả: [báo cáo](../reports/benchmark-270101-2357-drea-jpeg-metadata-report.md).
 
 ## Vấn đề
 

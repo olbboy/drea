@@ -43,6 +43,7 @@ Mỗi mục ghi điều đã đo được và mốc cần vượt, để biết 
 | Go Lucky (MP3) | 907.440 | **885.366** (dx-audio V2) | chưa rõ nguyên nhân |
 | tsc.js, block 4 MB | 500.703 | **491.716** (`zpaq -m5`) | với `-b 16` thì 487.674 |
 | cat-360p (video) | 414.481 | **412.876** (x264 veryslow) | |
+| 54 ảnh JPEG từ Scratch | 3.002.459 | **2.891.474** (`paq8px -8`) | thua cả 54 ảnh; ở ảnh Office một phần do dữ liệu kèm theo ảnh ([báo cáo](plans/reports/benchmark-270101-2205-drea-jpeg-paq8px-report.md)) |
 
 Hai clip video ảnh trượt đều trong tập phát triển cũng còn thua x264.
 

@@ -11,6 +11,7 @@ Máy: Mac chip Apple M5 Pro, 18 luồng. Các script trông đợi mô hình ở
 | `damage.py` | dữ liệu lạ và file bị phá, dưới ASan và UBSan |
 | `structure.py` | tìm quy luật trong một mô hình đứng riêng |
 | `shards.py` | so cách chia file của bốn cặp mô hình |
+| `other_tools.py`, `other_tools_zipnn.py` | nén cùng các cặp bằng cách của công cụ khác |
 
 ## Cỡ
 
@@ -118,3 +119,28 @@ Cùng máy Mac 18 luồng, từ file đến file, nén không tính bước tự
 RAM cao nhất khi có bản gốc: nén 336 MB, giải 220 MB. Lượt giải đầu của file 1 mất 4,3 giây, hai lượt sau khoảng 2 giây.
 
 Giữ cả hai mô hình: bản gốc nén thường còn 4.049.702.912; cộng với bản Instruct là 5.759.575.910, giảm 53,3% so với chưa nén. Nén thường cả hai thì giảm 34,4%.
+
+## So với công cụ khác cũng dùng bản gốc, ngày 01/01/2027
+
+Bản gốc SmolLM2-360M. Byte, trong ngoặc là mức giảm so với file chưa nén. Mọi kết quả đều được giải lại và so trùng.
+
+| | SmolLM2-360M-Instruct | Smol-Hub-tldr | YarnGPT2 |
+|---|---|---|---|
+| drea `--base` | 319.503.466 (−55,8%) | 102.873.536 (−85,8%) | 278.185.573 (−62,0%) |
+| drea `--base -x` | 319.503.466 (−55,8%) | 102.873.536 (−85,8%) | 276.123.643 (−62,3%) |
+| ZipNN 0.5.4 trên XOR | 385.322.279 (−46,8%) | 196.710.988 (−72,8%) | 335.559.110 (−54,1%) |
+| zstd -19 trên XOR tách hai phần | 383.678.311 (−47,0%) | 181.450.939 (−74,9%) | 335.927.894 (−54,1%) |
+| xz -9 trên XOR tách hai phần | 384.652.968 (−46,8%) | 175.560.396 (−75,7%) | 337.453.464 (−53,9%) |
+| BitX (ZipLLM), dựng lại | 406.200.327 (−43,9%) | 253.627.057 (−65,0%) | 399.694.109 (−45,4%) |
+| BitX, thêm ghép phần hàng chung | 406.200.327 (−43,9%) | 216.895.282 (−70,0%) | 371.487.076 (−49,2%) |
+| `zstd -3 --patch-from` | 565.581.040 (−21,8%) | 564.735.698 (−22,0%) | 562.565.417 (−23,1%) |
+
+XOR là phép so từng bit của hai trọng số: bit giống nhau thành 0. "Tách hai phần" là để riêng số mũ, và dấu cùng phần lẻ.
+
+- **BitX** là cách nén theo bản gốc của ZipLLM ([bài báo](https://arxiv.org/html/2505.06252v3), [mã nguồn](https://github.com/ds2-lab/ZipLLM) tại `612924f`). Đây là bản dựng lại bằng Python theo `src/bitx/bitx_bytes.rs`, cùng zstd 1.5.7 mức 3, không phải chương trình của họ. Cỡ có thể lệch chút ít vì họ chạy zstd nhiều luồng. Nó chỉ ghép tensor cùng tên, cùng kích thước, nên bảng từ của hai bản cộng đồng không được ghép; dòng "thêm ghép phần hàng chung" cho nó lợi thế này.
+- **ZipNN** chỉ nhận hai file cùng độ dài. Chế độ delta của chính nó chạy được trên bản Instruct: 385.330.408 byte. Với hai cặp kia, XOR được ghép sẵn theo tensor rồi mới đưa cho nó.
+- **`-x`** chỉ có lợi ở YarnGPT2.
+
+**Tốc độ:** chưa so được công bằng. Trong bộ nhớ, trên XOR làm sẵn, ZipNN nén mất 0,07–0,12 giây và giải 0,02–0,03 giây; chế độ delta của nó, gồm đọc bản gốc và làm XOR, mất 0,55 và 0,44 giây. drea từ file đến file mất khoảng 0,5 và 0,3 giây. Chưa đo tốc độ BitX. Kích thước ít phụ thuộc máy, còn các số này đo một máy, lúc máy đang bận.
+
+FM-Delta không được so: bài báo ZipLLM viết nó không hỗ trợ bfloat16.

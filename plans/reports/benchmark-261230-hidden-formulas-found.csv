@@ -1,0 +1,678 @@
+table,column,name,unit,grade,exact,exact_changed,near,near_changed,terms,formula,code
+pv2105-inverter,0,measured_on,0,,,,,,,,
+pv2105-inverter,1,inv_string01_ac_output_(kwh)_inv_150164,3,,,,,,,,
+pv2105-inverter,2,inv_string01_ac_output_(power_factor)_inv_150165,9,,,,,,,,
+pv2105-inverter,3,inv_string01_ac_voltage_(v)_inv_150163,3,,,,,,,,
+pv2105-inverter,4,inv_string01_dc_voltage_(v)_inv_150162,4,,,,,,,,
+pv2105-inverter,5,inv_string01_temperature_(c)_inv_150166,4,,,,,,,,
+pv2105-environment,0,measured_on,0,,,,,,,,
+pv2105-environment,1,ambient_temp_(c)_o_150228,0,few values,,,,,,,
+pv2107-electrical,0,measured_on,0,,,,,,,,
+pv2107-electrical,1,inv_01_dc_current_inv_149579,3,,,,,,,,
+pv2107-electrical,2,inv_01_dc_voltage_inv_149580,3,,,,,,,,
+pv2107-electrical,3,inv_01_ac_current_inv_149581,3,,,,,,,,
+pv2107-electrical,4,inv_01_ac_voltage_inv_149582,3,,,,,,,,
+pv2107-electrical,5,inv_01_ac_power_inv_149583,3,,,,,,,,
+pv2107-electrical,6,inv_02_dc_current_inv_149584,3,,,,,,,,
+pv2107-electrical,7,inv_02_dc_voltage_inv_149585,3,,,,,,,,
+pv2107-electrical,8,inv_02_ac_current_inv_149586,3,,,,,,,,
+pv2107-electrical,9,inv_02_ac_voltage_inv_149587,3,,,,,,,,
+pv2107-electrical,10,inv_02_ac_power_inv_149588,3,,,,,,,,
+pv2107-electrical,11,inv_03_dc_current_inv_149589,3,,,,,,,,
+pv2107-electrical,12,inv_03_dc_voltage_inv_149590,3,,,,,,,,
+pv2107-electrical,13,inv_03_ac_current_inv_149591,3,,,,,,,,
+pv2107-electrical,14,inv_03_ac_voltage_inv_149592,3,,,,,,,,
+pv2107-electrical,15,inv_03_ac_power_inv_149593,3,,,,,,,,
+pv2107-electrical,16,inv_04_dc_current_inv_149594,3,,,,,,,,
+pv2107-electrical,17,inv_04_dc_voltage_inv_149595,3,,,,,,,,
+pv2107-electrical,18,inv_04_ac_current_inv_149596,3,,,,,,,,
+pv2107-electrical,19,inv_04_ac_voltage_inv_149597,3,,,,,,,,
+pv2107-electrical,20,inv_04_ac_power_inv_149598,3,,,,,,,,
+pv2107-electrical,21,inv_05_dc_current_inv_149599,3,,,,,,,,
+pv2107-electrical,22,inv_05_dc_voltage_inv_149600,3,,,,,,,,
+pv2107-electrical,23,inv_05_ac_current_inv_149601,3,,,,,,,,
+pv2107-electrical,24,inv_05_ac_voltage_inv_149602,3,,,,,,,,
+pv2107-electrical,25,inv_05_ac_power_inv_149603,3,,,,,,,,
+pv2107-electrical,26,inv_06_dc_current_inv_149604,3,,,,,,,,
+pv2107-electrical,27,inv_06_dc_voltage_inv_149605,3,,,,,,,,
+pv2107-electrical,28,inv_06_ac_current_inv_149606,3,,,,,,,,
+pv2107-electrical,29,inv_06_ac_voltage_inv_149607,3,,,,,,,,
+pv2107-electrical,30,inv_06_ac_power_inv_149608,3,,,,,,,,
+pv2107-electrical,31,inv_07_dc_current_inv_149609,3,,,,,,,,
+pv2107-electrical,32,inv_07_dc_voltage_inv_149610,3,,,,,,,,
+pv2107-electrical,33,inv_07_ac_current_inv_149611,3,,,,,,,,
+pv2107-electrical,34,inv_07_ac_voltage_inv_149612,3,,,,,,,,
+pv2107-electrical,35,inv_07_ac_power_inv_149613,3,,,,,,,,
+pv2107-electrical,36,inv_08_dc_current_inv_149614,3,,,,,,,,
+pv2107-electrical,37,inv_08_dc_voltage_inv_149615,3,,,,,,,,
+pv2107-electrical,38,inv_08_ac_current_inv_149616,3,,,,,,,,
+pv2107-electrical,39,inv_08_ac_voltage_inv_149617,3,,,,,,,,
+pv2107-electrical,40,inv_08_ac_power_inv_149618,3,,,,,,,,
+pv2107-electrical,41,inv_09_dc_current_inv_149619,3,,,,,,,,
+pv2107-electrical,42,inv_09_dc_voltage_inv_149620,3,,,,,,,,
+pv2107-electrical,43,inv_09_ac_current_inv_149621,3,,,,,,,,
+pv2107-electrical,44,inv_09_ac_voltage_inv_149622,3,,,,,,,,
+pv2107-electrical,45,inv_09_ac_power_inv_149623,3,,,,,,,,
+pv2107-electrical,46,inv_10_dc_current_inv_149624,3,,,,,,,,
+pv2107-electrical,47,inv_10_dc_voltage_inv_149625,3,,,,,,,,
+pv2107-electrical,48,inv_10_ac_current_inv_149626,3,,,,,,,,
+pv2107-electrical,49,inv_10_ac_voltage_inv_149627,3,,,,,,,,
+pv2107-electrical,50,inv_10_ac_power_inv_149628,3,,,,,,,,
+pv2107-electrical,51,inv_11_dc_current_inv_149629,3,,,,,,,,
+pv2107-electrical,52,inv_11_dc_voltage_inv_149630,3,,,,,,,,
+pv2107-electrical,53,inv_11_ac_current_inv_149631,3,,,,,,,,
+pv2107-electrical,54,inv_11_ac_voltage_inv_149632,3,,,,,,,,
+pv2107-electrical,55,inv_11_ac_power_inv_149633,3,,,,,,,,
+pv2107-electrical,56,inv_12_dc_current_inv_149634,3,,,,,,,,
+pv2107-electrical,57,inv_12_dc_voltage_inv_149635,3,,,,,,,,
+pv2107-electrical,58,inv_12_ac_current_inv_149636,3,,,,,,,,
+pv2107-electrical,59,inv_12_ac_voltage_inv_149637,3,,,,,,,,
+pv2107-electrical,60,inv_12_ac_power_inv_149638,3,,,,,,,,
+pv2107-electrical,61,inv_13_dc_current_inv_149639,3,,,,,,,,
+pv2107-electrical,62,inv_13_dc_voltage_inv_149640,3,,,,,,,,
+pv2107-electrical,63,inv_13_ac_current_inv_149641,3,,,,,,,,
+pv2107-electrical,64,inv_13_ac_voltage_inv_149642,3,,,,,,,,
+pv2107-electrical,65,inv_13_ac_power_inv_149643,3,,,,,,,,
+pv2107-electrical,66,inv_14_dc_current_inv_149644,3,,,,,,,,
+pv2107-electrical,67,inv_14_dc_voltage_inv_149645,3,,,,,,,,
+pv2107-electrical,68,inv_14_ac_current_inv_149646,3,,,,,,,,
+pv2107-electrical,69,inv_14_ac_voltage_inv_149647,3,,,,,,,,
+pv2107-electrical,70,inv_14_ac_power_inv_149648,3,,,,,,,,
+pv2107-electrical,71,inv_15_dc_current_inv_149649,3,,,,,,,,
+pv2107-electrical,72,inv_15_dc_voltage_inv_149650,3,,,,,,,,
+pv2107-electrical,73,inv_15_ac_current_inv_149651,3,,,,,,,,
+pv2107-electrical,74,inv_15_ac_voltage_inv_149652,3,,,,,,,,
+pv2107-electrical,75,inv_15_ac_power_inv_149653,3,,,,,,,,
+pv2107-electrical,76,inv_16_dc_current_inv_149654,3,,,,,,,,
+pv2107-electrical,77,inv_16_dc_voltage_inv_149655,3,,,,,,,,
+pv2107-electrical,78,inv_16_ac_current_inv_149656,3,,,,,,,,
+pv2107-electrical,79,inv_16_ac_voltage_inv_149657,3,,,,,,,,
+pv2107-electrical,80,inv_16_ac_power_inv_149658,3,,,,,,,,
+pv2107-electrical,81,inv_17_dc_current_inv_149659,3,,,,,,,,
+pv2107-electrical,82,inv_17_dc_voltage_inv_149660,3,,,,,,,,
+pv2107-electrical,83,inv_17_ac_current_inv_149661,3,,,,,,,,
+pv2107-electrical,84,inv_17_ac_voltage_inv_149662,3,,,,,,,,
+pv2107-electrical,85,inv_17_ac_power_inv_149663,3,,,,,,,,
+pv2107-electrical,86,inv_18_dc_current_inv_149664,3,,,,,,,,
+pv2107-electrical,87,inv_18_dc_voltage_inv_149665,3,,,,,,,,
+pv2107-electrical,88,inv_18_ac_current_inv_149666,3,,,,,,,,
+pv2107-electrical,89,inv_18_ac_voltage_inv_149667,3,,,,,,,,
+pv2107-electrical,90,inv_18_ac_power_inv_149668,3,,,,,,,,
+pv2107-electrical,91,inv_19_dc_current_inv_149669,3,,,,,,,,
+pv2107-electrical,92,inv_19_dc_voltage_inv_149670,3,,,,,,,,
+pv2107-electrical,93,inv_19_ac_current_inv_149671,3,,,,,,,,
+pv2107-electrical,94,inv_19_ac_voltage_inv_149672,3,,,,,,,,
+pv2107-electrical,95,inv_19_ac_power_inv_149673,3,,,,,,,,
+pv2107-electrical,96,inv_20_dc_current_inv_149674,3,,,,,,,,
+pv2107-electrical,97,inv_20_dc_voltage_inv_149675,3,,,,,,,,
+pv2107-electrical,98,inv_20_ac_current_inv_149676,3,,,,,,,,
+pv2107-electrical,99,inv_20_ac_voltage_inv_149677,3,,,,,,,,
+pv2107-electrical,100,inv_20_ac_power_inv_149678,3,,,,,,,,
+pv2107-electrical,101,inv_21_dc_current_inv_149679,3,,,,,,,,
+pv2107-electrical,102,inv_21_dc_voltage_inv_149680,3,,,,,,,,
+pv2107-electrical,103,inv_21_ac_current_inv_149681,3,,,,,,,,
+pv2107-electrical,104,inv_21_ac_voltage_inv_149682,3,,,,,,,,
+pv2107-electrical,105,inv_21_ac_power_inv_149683,3,,,,,,,,
+pv2107-electrical,106,inv_22_dc_current_inv_149684,3,,,,,,,,
+pv2107-electrical,107,inv_22_dc_voltage_inv_149685,3,,,,,,,,
+pv2107-electrical,108,inv_22_ac_current_inv_149686,3,,,,,,,,
+pv2107-electrical,109,inv_22_ac_voltage_inv_149687,3,,,,,,,,
+pv2107-electrical,110,inv_22_ac_power_inv_149688,3,,,,,,,,
+pv2107-electrical,111,inv_23_dc_current_inv_149689,3,,,,,,,,
+pv2107-electrical,112,inv_23_dc_voltage_inv_149690,3,,,,,,,,
+pv2107-electrical,113,inv_23_ac_current_inv_149691,3,,,,,,,,
+pv2107-electrical,114,inv_23_ac_voltage_inv_149692,3,,,,,,,,
+pv2107-electrical,115,inv_23_ac_power_inv_149693,3,,,,,,,,
+pv2107-electrical,116,inv_24_dc_current_inv_149694,3,,,,,,,,
+pv2107-electrical,117,inv_24_dc_voltage_inv_149695,3,,,,,,,,
+pv2107-electrical,118,inv_24_ac_current_inv_149696,3,,,,,,,,
+pv2107-electrical,119,inv_24_ac_voltage_inv_149697,3,,,,,,,,
+pv2107-electrical,120,inv_24_ac_power_inv_149698,3,,,,,,,,
+pv2107-irradiance,0,measured_on,0,,,,,,,,
+pv2107-irradiance,1,poa_irradiance_o_149574,1,,,,,,,,
+pv2107-meter,0,measured_on,0,,,,,,,,
+pv2107-meter,1,meter_revenue_grade_ac_output_meter_149578,6,,,,,,,,
+pv9068-environment,0,measured_on,0,,,,,,,,
+pv9068-environment,1,weather_station_ambient_temperature_(c)_o_149727,1,,,,,,,,
+pv9068-environment,2,thermocouple_pad_1_back-of-module_temperature_1_(c)_o_149728,1,,0.35602,0.32666,0.86406,0.84574,3,+0.983255357023*itself before +0.857975068882*thermocouple_pad_1_back-of-module_temperature_2_(c)_o_149729 -0.842662783686*thermocouple_pad_1_back-of-module_temperature_2_(c)_o_149729 before,"{""kind"": ""sum"", ""terms"": [[2, 1, 0.9832553570230256], [3, 0, 0.8579750688821952], [3, 1, -0.8426627836857962]], ""const"": 0.0, ""over"": 1}"
+pv9068-environment,3,thermocouple_pad_1_back-of-module_temperature_2_(c)_o_149729,1,,0.33685,0.30534,0.83948,0.81847,3,+0.979268194542*itself before +1.14277144394*thermocouple_pad_1_back-of-module_temperature_1_(c)_o_149728 -1.12090415028*thermocouple_pad_1_back-of-module_temperature_1_(c)_o_149728 before +0.0125732069137,"{""kind"": ""sum"", ""terms"": [[3, 1, 0.9792681945415785], [2, 0, 1.142771443938046], [2, 1, -1.120904150277127]], ""const"": 0.012573206913740975, ""over"": 1}"
+pv9068-environment,4,thermocouple_pad_2_back-of-module_temperature_1_(c)_o_149730,1,few values,,,,,,,
+pv9068-environment,5,thermocouple_pad_2_back-of-module_temperature_2_(c)_o_149731,1,,,,,,,,
+pv9068-environment,6,inverter_module_1.1_temperature_ext_(c)_inv_149739,0,few values,,,,,,,
+pv9068-environment,7,inverter_module_1.1_temperature_r1_(c)_inv_149740,0,,0.77297,0.73133,0.99983,0.99953,2,+0.573980913352*inverter_module_1.1_temperature_s1_(c)_inv_149743 +0.415799033489*inverter_module_1.1_temperature_r3_(c)_inv_149742 -0.0683172260972,"{""kind"": ""sum"", ""terms"": [[10, 0, 0.573980913352424], [9, 0, 0.4157990334889926]], ""const"": -0.0683172260971574, ""over"": 1}"
+pv9068-environment,8,inverter_module_1.1_temperature_r2_(c)_inv_149741,0,,0.62593,0.59909,0.99997,0.99993,2,+0.33873918099*inverter_module_1.1_temperature_r3_(c)_inv_149742 +0.650723436332*inverter_module_1.1_temperature_s2_(c)_inv_149744 +0.0252119903452,"{""kind"": ""sum"", ""terms"": [[9, 0, 0.338739180990402], [11, 0, 0.6507234363318894]], ""const"": 0.025211990345184176, ""over"": 1}"
+pv9068-environment,9,inverter_module_1.1_temperature_r3_(c)_inv_149742,0,,0.64293,0.60334,0.99999,0.99998,2,+0.93*inverter_module_1.1_temperature_s3_(c)_inv_149745 +0.04*inverter_1_temperature_int_(c)_inv_149822 +0.11,"{""kind"": ""sum"", ""terms"": [[12, 0, 0.93], [89, 0, 0.04]], ""const"": 0.10999999999999943, ""over"": 1}"
+pv9068-environment,10,inverter_module_1.1_temperature_s1_(c)_inv_149743,0,,0.68442,0.74139,0.99998,0.99998,2,+0.571197600232*inverter_module_1.1_temperature_t1_(c)_inv_149746 +0.44175337274*inverter_module_1.1_temperature_r1_(c)_inv_149740 +0.158186756839,"{""kind"": ""sum"", ""terms"": [[13, 0, 0.571197600231526], [7, 0, 0.44175337274018306]], ""const"": 0.1581867568389157, ""over"": 1}"
+pv9068-environment,11,inverter_module_1.1_temperature_s2_(c)_inv_149744,0,,0.73755,0.74648,0.98207,0.98508,3,-0.178445820785*inverter_module_1.2_temperature_t1_(c)_inv_149756 +0.866277524417*inverter_1_max_igbt_temperature_(c)_inv_149819 +0.298129887883*inverter_module_1.2_temperature_t2_(c)_inv_149757 -0.247632558497,"{""kind"": ""sum"", ""terms"": [[23, 0, -0.17844582078549573], [86, 0, 0.8662775244167036], [24, 0, 0.2981298878830144]], ""const"": -0.24763255849737842, ""over"": 1}"
+pv9068-environment,12,inverter_module_1.1_temperature_s3_(c)_inv_149745,0,,0.71175,0.64907,0.99987,0.99968,2,+0.732326388623*inverter_module_1.1_temperature_r3_(c)_inv_149742 +0.2862430586*inverter_module_1.1_temperature_t2_(c)_inv_149747 -0.58335421417,"{""kind"": ""sum"", ""terms"": [[9, 0, 0.7323263886230663], [14, 0, 0.2862430586000305]], ""const"": -0.5833542141695816, ""over"": 1}"
+pv9068-environment,13,inverter_module_1.1_temperature_t1_(c)_inv_149746,0,,0.63296,0.69654,0.99998,0.99993,1,+1*inverter_module_1.1_temperature_s1_(c)_inv_149743 -1,"{""kind"": ""sum"", ""terms"": [[10, 0, 1.0]], ""const"": -1.0, ""over"": 1}"
+pv9068-environment,14,inverter_module_1.1_temperature_t2_(c)_inv_149747,0,,0.66208,0.69510,0.99996,0.99996,2,+0.793505935076*inverter_module_1.1_temperature_s2_(c)_inv_149744 +0.210838175743*inverter_module_1.1_temperature_t1_(c)_inv_149746 -0.6,"{""kind"": ""sum"", ""terms"": [[11, 0, 0.7935059350764609], [13, 0, 0.21083817574325056]], ""const"": -0.6, ""over"": 1}"
+pv9068-environment,15,inverter_module_1.1_temperature_t3_(c)_inv_149748,0,,0.64540,0.68696,0.99998,0.99998,2,+0.604624986541*inverter_module_1.1_temperature_s3_(c)_inv_149745 +0.384874978838*inverter_module_1.1_temperature_t1_(c)_inv_149746 +0.627126494435,"{""kind"": ""sum"", ""terms"": [[12, 0, 0.6046249865411905], [13, 0, 0.3848749788383787]], ""const"": 0.6271264944345205, ""over"": 1}"
+pv9068-environment,16,inverter_module_1.2_temperature_ext_(c)_inv_149749,0,few values,,,,,,,
+pv9068-environment,17,inverter_module_1.2_temperature_r1_(c)_inv_149750,0,,0.58973,0.60925,0.98318,0.98003,2,+0.8*inverter_module_1.2_temperature_s1_(c)_inv_149753 +0.2*inverter_module_1.2_temperature_r2_(c)_inv_149751 -0.6,"{""kind"": ""sum"", ""terms"": [[20, 0, 0.8], [18, 0, 0.2]], ""const"": -0.6000000000000014, ""over"": 1}"
+pv9068-environment,18,inverter_module_1.2_temperature_r2_(c)_inv_149751,0,,0.72765,0.65751,0.99604,0.99738,3,+0.490539162342*inverter_module_1.2_temperature_s2_(c)_inv_149754 +0.274288314642*inverter_module_1.1_temperature_r1_(c)_inv_149740 +0.211818498843*inverter_module_1.4_temperature_r2_(c)_inv_149771 +0.469080709328,"{""kind"": ""sum"", ""terms"": [[21, 0, 0.4905391623420573], [7, 0, 0.274288314641993], [38, 0, 0.21181849884322024]], ""const"": 0.46908070932825296, ""over"": 1}"
+pv9068-environment,19,inverter_module_1.2_temperature_r3_(c)_inv_149752,0,,0.59735,0.52557,0.97362,0.96535,2,+0.536581675888*inverter_module_1.2_temperature_s3_(c)_inv_149755 +0.446060680827*inverter_module_1.2_temperature_t3_(c)_inv_149758 +0.295079935845,"{""kind"": ""sum"", ""terms"": [[22, 0, 0.5365816758878673], [25, 0, 0.44606068082712474]], ""const"": 0.29507993584513414, ""over"": 1}"
+pv9068-environment,20,inverter_module_1.2_temperature_s1_(c)_inv_149753,0,,0.57878,0.47496,0.96826,0.95461,1,* inverter_module_1.1_temperature_t1_(c)_inv_149746 * 1.01639344262,"{""kind"": ""product"", ""terms"": [[13, 0, 1]], ""const"": 1.0163934426229508, ""over"": 1}"
+pv9068-environment,21,inverter_module_1.2_temperature_s2_(c)_inv_149754,0,,0.68565,0.61065,0.99985,0.99972,4,+0.481955505185*inverter_module_1.2_temperature_r2_(c)_inv_149751 +0.551288897537*inverter_module_1.1_temperature_s2_(c)_inv_149744 -0.36941542904*inverter_module_1.1_temperature_r1_(c)_inv_149740 +0.360736986448*inverter_module_1.2_temperature_s3_(c)_inv_149755 -0.865043876634,"{""kind"": ""sum"", ""terms"": [[18, 0, 0.48195550518479585], [11, 0, 0.5512888975374589], [7, 0, -0.3694154290395567], [22, 0, 0.36073698644831725]], ""const"": -0.8650438766338127, ""over"": 1}"
+pv9068-environment,22,inverter_module_1.2_temperature_s3_(c)_inv_149755,0,,0.65627,0.62021,0.99695,0.99551,3,+0.455550660274*inverter_module_1.1_temperature_t3_(c)_inv_149748 +0.255818145992*inverter_module_1.2_temperature_r1_(c)_inv_149750 +0.304647681353*inverter_module_1.4_temperature_s3_(c)_inv_149775 -0.615715536462,"{""kind"": ""sum"", ""terms"": [[15, 0, 0.45555066027378305], [17, 0, 0.25581814599182756], [42, 0, 0.30464768135316284]], ""const"": -0.6157155364615168, ""over"": 1}"
+pv9068-environment,23,inverter_module_1.2_temperature_t1_(c)_inv_149756,0,,0.58995,0.55053,0.99989,0.99982,3,+0.517793218322*inverter_module_1.4_temperature_t1_(c)_inv_149776 +0.852830640092*inverter_module_1.2_temperature_t3_(c)_inv_149758 -0.370724986168*inverter_module_1.4_temperature_s3_(c)_inv_149775,"{""kind"": ""sum"", ""terms"": [[43, 0, 0.5177932183219238], [25, 0, 0.852830640092404], [42, 0, -0.3707249861675204]], ""const"": 0.0, ""over"": 1}"
+pv9068-environment,24,inverter_module_1.2_temperature_t2_(c)_inv_149757,0,,0.61232,0.59421,0.96161,0.98375,3,root(+0.434436212023*inverter_module_1.2_temperature_t1_(c)_inv_149756^2 +0.39157017149*inverter_module_1.1_temperature_s2_(c)_inv_149744^2 +0.225951125171*inverter_module_1.4_temperature_t2_(c)_inv_149777^2),"{""kind"": ""root"", ""terms"": [[23, 0, 0.434436212023305], [11, 0, 0.3915701714896571], [44, 0, 0.22595112517067906]], ""const"": 0.0, ""over"": 1}"
+pv9068-environment,25,inverter_module_1.2_temperature_t3_(c)_inv_149758,0,,0.63064,0.58938,0.99680,0.99412,2,+0.6*inverter_module_1.2_temperature_r3_(c)_inv_149752 +0.4*inverter_module_1.2_temperature_t1_(c)_inv_149756 +0.4,"{""kind"": ""sum"", ""terms"": [[19, 0, 0.6], [23, 0, 0.4]], ""const"": 0.3999999999999986, ""over"": 1}"
+pv9068-environment,26,inverter_module_1.3_temperature_ext_(c)_inv_149759,0,few values,,,,,,,
+pv9068-environment,27,inverter_module_1.3_temperature_r1_(c)_inv_149760,0,,0.84166,0.72901,0.99998,0.99993,2,+0.501195377957*inverter_module_1.3_temperature_s3_(c)_inv_149765 +0.507996403942*inverter_module_1.3_temperature_s1_(c)_inv_149763 -0.48036341464,"{""kind"": ""sum"", ""terms"": [[32, 0, 0.5011953779566519], [30, 0, 0.5079964039419337]], ""const"": -0.4803634146397542, ""over"": 1}"
+pv9068-environment,28,inverter_module_1.3_temperature_r2_(c)_inv_149761,0,,0.71416,0.64670,0.95947,0.98534,2,root(+0.565100109278*inverter_module_1.3_temperature_s2_(c)_inv_149764^2 +0.451294438997*inverter_module_1.3_temperature_t2_(c)_inv_149767^2),"{""kind"": ""root"", ""terms"": [[31, 0, 0.5651001092780634], [34, 0, 0.45129443899650146]], ""const"": 0.0, ""over"": 1}"
+pv9068-environment,29,inverter_module_1.3_temperature_r3_(c)_inv_149762,0,,0.85656,0.76801,1.00000,1.00000,1,* inverter_module_1.3_temperature_s3_(c)_inv_149765 * 1,"{""kind"": ""product"", ""terms"": [[32, 0, 1]], ""const"": 1.0, ""over"": 1}"
+pv9068-environment,30,inverter_module_1.3_temperature_s1_(c)_inv_149763,0,,0.72895,0.76274,1.00000,1.00000,2,+0.520977980213*inverter_module_1.3_temperature_t1_(c)_inv_149766 +0.483119767532*inverter_module_1.3_temperature_r1_(c)_inv_149760 +0.266917620037,"{""kind"": ""sum"", ""terms"": [[33, 0, 0.5209779802129653], [27, 0, 0.4831197675318015]], ""const"": 0.26691762003742525, ""over"": 1}"
+pv9068-environment,31,inverter_module_1.3_temperature_s2_(c)_inv_149764,0,,0.54092,0.60422,0.89997,0.95738,3,root(+0.526345894475*inverter_module_1.3_temperature_r2_(c)_inv_149761^2 -0.0240467378679*inverter_2_temperature_int_(c)_inv_149826^2 +0.509239548808*inverter_module_1.3_temperature_t2_(c)_inv_149767^2),"{""kind"": ""root"", ""terms"": [[28, 0, 0.5263458944754169], [93, 0, -0.024046737867865417], [34, 0, 0.5092395488082657]], ""const"": 0.0, ""over"": 1}"
+pv9068-environment,32,inverter_module_1.3_temperature_s3_(c)_inv_149765,0,,0.85656,0.73403,1.00000,1.00000,1,* inverter_module_1.3_temperature_r3_(c)_inv_149762 * 1,"{""kind"": ""product"", ""terms"": [[29, 0, 1]], ""const"": 1.0, ""over"": 1}"
+pv9068-environment,33,inverter_module_1.3_temperature_t1_(c)_inv_149766,0,,0.59432,0.75721,0.99759,0.99757,2,+0.568263736603*inverter_module_1.3_temperature_s1_(c)_inv_149763 +0.421841125759*inverter_1_min_igbt_temperature_(c)_inv_149820,"{""kind"": ""sum"", ""terms"": [[30, 0, 0.5682637366029182], [87, 0, 0.42184112575949617]], ""const"": 0.0, ""over"": 1}"
+pv9068-environment,34,inverter_module_1.3_temperature_t2_(c)_inv_149767,0,,0.67648,0.69408,0.99991,0.99991,2,+0.83362125346*inverter_module_1.3_temperature_s2_(c)_inv_149764 +0.168946319875*inverter_1_min_igbt_temperature_(c)_inv_149820 +0.279258479342,"{""kind"": ""sum"", ""terms"": [[31, 0, 0.833621253459906], [87, 0, 0.168946319874636]], ""const"": 0.27925847934236003, ""over"": 1}"
+pv9068-environment,35,inverter_module_1.3_temperature_t3_(c)_inv_149768,0,,0.62228,0.62504,0.99986,0.99971,1,+0.97*inverter_module_1.3_temperature_s3_(c)_inv_149765 +0.6,"{""kind"": ""sum"", ""terms"": [[32, 0, 0.97]], ""const"": 0.6, ""over"": 1}"
+pv9068-environment,36,inverter_module_1.4_temperature_ext_(c)_inv_149769,0,few values,,,,,,,
+pv9068-environment,37,inverter_module_1.4_temperature_r1_(c)_inv_149770,0,,0.78196,0.62315,0.99993,0.99989,2,+0.581041390336*inverter_module_1.4_temperature_s1_(c)_inv_149773 +0.419319070101*inverter_module_1.4_temperature_r3_(c)_inv_149772 -0.0147788779134,"{""kind"": ""sum"", ""terms"": [[40, 0, 0.5810413903356251], [39, 0, 0.41931907010128633]], ""const"": -0.014778877913364852, ""over"": 1}"
+pv9068-environment,38,inverter_module_1.4_temperature_r2_(c)_inv_149771,0,,0.59763,0.59328,0.99228,0.99097,4,+0.7*inverter_module_1.4_temperature_t2_(c)_inv_149777 +0.4*inverter_module_1.4_temperature_s2_(c)_inv_149774 +0.3*inverter_module_1.4_temperature_r3_(c)_inv_149772 -0.4*inverter_module_1.2_temperature_t1_(c)_inv_149756,"{""kind"": ""sum"", ""terms"": [[44, 0, 0.7], [41, 0, 0.4], [39, 0, 0.3], [23, 0, -0.4]], ""const"": 0.0, ""over"": 1}"
+pv9068-environment,39,inverter_module_1.4_temperature_r3_(c)_inv_149772,0,,0.57817,0.59121,0.95445,0.98297,2,root(+0.500490711384*inverter_module_1.4_temperature_r1_(c)_inv_149770^2 +0.444006482817*inverter_module_1.4_temperature_s3_(c)_inv_149775^2),"{""kind"": ""root"", ""terms"": [[37, 0, 0.5004907113844413], [42, 0, 0.44400648281720456]], ""const"": 0.0, ""over"": 1}"
+pv9068-environment,40,inverter_module_1.4_temperature_s1_(c)_inv_149773,0,,0.75922,0.69378,0.99868,0.99869,1,+1.01620051611*inverter_module_1.4_temperature_r1_(c)_inv_149770 -0.340210838384,"{""kind"": ""sum"", ""terms"": [[37, 0, 1.016200516113509]], ""const"": -0.3402108383836904, ""over"": 1}"
+pv9068-environment,41,inverter_module_1.4_temperature_s2_(c)_inv_149774,0,,0.63206,0.66067,0.99981,0.99950,3,+0.693217481523*inverter_module_1.4_temperature_t2_(c)_inv_149777 +0.273021749481*inverter_module_1.4_temperature_s3_(c)_inv_149775 +0.0442721848301*inverter_module_1.4_temperature_r2_(c)_inv_149771 before -0.7,"{""kind"": ""sum"", ""terms"": [[44, 0, 0.6932174815230816], [42, 0, 0.27302174948145796], [38, 1, 0.044272184830096185]], ""const"": -0.7, ""over"": 1}"
+pv9068-environment,42,inverter_module_1.4_temperature_s3_(c)_inv_149775,0,,0.50386,0.63763,0.98838,0.98427,2,+0.68829833845*inverter_module_1.4_temperature_r3_(c)_inv_149772 +0.310521259112*inverter_module_1.4_temperature_r2_(c)_inv_149771 +0.114471917729,"{""kind"": ""sum"", ""terms"": [[39, 0, 0.6882983384501217], [38, 0, 0.310521259112282]], ""const"": 0.11447191772941068, ""over"": 1}"
+pv9068-environment,43,inverter_module_1.4_temperature_t1_(c)_inv_149776,0,,0.57430,0.51173,0.98632,0.98310,2,* inverter_1_min_igbt_temperature_(c)_inv_149820 / inverter_module_1.4_temperature_ext_(c)_inv_149769 * -47.3529411765,"{""kind"": ""product"", ""terms"": [[87, 0, 1], [36, 0, -1]], ""const"": -47.352941176470594, ""over"": 1}"
+pv9068-environment,44,inverter_module_1.4_temperature_t2_(c)_inv_149777,0,,0.74846,0.67180,0.99996,0.99989,2,+0.7*inverter_module_1.4_temperature_s2_(c)_inv_149774 +0.3*inverter_module_1.4_temperature_r2_(c)_inv_149771 +0.4,"{""kind"": ""sum"", ""terms"": [[41, 0, 0.7], [38, 0, 0.3]], ""const"": 0.39999999999999947, ""over"": 1}"
+pv9068-environment,45,inverter_module_1.4_temperature_t3_(c)_inv_149778,0,,0.61415,0.62882,0.99939,0.99891,2,+0.736783434101*inverter_module_1.4_temperature_r3_(c)_inv_149772 +0.282504845322*inverter_module_1.4_temperature_t1_(c)_inv_149776 +1.04422614622,"{""kind"": ""sum"", ""terms"": [[39, 0, 0.7367834341011646], [43, 0, 0.28250484532197173]], ""const"": 1.044226146219259, ""over"": 1}"
+pv9068-environment,46,inverter_module_2.1_temperature_ext_(c)_inv_149779,0,few values,,,,,,,
+pv9068-environment,47,inverter_module_2.1_temperature_r1_(c)_inv_149780,0,,0.84440,0.75634,1.00000,1.00000,2,+0.529361717107*inverter_module_2.1_temperature_r3_(c)_inv_149782 +0.464097460064*inverter_module_2.1_temperature_s1_(c)_inv_149783 -0.0880001474333,"{""kind"": ""sum"", ""terms"": [[49, 0, 0.5293617171073391], [50, 0, 0.4640974600642951]], ""const"": -0.08800014743326656, ""over"": 1}"
+pv9068-environment,48,inverter_module_2.1_temperature_r2_(c)_inv_149781,0,,0.69049,0.58019,0.99751,0.99741,5,+0.456002337814*inverter_module_2.1_temperature_s2_(c)_inv_149784 +0.381464766278*inverter_module_2.2_temperature_t2_(c)_inv_149797 -0.0628369560126*inverter_module_2.3_temperature_s2_(c)_inv_149804 +0.615778194765*inverter_module_2.1_temperature_r3_(c)_inv_149782 -0.395922459802*inverter_module_2.2_temperature_t1_(c)_inv_149796 +0.261386180622,"{""kind"": ""sum"", ""terms"": [[51, 0, 0.4560023378137767], [64, 0, 0.3814647662780071], [71, 0, -0.06283695601255787], [49, 0, 0.61577819476526], [63, 0, -0.39592245980165364]], ""const"": 0.26138618062172014, ""over"": 1}"
+pv9068-environment,49,inverter_module_2.1_temperature_r3_(c)_inv_149782,0,,0.79365,0.67105,1.00000,1.00000,3,+0.681796033039*inverter_module_2.1_temperature_s3_(c)_inv_149785 +0.635350695598*inverter_module_2.1_temperature_r1_(c)_inv_149780 -0.336957048037*inverter_module_2.1_temperature_s1_(c)_inv_149783 +0.7,"{""kind"": ""sum"", ""terms"": [[52, 0, 0.6817960330393991], [47, 0, 0.6353506955980371], [50, 0, -0.3369570480371778]], ""const"": 0.7, ""over"": 1}"
+pv9068-environment,50,inverter_module_2.1_temperature_s1_(c)_inv_149783,0,,0.59957,0.58017,0.99907,0.99823,2,+0.5*inverter_module_2.1_temperature_r1_(c)_inv_149780 +0.5*inverter_module_2.1_temperature_t1_(c)_inv_149786 +0.5,"{""kind"": ""sum"", ""terms"": [[47, 0, 0.5], [53, 0, 0.5]], ""const"": 0.5, ""over"": 1}"
+pv9068-environment,51,inverter_module_2.1_temperature_s2_(c)_inv_149784,0,,0.73172,0.68196,0.99872,0.99774,3,+0.56158582496*inverter_module_2.1_temperature_t2_(c)_inv_149787 +0.285676426662*inverter_module_2.1_temperature_r2_(c)_inv_149781 +0.163654795629*inverter_module_2.2_temperature_s2_(c)_inv_149794 +0.397729203079,"{""kind"": ""sum"", ""terms"": [[54, 0, 0.561585824959862], [48, 0, 0.285676426661668], [61, 0, 0.16365479562880267]], ""const"": 0.39772920307868986, ""over"": 1}"
+pv9068-environment,52,inverter_module_2.1_temperature_s3_(c)_inv_149785,0,,0.65940,0.66403,0.95822,0.98168,3,root(+0.66400207204*inverter_module_2.1_temperature_r3_(c)_inv_149782^2 +0.180774923693*inverter_module_2.4_temperature_s2_(c)_inv_149814^2 +0.13458142425*inverter_module_2.3_temperature_s3_(c)_inv_149805^2),"{""kind"": ""root"", ""terms"": [[49, 0, 0.6640020720399903], [81, 0, 0.18077492369295167], [72, 0, 0.13458142425006328]], ""const"": 0.0, ""over"": 1}"
+pv9068-environment,53,inverter_module_2.1_temperature_t1_(c)_inv_149786,0,,0.67774,0.67453,0.99951,0.99934,2,+0.7*inverter_module_2.1_temperature_s1_(c)_inv_149783 +0.3*inverter_module_2.2_temperature_t1_(c)_inv_149796 -0.7,"{""kind"": ""sum"", ""terms"": [[50, 0, 0.7], [63, 0, 0.3]], ""const"": -0.7, ""over"": 1}"
+pv9068-environment,54,inverter_module_2.1_temperature_t2_(c)_inv_149787,0,,0.79206,0.67425,0.99998,0.99998,2,+0.791173309669*inverter_module_2.1_temperature_s2_(c)_inv_149784 +0.221019156571*inverter_module_2.1_temperature_t1_(c)_inv_149786 -0.9,"{""kind"": ""sum"", ""terms"": [[51, 0, 0.7911733096693763], [53, 0, 0.22101915657096066]], ""const"": -0.9, ""over"": 1}"
+pv9068-environment,55,inverter_module_2.1_temperature_t3_(c)_inv_149788,0,,0.72094,0.65782,0.99999,1.00000,2,+0.473062977379*inverter_module_2.1_temperature_r3_(c)_inv_149782 +0.54292889997*inverter_module_2.1_temperature_t1_(c)_inv_149786,"{""kind"": ""sum"", ""terms"": [[49, 0, 0.47306297737909625], [53, 0, 0.5429288999698909]], ""const"": 0.0, ""over"": 1}"
+pv9068-environment,56,inverter_module_2.2_temperature_ext_(c)_inv_149789,0,few values,,,,,,,
+pv9068-environment,57,inverter_module_2.2_temperature_r1_(c)_inv_149790,0,,0.70640,0.62773,1.00000,1.00000,2,+0.705574921863*inverter_module_2.2_temperature_t1_(c)_inv_149796 +0.277639970589*inverter_module_2.2_temperature_r2_(c)_inv_149791 -0.257432763949,"{""kind"": ""sum"", ""terms"": [[63, 0, 0.7055749218625798], [58, 0, 0.27763997058873313]], ""const"": -0.2574327639488274, ""over"": 1}"
+pv9068-environment,58,inverter_module_2.2_temperature_r2_(c)_inv_149791,0,,0.74314,0.62402,0.99941,0.99915,3,+0.483771919991*inverter_module_2.2_temperature_t2_(c)_inv_149797 +0.259805719261*inverter_module_2.2_temperature_s2_(c)_inv_149794 +0.249037112564*inverter_module_2.1_temperature_r2_(c)_inv_149781 -0.546622914369,"{""kind"": ""sum"", ""terms"": [[64, 0, 0.48377191999140706], [61, 0, 0.25980571926117013], [48, 0, 0.24903711256443867]], ""const"": -0.5466229143687542, ""over"": 1}"
+pv9068-environment,59,inverter_module_2.2_temperature_r3_(c)_inv_149792,0,,0.69887,0.65703,0.95824,0.98022,2,root(+0.685745806509*inverter_module_2.2_temperature_r1_(c)_inv_149790^2 +0.325869852661*inverter_module_2.1_temperature_r3_(c)_inv_149782^2),"{""kind"": ""root"", ""terms"": [[57, 0, 0.6857458065094049], [49, 0, 0.32586985266141516]], ""const"": 0.0, ""over"": 1}"
+pv9068-environment,60,inverter_module_2.2_temperature_s1_(c)_inv_149793,0,,0.75281,0.62592,1.00000,1.00000,2,+0.6*inverter_module_2.2_temperature_r1_(c)_inv_149790 +0.4*inverter_module_2.2_temperature_s3_(c)_inv_149795 +0.6,"{""kind"": ""sum"", ""terms"": [[57, 0, 0.6], [62, 0, 0.4]], ""const"": 0.6000000000000014, ""over"": 1}"
+pv9068-environment,61,inverter_module_2.2_temperature_s2_(c)_inv_149794,0,,0.66562,0.71499,0.99565,0.99533,4,+0.751446278248*inverter_2__max_igbt_temperature_(c)_inv_149823 -0.205721239634*inverter_module_2.1_temperature_t1_(c)_inv_149786 +0.427455768855*inverter_module_2.2_temperature_r2_(c)_inv_149791 +0.0327250929324*thermocouple_pad_1_back-of-module_temperature_2_(c)_o_149729 -0.477412262823,"{""kind"": ""sum"", ""terms"": [[90, 0, 0.7514462782478323], [53, 0, -0.20572123963391098], [58, 0, 0.42745576885548525], [3, 0, 0.03272509293239122]], ""const"": -0.47741226282252036, ""over"": 1}"
+pv9068-environment,62,inverter_module_2.2_temperature_s3_(c)_inv_149795,0,,0.71610,0.56213,0.95993,0.98120,2,root(+0.3*inverter_module_2.2_temperature_s2_(c)_inv_149794^2 +0.7*inverter_module_2.2_temperature_r3_(c)_inv_149792^2),"{""kind"": ""root"", ""terms"": [[61, 0, 0.3], [59, 0, 0.7]], ""const"": 0.0, ""over"": 1}"
+pv9068-environment,63,inverter_module_2.2_temperature_t1_(c)_inv_149796,0,,0.67756,0.66946,0.99940,0.99938,3,+0.5*inverter_module_2.2_temperature_t3_(c)_inv_149798 +0.09*inverter_2_derating_ambient_temperature_(c)_inv_149825 +0.4*inverter_module_2.2_temperature_r1_(c)_inv_149790 +0.723,"{""kind"": ""sum"", ""terms"": [[65, 0, 0.5], [92, 0, 0.09], [57, 0, 0.4]], ""const"": 0.722999999999999, ""over"": 1}"
+pv9068-environment,64,inverter_module_2.2_temperature_t2_(c)_inv_149797,0,,0.64058,0.61323,0.99988,0.99969,2,+0.5*inverter_module_2.2_temperature_s1_(c)_inv_149793 +0.5*inverter_module_2.2_temperature_s2_(c)_inv_149794,"{""kind"": ""sum"", ""terms"": [[60, 0, 0.5], [61, 0, 0.5]], ""const"": 0.0, ""over"": 1}"
+pv9068-environment,65,inverter_module_2.2_temperature_t3_(c)_inv_149798,0,,0.77800,0.71537,0.99999,0.99995,2,+0.64111074846*inverter_module_2.2_temperature_t1_(c)_inv_149796 +0.351018945696*inverter_module_2.2_temperature_s3_(c)_inv_149795 -0.0851929413506,"{""kind"": ""sum"", ""terms"": [[63, 0, 0.6411107484595545], [62, 0, 0.35101894569585423]], ""const"": -0.08519294135061273, ""over"": 1}"
+pv9068-environment,66,inverter_module_2.3_temperature_ext_(c)_inv_149799,0,few values,,,,,,,
+pv9068-environment,67,inverter_module_2.3_temperature_r1_(c)_inv_149800,0,,0.60988,0.66197,0.99997,0.99995,2,+0.696687954175*inverter_module_2.3_temperature_t3_(c)_inv_149808 +0.287422219952*inverter_module_2.3_temperature_t2_(c)_inv_149807 +0.317796517474,"{""kind"": ""sum"", ""terms"": [[75, 0, 0.696687954174786], [74, 0, 0.2874222199515191]], ""const"": 0.3177965174738979, ""over"": 1}"
+pv9068-environment,68,inverter_module_2.3_temperature_r2_(c)_inv_149801,0,,0.52471,0.50422,0.93597,0.95972,3,root(+0.839298274659*inverter_module_2.3_temperature_s2_(c)_inv_149804^2 +0.513420067083*inverter_module_2.3_temperature_r3_(c)_inv_149802^2 -0.350593078919*inverter_module_2.3_temperature_t1_(c)_inv_149806^2),"{""kind"": ""root"", ""terms"": [[71, 0, 0.8392982746586178], [69, 0, 0.5134200670826257], [73, 0, -0.3505930789194711]], ""const"": 0.0, ""over"": 1}"
+pv9068-environment,69,inverter_module_2.3_temperature_r3_(c)_inv_149802,0,,0.62796,0.62002,0.99998,0.99993,2,+0.81268859661*inverter_module_2.3_temperature_s3_(c)_inv_149805 +0.162047171589*inverter_module_2.3_temperature_r2_(c)_inv_149801 +0.9,"{""kind"": ""sum"", ""terms"": [[72, 0, 0.8126885966098076], [68, 0, 0.16204717158851675]], ""const"": 0.9, ""over"": 1}"
+pv9068-environment,70,inverter_module_2.3_temperature_s1_(c)_inv_149803,0,,0.71675,0.67874,0.99893,0.99798,2,+0.4*inverter_module_2.3_temperature_t2_(c)_inv_149807 +0.6*inverter_module_2.3_temperature_t1_(c)_inv_149806,"{""kind"": ""sum"", ""terms"": [[74, 0, 0.4], [73, 0, 0.6]], ""const"": 0.0, ""over"": 1}"
+pv9068-environment,71,inverter_module_2.3_temperature_s2_(c)_inv_149804,0,,0.55812,0.51095,0.93248,0.96075,3,root(+0.326082786644*inverter_module_2.3_temperature_r2_(c)_inv_149801^2 +0.796304742395*inverter_module_2.3_temperature_t2_(c)_inv_149807^2 -0.119355561087*inverter_2_derating_ambient_temperature_(c)_inv_149825^2),"{""kind"": ""root"", ""terms"": [[68, 0, 0.3260827866438027], [74, 0, 0.7963047423952462], [92, 0, -0.11935556108709186]], ""const"": 0.0, ""over"": 1}"
+pv9068-environment,72,inverter_module_2.3_temperature_s3_(c)_inv_149805,0,,0.78040,0.70128,0.95542,0.97945,2,root(+0.762606089347*inverter_module_2.3_temperature_t3_(c)_inv_149808^2 +0.214353049037*inverter_module_2.3_temperature_s2_(c)_inv_149804^2),"{""kind"": ""root"", ""terms"": [[75, 0, 0.7626060893466308], [71, 0, 0.21435304903706212]], ""const"": 0.0, ""over"": 1}"
+pv9068-environment,73,inverter_module_2.3_temperature_t1_(c)_inv_149806,0,,0.54482,0.70232,0.98835,0.98500,2,+0.704873422936*inverter_module_2.3_temperature_s1_(c)_inv_149803 +0.296898243002*inverter_2_min_igbt_temperature_(c)_inv_149824 -0.459353492133,"{""kind"": ""sum"", ""terms"": [[70, 0, 0.7048734229355329], [91, 0, 0.296898243002387]], ""const"": -0.4593534921328235, ""over"": 1}"
+pv9068-environment,74,inverter_module_2.3_temperature_t2_(c)_inv_149807,0,,0.84034,0.75722,0.99996,0.99991,2,+0.6*inverter_module_2.3_temperature_s2_(c)_inv_149804 +0.4*inverter_module_2.3_temperature_t1_(c)_inv_149806 -0.2,"{""kind"": ""sum"", ""terms"": [[71, 0, 0.6], [73, 0, 0.4]], ""const"": -0.20000000000000284, ""over"": 1}"
+pv9068-environment,75,inverter_module_2.3_temperature_t3_(c)_inv_149808,0,,0.78606,0.64853,0.99968,0.99959,2,+0.51667899101*inverter_module_2.3_temperature_r1_(c)_inv_149800 +0.46941403776*inverter_module_2.3_temperature_s3_(c)_inv_149805 -0.123860812535,"{""kind"": ""sum"", ""terms"": [[67, 0, 0.5166789910104058], [72, 0, 0.4694140377599964]], ""const"": -0.12386081253534087, ""over"": 1}"
+pv9068-environment,76,inverter_module_2.4_temperature_ext_(c)_inv_149809,0,few values,,,,,,,
+pv9068-environment,77,inverter_module_2.4_temperature_r1_(c)_inv_149810,0,,0.69445,0.65381,0.99856,0.99899,1,+1*inverter_module_2.4_temperature_s1_(c)_inv_149813,"{""kind"": ""sum"", ""terms"": [[80, 0, 1.0]], ""const"": 0.0, ""over"": 1}"
+pv9068-environment,78,inverter_module_2.4_temperature_r2_(c)_inv_149811,0,,0.71977,0.60630,0.99992,0.99982,1,* inverter_module_2.4_temperature_s2_(c)_inv_149814 * 1,"{""kind"": ""product"", ""terms"": [[81, 0, 1]], ""const"": 1.0, ""over"": 1}"
+pv9068-environment,79,inverter_module_2.4_temperature_r3_(c)_inv_149812,0,,0.62153,0.59376,0.99999,1.00000,1,+0.962596545051*inverter_module_2.4_temperature_s3_(c)_inv_149815 +0.748069098981,"{""kind"": ""sum"", ""terms"": [[82, 0, 0.962596545050946]], ""const"": 0.7480690989810803, ""over"": 1}"
+pv9068-environment,80,inverter_module_2.4_temperature_s1_(c)_inv_149813,0,,0.76523,0.68603,0.99991,0.99995,2,+0.7*inverter_module_2.4_temperature_r1_(c)_inv_149810 +0.3*inverter_module_2.4_temperature_t1_(c)_inv_149816 +0.3,"{""kind"": ""sum"", ""terms"": [[77, 0, 0.7], [83, 0, 0.3]], ""const"": 0.3000000000000007, ""over"": 1}"
+pv9068-environment,81,inverter_module_2.4_temperature_s2_(c)_inv_149814,0,,0.79274,0.74354,0.99996,0.99993,2,+0.557503486895*inverter_module_2.4_temperature_r2_(c)_inv_149811 +0.460858216782*inverter_module_2.4_temperature_t2_(c)_inv_149817 -0.9,"{""kind"": ""sum"", ""terms"": [[78, 0, 0.5575034868947338], [84, 0, 0.46085821678161004]], ""const"": -0.9, ""over"": 1}"
+pv9068-environment,82,inverter_module_2.4_temperature_s3_(c)_inv_149815,0,,0.77567,0.73802,0.99996,0.99989,2,+0.590430813987*inverter_module_2.4_temperature_t3_(c)_inv_149818 +0.427425207344*inverter_module_2.4_temperature_r3_(c)_inv_149812 -0.374976447937,"{""kind"": ""sum"", ""terms"": [[85, 0, 0.5904308139867243], [79, 0, 0.427425207343588]], ""const"": -0.3749764479365574, ""over"": 1}"
+pv9068-environment,83,inverter_module_2.4_temperature_t1_(c)_inv_149816,0,,0.73698,0.69758,0.99533,0.99599,2,+0.947570847344*inverter_module_2.4_temperature_s1_(c)_inv_149813 +0.0606009840805*inverter_2_derating_ambient_temperature_(c)_inv_149825 +0.122581413523,"{""kind"": ""sum"", ""terms"": [[80, 0, 0.9475708473436542], [92, 0, 0.060600984080496696]], ""const"": 0.12258141352349439, ""over"": 1}"
+pv9068-environment,84,inverter_module_2.4_temperature_t2_(c)_inv_149817,0,,0.73239,0.62709,0.99996,0.99991,2,+0.9*inverter_module_2.4_temperature_s2_(c)_inv_149814 +0.1*inverter_module_2.4_temperature_t1_(c)_inv_149816 +0.7,"{""kind"": ""sum"", ""terms"": [[81, 0, 0.9], [83, 0, 0.1]], ""const"": 0.7, ""over"": 1}"
+pv9068-environment,85,inverter_module_2.4_temperature_t3_(c)_inv_149818,0,,0.77930,0.67546,0.99992,0.99987,1,+1*inverter_module_2.4_temperature_s3_(c)_inv_149815,"{""kind"": ""sum"", ""terms"": [[82, 0, 1.0]], ""const"": 0.0, ""over"": 1}"
+pv9068-environment,86,inverter_1_max_igbt_temperature_(c)_inv_149819,0,,0.73394,0.79749,0.96682,0.97943,2,* inverter_module_1.1_temperature_s2_(c)_inv_149744 / inverter_module_1.2_temperature_ext_(c)_inv_149749 * -46,"{""kind"": ""product"", ""terms"": [[11, 0, 1], [16, 0, -1]], ""const"": -46.0, ""over"": 1}"
+pv9068-environment,87,inverter_1_min_igbt_temperature_(c)_inv_149820,0,,0.70107,0.68657,0.98155,0.98082,4,+0.351914996971*inverter_module_1.4_temperature_t1_(c)_inv_149776 +0.0805028545476*weather_station_ambient_temperature_(c)_o_149727 +0.224981532476*inverter_module_1.3_temperature_r2_(c)_inv_149761 +0.334420094815*inverter_module_1.2_temperature_t1_(c)_inv_149756,"{""kind"": ""sum"", ""terms"": [[43, 0, 0.35191499697091044], [1, 0, 0.08050285454763254], [28, 0, 0.224981532475525], [23, 0, 0.33442009481451496]], ""const"": 0.0, ""over"": 1}"
+pv9068-environment,88,inverter_1_derating_ambient_temperature_(c)_inv_149821,1,,0.05774,0.05836,0.34991,0.30116,2,* thermocouple_pad_2_back-of-module_temperature_1_(c)_o_149730 * inverter_2_derating_ambient_temperature_(c)_inv_149825 * 0.000304313137346,"{""kind"": ""product"", ""terms"": [[4, 0, 1], [92, 0, 1]], ""const"": 0.00030431313734637197, ""over"": 1}"
+pv9068-environment,89,inverter_1_temperature_int_(c)_inv_149822,0,,0.56120,0.49248,0.99899,0.99754,2,+0.9*itself before +0.06*thermocouple_pad_1_back-of-module_temperature_1_(c)_o_149728 before +2.236,"{""kind"": ""sum"", ""terms"": [[89, 1, 0.9], [2, 1, 0.06]], ""const"": 2.2360000000000007, ""over"": 1}"
+pv9068-environment,90,inverter_2__max_igbt_temperature_(c)_inv_149823,0,,0.52112,0.82056,0.98203,0.99118,1,+0.99*inverter_module_2.2_temperature_s2_(c)_inv_149794 +0.6,"{""kind"": ""sum"", ""terms"": [[61, 0, 0.99]], ""const"": 0.6000000000000014, ""over"": 1}"
+pv9068-environment,91,inverter_2_min_igbt_temperature_(c)_inv_149824,0,,0.62568,0.63681,0.99354,0.99226,2,+0.9*inverter_module_2.2_temperature_t1_(c)_inv_149796 +0.1*inverter_module_2.3_temperature_t2_(c)_inv_149807 -0.8,"{""kind"": ""sum"", ""terms"": [[63, 0, 0.9], [74, 0, 0.1]], ""const"": -0.8, ""over"": 1}"
+pv9068-environment,92,inverter_2_derating_ambient_temperature_(c)_inv_149825,1,,0.08396,0.06228,0.34787,0.28838,2,* inverter_module_2.2_temperature_ext_(c)_inv_149789 * inverter_1_derating_ambient_temperature_(c)_inv_149821 * -0.022,"{""kind"": ""product"", ""terms"": [[56, 0, 1], [88, 0, 1]], ""const"": -0.022, ""over"": 1}"
+pv9068-environment,93,inverter_2_temperature_int_(c)_inv_149826,0,,0.51176,0.55143,0.98671,0.99417,2,+0.9*itself before +0.07*thermocouple_pad_1_back-of-module_temperature_1_(c)_o_149728 before +2.203,"{""kind"": ""sum"", ""terms"": [[93, 1, 0.9], [2, 1, 0.07]], ""const"": 2.202999999999996, ""over"": 1}"
+pv9068-combiner,0,measured_on,0,,,,,,,,
+pv9068-combiner,1,combiner_dc_output_1.01_dc_current_(a)_o_150051,1,,,,,,,,
+pv9068-combiner,2,combiner_dc_output_1.01_dc_voltage_(v)_o_150052,1,,,,,,,,
+pv9068-combiner,3,combiner_dc_output_1.02_dc_current_(a)_o_150053,1,,0.56390,0.07769,0.68851,0.34077,1,* combiner_dc_output_1.03_dc_current_(a)_o_150055 * 0.986735445836,"{""kind"": ""product"", ""terms"": [[5, 0, 1]], ""const"": 0.9867354458364039, ""over"": 1}"
+pv9068-combiner,4,combiner_dc_output_1.02_dc_voltage_(v)_o_150054,1,,,,,,,,
+pv9068-combiner,5,combiner_dc_output_1.03_dc_current_(a)_o_150055,1,,0.56334,0.07661,0.68224,0.32747,1,* combiner_dc_output_1.02_dc_current_(a)_o_150053 * 1.01448704361,"{""kind"": ""product"", ""terms"": [[3, 0, 1]], ""const"": 1.014487043607089, ""over"": 1}"
+pv9068-combiner,6,combiner_dc_output_1.03_dc_voltage_(v)_o_150056,1,,,,,,,,
+pv9068-combiner,7,combiner_dc_output_1.04_dc_current_(a)_o_150057,1,,,,,,,,
+pv9068-combiner,8,combiner_dc_output_1.04_dc_voltage_(v)_o_150058,1,,,,,,,,
+pv9068-combiner,9,combiner_dc_output_1.05_dc_current_(a)_o_150059,1,,0.55924,0.06835,0.65850,0.27761,1,* combiner_dc_output_1.06_dc_current_(a)_o_150061 * 1.00659077292,"{""kind"": ""product"", ""terms"": [[11, 0, 1]], ""const"": 1.0065907729179149, ""over"": 1}"
+pv9068-combiner,10,combiner_dc_output_1.05_dc_voltage_(v)_o_150060,1,,,,,,,,
+pv9068-combiner,11,combiner_dc_output_1.06_dc_current_(a)_o_150061,1,,0.55932,0.06822,0.65815,0.27635,1,* combiner_dc_output_1.05_dc_current_(a)_o_150059 * 0.993644067797,"{""kind"": ""product"", ""terms"": [[9, 0, 1]], ""const"": 0.9936440677966101, ""over"": 1}"
+pv9068-combiner,12,combiner_dc_output_1.06_dc_voltage_(v)_o_150062,1,,,,,,,,
+pv9068-combiner,13,combiner_dc_output_1.07_dc_current_(a)_o_150063,1,,0.54392,0.03595,0.59653,0.14638,1,* combiner_dc_output_1.10_dc_current_(a)_o_150069 * 1.13,"{""kind"": ""product"", ""terms"": [[19, 0, 1]], ""const"": 1.13, ""over"": 1}"
+pv9068-combiner,14,combiner_dc_output_1.07_dc_voltage_(v)_o_150064,1,,,,,,,,
+pv9068-combiner,15,combiner_dc_output_1.08_dc_current_(a)_o_150065,1,,,,,,,,
+pv9068-combiner,16,combiner_dc_output_1.08_dc_voltage_(v)_o_150066,1,,,,,,,,
+pv9068-combiner,17,combiner_dc_output_1.09_dc_current_(a)_o_150067,1,,,,,,,,
+pv9068-combiner,18,combiner_dc_output_1.09_dc_voltage_(v)_o_150068,1,,,,,,,,
+pv9068-combiner,19,combiner_dc_output_1.10_dc_current_(a)_o_150069,1,,0.54883,0.04653,0.61705,0.18999,1,* combiner_dc_output_1.12_dc_current_(a)_o_150073 * 0.907055630936,"{""kind"": ""product"", ""terms"": [[23, 0, 1]], ""const"": 0.9070556309362279, ""over"": 1}"
+pv9068-combiner,20,combiner_dc_output_1.10_dc_voltage_(v)_o_150070,1,,,,,,,,
+pv9068-combiner,21,combiner_dc_output_1.11_dc_current_(a)_o_150071,1,,,,,,,,
+pv9068-combiner,22,combiner_dc_output_1.11_dc_voltage_(v)_o_150072,1,,,,,,,,
+pv9068-combiner,23,combiner_dc_output_1.12_dc_current_(a)_o_150073,1,,0.54815,0.04548,0.60990,0.17568,1,* combiner_dc_output_1.10_dc_current_(a)_o_150069 * 1.10305142839,"{""kind"": ""product"", ""terms"": [[19, 0, 1]], ""const"": 1.1030514283879564, ""over"": 1}"
+pv9068-combiner,24,combiner_dc_output_1.12_dc_voltage_(v)_o_150074,1,,,,,,,,
+pv9068-combiner,25,combiner_dc_output_2.01_dc_current_(a)_o_150075,1,few values,,,,,,,
+pv9068-combiner,26,combiner_dc_output_2.01_dc_voltage_(v)_o_150076,1,,0.13891,0.11892,0.14076,0.12110,1,* combiner_dc_output_2.06_dc_voltage_(v)_o_150086 * 1,"{""kind"": ""product"", ""terms"": [[36, 0, 1]], ""const"": 1.0, ""over"": 1}"
+pv9068-combiner,27,combiner_dc_output_2.02_dc_current_(a)_o_150077,1,,0.56679,0.06423,0.66230,0.26865,3,* combiner_dc_output_2.09_dc_current_(a)_o_150091 * combiner_dc_output_2.09_dc_voltage_(v)_o_150092 / combiner_dc_output_2.11_dc_voltage_(v)_o_150096 * 0.704102352697,"{""kind"": ""product"", ""terms"": [[41, 0, 1], [42, 0, 1], [46, 0, -1]], ""const"": 0.704102352697354, ""over"": 1}"
+pv9068-combiner,28,combiner_dc_output_2.02_dc_voltage_(v)_o_150078,1,,,,,,,,
+pv9068-combiner,29,combiner_dc_output_2.03_dc_current_(a)_o_150079,1,,,,,,,,
+pv9068-combiner,30,combiner_dc_output_2.03_dc_voltage_(v)_o_150080,1,,,,,,,,
+pv9068-combiner,31,combiner_dc_output_2.04_dc_current_(a)_o_150081,1,,0.57124,0.07367,0.69221,0.33357,1,* combiner_dc_output_2.05_dc_current_(a)_o_150083 * 0.897522123633,"{""kind"": ""product"", ""terms"": [[33, 0, 1]], ""const"": 0.8975221236325853, ""over"": 1}"
+pv9068-combiner,32,combiner_dc_output_2.04_dc_voltage_(v)_o_150082,1,,,,,,,,
+pv9068-combiner,33,combiner_dc_output_2.05_dc_current_(a)_o_150083,1,,0.56834,0.06728,0.67797,0.30336,1,* combiner_dc_output_2.04_dc_current_(a)_o_150081 * 1.1141504547,"{""kind"": ""product"", ""terms"": [[31, 0, 1]], ""const"": 1.1141504547024288, ""over"": 1}"
+pv9068-combiner,34,combiner_dc_output_2.05_dc_voltage_(v)_o_150084,1,,0.19799,0.15901,0.20027,0.16138,1,* combiner_dc_output_2.09_dc_voltage_(v)_o_150092 * 1,"{""kind"": ""product"", ""terms"": [[42, 0, 1]], ""const"": 1.0, ""over"": 1}"
+pv9068-combiner,35,combiner_dc_output_2.06_dc_current_(a)_o_150085,1,,0.57364,0.07859,0.67858,0.30501,1,* combiner_dc_output_2.07_dc_current_(a)_o_150087 * 1.0032093074,"{""kind"": ""product"", ""terms"": [[37, 0, 1]], ""const"": 1.0032093074034478, ""over"": 1}"
+pv9068-combiner,36,combiner_dc_output_2.06_dc_voltage_(v)_o_150086,1,,0.17543,0.13437,0.17730,0.13622,1,* combiner_dc_output_2.09_dc_voltage_(v)_o_150092 * 1,"{""kind"": ""product"", ""terms"": [[42, 0, 1]], ""const"": 1.0, ""over"": 1}"
+pv9068-combiner,37,combiner_dc_output_2.07_dc_current_(a)_o_150087,1,,0.57390,0.07909,0.67974,0.30714,1,* combiner_dc_output_2.06_dc_current_(a)_o_150085 * 0.996676554167,"{""kind"": ""product"", ""terms"": [[35, 0, 1]], ""const"": 0.9966765541665341, ""over"": 1}"
+pv9068-combiner,38,combiner_dc_output_2.07_dc_voltage_(v)_o_150088,1,,,,,,,,
+pv9068-combiner,39,combiner_dc_output_2.08_dc_current_(a)_o_150089,1,,,,,,,,
+pv9068-combiner,40,combiner_dc_output_2.08_dc_voltage_(v)_o_150090,1,,0.17344,0.13304,0.17534,0.13497,1,* combiner_dc_output_2.09_dc_voltage_(v)_o_150092 * 1,"{""kind"": ""product"", ""terms"": [[42, 0, 1]], ""const"": 1.0, ""over"": 1}"
+pv9068-combiner,41,combiner_dc_output_2.09_dc_current_(a)_o_150091,1,,,,,,,,
+pv9068-combiner,42,combiner_dc_output_2.09_dc_voltage_(v)_o_150092,1,,,,,,,,
+pv9068-combiner,43,combiner_dc_output_2.10_dc_current_(a)_o_150093,1,,,,,,,,
+pv9068-combiner,44,combiner_dc_output_2.10_dc_voltage_(v)_o_150094,1,,,,,,,,
+pv9068-combiner,45,combiner_dc_output_2.11_dc_current_(a)_o_150095,1,,,,,,,,
+pv9068-combiner,46,combiner_dc_output_2.11_dc_voltage_(v)_o_150096,1,,,,,,,,
+pv9068-combiner,47,combiner_dc_output_2.12_dc_current_(a)_o_150097,1,,,,,,,,
+pv9068-combiner,48,combiner_dc_output_2.12_dc_voltage_(v)_o_150098,1,,,,,,,,
+pv9068-meter,0,measured_on,0,,,,,,,,
+pv9068-meter,1,meter_ac_current_phase_1_(a)_meter_150147,2,,,,,,,,
+pv9068-meter,2,meter_ac_current_phase_2_(a)_meter_150148,2,,,,,,,,
+pv9068-meter,3,meter_ac_current_phase_3_(a)_meter_150149,2,,,,,,,,
+pv9068-meter,4,meter_ac_power_(kw)_meter_150150,0,,,,,,,,
+pv9068-meter,5,meter_ac_power_phase_1_(kw)_meter_150151,0,,,,,,,,
+pv9068-meter,6,meter_ac_power_phase_2_(kw)_meter_150152,0,,,,,,,,
+pv9068-meter,7,meter_ac_power_phase_3_(kw)_meter_150153,0,,,,,,,,
+pv9068-meter,8,meter_power_factor_meter_150154,2,,0.32879,0.14534,0.70191,0.53358,1,* meter_power_factor_phase_2_meter_150156 * -1,"{""kind"": ""product"", ""terms"": [[10, 0, 1]], ""const"": -1.0, ""over"": 1}"
+pv9068-meter,9,meter_power_factor_phase_1_meter_150155,2,,,,,,,,
+pv9068-meter,10,meter_power_factor_phase_2_meter_150156,2,,0.32878,0.17430,0.70189,0.59468,1,* meter_power_factor_meter_150154 * -1,"{""kind"": ""product"", ""terms"": [[8, 0, 1]], ""const"": -1.0, ""over"": 1}"
+pv9068-meter,11,meter_power_factor_phase_3_meter_150157,2,,,,,,,,
+pv9068-meter,12,meter_voltage_ac_phase_1-n_(v)_meter_150158,0,,,,,,,,
+pv9068-meter,13,meter_voltage_ac_phase_2-n_(v)_meter_150159,0,,,,,,,,
+pv9068-meter,14,meter_voltage_ac_phase_3-n_(v)_meter_150160,0,,,,,,,,
+nso-loads-1min,0,R1_DO_Bending,f64,,,,,,,,
+nso-loads-1min,1,R1_DO_Torque,f64,,,,,,,,
+nso-loads-1min,2,R1_SO_Bending,f64,,,,,,,,
+nso-loads-1min,3,R1_DO_Accel_X,f64,,,,,,,,
+nso-loads-1min,4,R1_DO_Accel_Y,f64,,,,,,,,
+nso-loads-1min,5,R1_SO_Accel_X,f64,,,,,,,,
+nso-loads-1min,6,R1_SO_Accel_Y,f64,,,,,,,,
+nso-loads-1min,7,R1_Disp_NW,f64,,,,,,,,
+nso-loads-1min,8,R1_Disp_NE,f64,,,,,,,,
+nso-loads-1min,9,R1_Disp_SW,f64,,,,,,,,
+nso-loads-1min,10,R1_Disp_SE,f64,,,,,,,,
+nso-loads-1min,11,R1_Disp_Center,f64,,,,,,,,
+nso-loads-1min,12,R1_DO_Tilt,f64,,,,,,,,
+nso-loads-1min,13,R1_Mid_Tilt,f64,,,,,,,,
+nso-loads-1min,14,R1_SO_Tilt,f64,,,,,,,,
+nso-loads-1min,15,Anemometer,f64,,,,,,,,
+nso-loads-1min,16,R2_DO_Bending,f64,,,,,,,,
+nso-loads-1min,17,R2_DO_Torque,f64,,,,,,,,
+nso-loads-1min,18,R2_SO_Bending,f64,,,,,,,,
+nso-loads-1min,19,R2_DO_Accel_X,f64,,,,,,,,
+nso-loads-1min,20,R2_DO_Accel_Y,f64,,,,,,,,
+nso-loads-1min,21,R2_SO_Accel_X,f64,,,,,,,,
+nso-loads-1min,22,R2_SO_Accel_Y,f64,,,,,,,,
+nso-loads-1min,23,R2_DO_Tilt,f64,,,,,,,,
+nso-loads-1min,24,R2_Mid_Tilt,f64,,,,,,,,
+nso-loads-1min,25,R2_SO_Tilt,f64,,,,,,,,
+nso-loads-1min,26,R4_DO_Bending,f64,,,,,,,,
+nso-loads-1min,27,R4_DO_Torque,f64,,,,,,,,
+nso-loads-1min,28,R4_SO_Bending,f64,,,,,,,,
+nso-loads-1min,29,R4_DO_Accel_X,f64,,,,,,,,
+nso-loads-1min,30,R4_DO_Accel_Y,f64,,,,,,,,
+nso-loads-1min,31,R4_SO_Accel_X,f64,,,,,,,,
+nso-loads-1min,32,R4_SO_Accel_Y,f64,,,,,,,,
+nso-loads-1min,33,R4_Disp_NW,f64,,,,,,,,
+nso-loads-1min,34,R4_Disp_NE,f64,,,,,,,,
+nso-loads-1min,35,R4_Disp_SW,f64,,,,,,,,
+nso-loads-1min,36,R4_Disp_SE,f64,,,,,,,,
+nso-loads-1min,37,R4_Disp_Center,f64,empty,,,,,,,
+nso-loads-1min,38,R4_DO_Tilt,f64,,,,,,,,
+nso-loads-1min,39,R4_Mid_Tilt,f64,,,,,,,,
+nso-loads-1min,40,R4_SO_Tilt,f64,,,,,,,,
+nso-loads-1min,41,R1_Disp_NW_raw,f64,,,,,,,,
+nso-loads-1min,42,R1_Disp_NE_raw,f64,,,,,,,,
+nso-loads-1min,43,R1_Disp_SW_raw,f64,,,,,,,,
+nso-loads-1min,44,R1_Disp_SE_raw,f64,,,,,,,,
+nso-loads-1min,45,R1_Disp_Center_raw,f64,,,,,,,,
+nso-loads-1min,46,R4_Disp_NW_raw,f64,,,,,,,,
+nso-loads-1min,47,R4_Disp_NE_raw,f64,,,,,,,,
+nso-loads-1min,48,R4_Disp_SW_raw,f64,,,,,,,,
+nso-loads-1min,49,R4_Disp_SE_raw,f64,,,,,,,,
+nso-loads-1min,50,R4_Disp_Center_raw,f64,empty,,,,,,,
+nso-loads-1min,51,R1_DO_Tilt_raw,f64,,,,,,,,
+nso-loads-1min,52,R1_Mid_Tilt_raw,f64,,,,,,,,
+nso-loads-1min,53,R1_SO_Tilt_raw,f64,,,,,,,,
+nso-loads-1min,54,R2_DO_Tilt_raw,f64,,,,,,,,
+nso-loads-1min,55,R2_Mid_Tilt_raw,f64,,,,,,,,
+nso-loads-1min,56,R2_SO_Tilt_raw,f64,,,,,,,,
+nso-loads-1min,57,R4_DO_Tilt_raw,f64,,,,,,,,
+nso-loads-1min,58,R4_Mid_Tilt_raw,f64,,,,,,,,
+nso-loads-1min,59,R4_SO_Tilt_raw,f64,,,,,,,,
+nso-loads-1min,60,R1_DO_C_Bending,f64,few values,,,,,,,
+nso-loads-1min,61,R1_SO_C_Bending,f64,few values,,,,,,,
+nso-loads-1min,62,R2_DO_C_Bending,f64,few values,,,,,,,
+nso-loads-1min,63,R2_SO_C_Bending,f64,few values,,,,,,,
+nso-loads-1min,64,R4_DO_C_Bending,f64,few values,,,,,,,
+nso-loads-1min,65,R4_SO_C_Bending,f64,few values,,,,,,,
+nso-loads-1min,66,R1_DO_C_Torque,f64,few values,,,,,,,
+nso-loads-1min,67,R2_DO_C_Torque,f64,few values,,,,,,,
+nso-loads-1min,68,R4_DO_C_Torque,f64,few values,,,,,,,
+nso-loads-1min,69,R1_DO_Cfx,f64,few values,,,,,,,
+nso-loads-1min,70,R1_SO_Cfx,f64,few values,,,,,,,
+nso-loads-1min,71,R2_DO_Cfx,f64,few values,,,,,,,
+nso-loads-1min,72,R2_SO_Cfx,f64,few values,,,,,,,
+nso-loads-1min,73,R4_DO_Cfx,f64,few values,,,,,,,
+nso-loads-1min,74,R4_SO_Cfx,f64,few values,,,,,,,
+nso-loads-1min,75,projected_sun_angle,f64,,,,,,,,
+nso-loads-1min,76,R1_DO_Bending_std,f64,,,,,,,,
+nso-loads-1min,77,R1_DO_Torque_std,f64,,,,,,,,
+nso-loads-1min,78,R1_SO_Bending_std,f64,,,,,,,,
+nso-loads-1min,79,R1_DO_Accel_X_std,f64,,,,,,,,
+nso-loads-1min,80,R1_DO_Accel_Y_std,f64,,,,,,,,
+nso-loads-1min,81,R1_SO_Accel_X_std,f64,,,,,,,,
+nso-loads-1min,82,R1_SO_Accel_Y_std,f64,,,,,,,,
+nso-loads-1min,83,R1_Disp_NW_std,f64,,,,,,,,
+nso-loads-1min,84,R1_Disp_NE_std,f64,,,,,,,,
+nso-loads-1min,85,R1_Disp_SW_std,f64,,,,,,,,
+nso-loads-1min,86,R1_Disp_SE_std,f64,,,,,,,,
+nso-loads-1min,87,R1_Disp_Center_std,f64,,,,,,,,
+nso-loads-1min,88,R1_DO_Tilt_std,f64,,,,,,,,
+nso-loads-1min,89,R1_Mid_Tilt_std,f64,,,,,,,,
+nso-loads-1min,90,R1_SO_Tilt_std,f64,,,,,,,,
+nso-loads-1min,91,Anemometer_std,f64,,,,,,,,
+nso-loads-1min,92,R2_DO_Bending_std,f64,,,,,,,,
+nso-loads-1min,93,R2_DO_Torque_std,f64,,,,,,,,
+nso-loads-1min,94,R2_SO_Bending_std,f64,,,,,,,,
+nso-loads-1min,95,R2_DO_Accel_X_std,f64,,,,,,,,
+nso-loads-1min,96,R2_DO_Accel_Y_std,f64,,,,,,,,
+nso-loads-1min,97,R2_SO_Accel_X_std,f64,,,,,,,,
+nso-loads-1min,98,R2_SO_Accel_Y_std,f64,,,,,,,,
+nso-loads-1min,99,R2_DO_Tilt_std,f64,,,,,,,,
+nso-loads-1min,100,R2_Mid_Tilt_std,f64,,,,,,,,
+nso-loads-1min,101,R2_SO_Tilt_std,f64,,,,,,,,
+nso-loads-1min,102,R4_DO_Bending_std,f64,,,,,,,,
+nso-loads-1min,103,R4_DO_Torque_std,f64,,,,,,,,
+nso-loads-1min,104,R4_SO_Bending_std,f64,,,,,,,,
+nso-loads-1min,105,R4_DO_Accel_X_std,f64,,,,,,,,
+nso-loads-1min,106,R4_DO_Accel_Y_std,f64,,,,,,,,
+nso-loads-1min,107,R4_SO_Accel_X_std,f64,,,,,,,,
+nso-loads-1min,108,R4_SO_Accel_Y_std,f64,,,,,,,,
+nso-loads-1min,109,R4_Disp_NW_std,f64,,,,,,,,
+nso-loads-1min,110,R4_Disp_NE_std,f64,,,,,,,,
+nso-loads-1min,111,R4_Disp_SW_std,f64,,,,,,,,
+nso-loads-1min,112,R4_Disp_SE_std,f64,,,,,,,,
+nso-loads-1min,113,R4_Disp_Center_std,f64,empty,,,,,,,
+nso-loads-1min,114,R4_DO_Tilt_std,f64,,,,,,,,
+nso-loads-1min,115,R4_Mid_Tilt_std,f64,,,,,,,,
+nso-loads-1min,116,R4_SO_Tilt_std,f64,,,,,,,,
+nso-loads-1min,117,R1_DO_C_Bending_std,f64,few values,,,,,,,
+nso-loads-1min,118,R1_SO_C_Bending_std,f64,few values,,,,,,,
+nso-loads-1min,119,R2_DO_C_Bending_std,f64,few values,,,,,,,
+nso-loads-1min,120,R2_SO_C_Bending_std,f64,few values,,,,,,,
+nso-loads-1min,121,R4_DO_C_Bending_std,f64,few values,,,,,,,
+nso-loads-1min,122,R4_SO_C_Bending_std,f64,few values,,,,,,,
+nso-loads-1min,123,R1_DO_C_Torque_std,f64,few values,,,,,,,
+nso-loads-1min,124,R2_DO_C_Torque_std,f64,few values,,,,,,,
+nso-loads-1min,125,R4_DO_C_Torque_std,f64,few values,,,,,,,
+nso-loads-1min,126,R1_DO_Cfx_std,f64,few values,,,,,,,
+nso-loads-1min,127,R1_SO_Cfx_std,f64,few values,,,,,,,
+nso-loads-1min,128,R2_DO_Cfx_std,f64,few values,,,,,,,
+nso-loads-1min,129,R2_SO_Cfx_std,f64,few values,,,,,,,
+nso-loads-1min,130,R4_DO_Cfx_std,f64,few values,,,,,,,
+nso-loads-1min,131,R4_SO_Cfx_std,f64,few values,,,,,,,
+nso-loads-1min,132,R1_DO_Bending_min,3,,,,,,,,
+nso-loads-1min,133,R1_DO_Torque_min,3,,0.04233,0.03865,0.17627,0.17466,3,* R1_DO_Torque / R2_DO_Accel_Y / R4_DO_Tilt_min * -49.3102602617,"{""kind"": ""product"", ""terms"": [[1, 0, 1], [20, 0, -1], [170, 0, -1]], ""const"": -49.31026026165717, ""over"": 1}"
+nso-loads-1min,134,R1_SO_Bending_min,3,,,,,,,,
+nso-loads-1min,135,R1_DO_Accel_X_min,3,,0.25191,0.19324,0.60375,0.54159,1,+0.522900272126*R1_DO_Accel_Y_min +1.12516772082,"{""kind"": ""sum"", ""terms"": [[136, 0, 0.5229002721263108]], ""const"": 1.125167720824082, ""over"": 1}"
+nso-loads-1min,136,R1_DO_Accel_Y_min,3,,0.25954,0.21448,0.61207,0.54118,3,* R1_DO_Accel_X * R1_DO_Accel_Y / R1_DO_Accel_X_min * 1.0079012904,"{""kind"": ""product"", ""terms"": [[3, 0, 1], [4, 0, 1], [135, 0, -1]], ""const"": 1.0079012904038551, ""over"": 1}"
+nso-loads-1min,137,R1_SO_Accel_X_min,3,,0.44344,0.20633,0.60305,0.36577,2,root(+1.00550965652*R1_SO_Accel_X^2 -14836.2460459*R1_SO_Accel_X_std^2),"{""kind"": ""root"", ""terms"": [[5, 0, 1.0055096565188286], [81, 0, -14836.246045903377]], ""const"": 0.0, ""over"": 1}"
+nso-loads-1min,138,R1_SO_Accel_Y_min,3,,0.37613,0.19017,0.66967,0.45019,2,* R1_SO_Accel_Y / R4_Disp_NE_raw * 106.939984147,"{""kind"": ""product"", ""terms"": [[6, 0, 1], [47, 0, -1]], ""const"": 106.93998414733721, ""over"": 1}"
+nso-loads-1min,139,R1_Disp_NW_min,3,,,,,,,,
+nso-loads-1min,140,R1_Disp_NE_min,3,,,,,,,,
+nso-loads-1min,141,R1_Disp_SW_min,3,,,,,,,,
+nso-loads-1min,142,R1_Disp_SE_min,3,,,,,,,,
+nso-loads-1min,143,R1_Disp_Center_min,3,,0.04788,0.04665,0.17141,0.15952,2,* R1_SO_Accel_X * R1_Disp_Center * 1.0636055175,"{""kind"": ""product"", ""terms"": [[5, 0, 1], [11, 0, 1]], ""const"": 1.063605517495636, ""over"": 1}"
+nso-loads-1min,144,R1_DO_Tilt_min,3,,0.06107,0.05648,0.32339,0.27208,1,* R1_DO_Tilt_raw * 1.0126,"{""kind"": ""product"", ""terms"": [[51, 0, 1]], ""const"": 1.0126, ""over"": 1}"
+nso-loads-1min,145,R1_Mid_Tilt_min,3,,0.11103,0.08696,0.39486,0.32367,3,/ R1_DO_Tilt * R1_Mid_Tilt * R1_DO_Tilt_raw * 1.0126,"{""kind"": ""product"", ""terms"": [[12, 0, -1], [13, 0, 1], [51, 0, 1]], ""const"": 1.0126, ""over"": 1}"
+nso-loads-1min,146,R1_SO_Tilt_min,3,,0.04164,0.04111,0.16378,0.15994,3,* R1_Mid_Tilt * R1_SO_Tilt / R1_Mid_Tilt_raw * 0.993193981457,"{""kind"": ""product"", ""terms"": [[13, 0, 1], [14, 0, 1], [52, 0, -1]], ""const"": 0.9931939814568871, ""over"": 1}"
+nso-loads-1min,147,Anemometer_min,3,,,,,,,,
+nso-loads-1min,148,R2_DO_Bending_min,3,,,,,,,,
+nso-loads-1min,149,R2_DO_Torque_min,3,,0.05135,0.04820,0.20749,0.19784,3,* R1_SO_Accel_Y * R2_DO_Torque / R1_SO_Tilt_max * -337.922501275,"{""kind"": ""product"", ""terms"": [[6, 0, 1], [17, 0, 1], [202, 0, -1]], ""const"": -337.92250127537983, ""over"": 1}"
+nso-loads-1min,150,R2_SO_Bending_min,3,,0.02290,0.02125,0.09438,0.09136,3,* R2_SO_Bending * R4_Disp_NW_raw / R2_SO_Accel_X_max * 0.0085,"{""kind"": ""product"", ""terms"": [[18, 0, 1], [46, 0, 1], [209, 0, -1]], ""const"": 0.0085, ""over"": 1}"
+nso-loads-1min,151,R2_DO_Accel_X_min,3,,0.35461,0.18790,0.60305,0.42038,2,+0.827554900801*R2_DO_Accel_Y_min -0.175933434754*R2_DO_Accel_X_max +1.40037025529,"{""kind"": ""sum"", ""terms"": [[152, 0, 0.8275549008006281], [207, 0, -0.17593343475354112]], ""const"": 1.4003702552868467, ""over"": 1}"
+nso-loads-1min,152,R2_DO_Accel_Y_min,3,,0.33449,0.17494,0.60236,0.38534,3,/ R4_Disp_SW_raw / R2_DO_Accel_X_min / R1_DO_Accel_X_max * -33.0534596447,"{""kind"": ""product"", ""terms"": [[48, 0, -1], [151, 0, -1], [191, 0, -1]], ""const"": -33.05345964473171, ""over"": 1}"
+nso-loads-1min,153,R2_SO_Accel_X_min,3,,0.29146,0.18201,0.57183,0.38651,1,+0.574847304697*R1_SO_Accel_Y +1.13614547122,"{""kind"": ""sum"", ""terms"": [[6, 0, 0.5748473046971557]], ""const"": 1.1361454712217285, ""over"": 1}"
+nso-loads-1min,154,R2_SO_Accel_Y_min,3,,0.34282,0.19789,0.60305,0.38759,11,+4.02907248008e-14*timestamp_UTC -1.75720683718*R2_SO_Accel_X_std -0.460079570303*R2_SO_Accel_X_max -0.072083978481*R1_DO_Accel_X_max +3.0184629681*R2_DO_Accel_X_std -0.319919510554*R2_DO_Accel_Y_max +0.00166621037575*R1_Disp_SE_max -0.017980352422*R4_Disp_SW_std -0.0199825915874*R2_Mid_Tilt_std +0.001783560929*R4_Disp_NW_max -0.00400125970577*R1_Disp_NW_min -0.019,"{""kind"": ""sum"", ""terms"": [[244, 0, 4.029072480081078e-14], [97, 0, -1.7572068371810134], [209, 0, -0.4600795703025707], [191, 0, -0.0720839784810482], [95, 0, 3.0184629680980066], [208, 0, -0.31991951055423834], [198, 0, 0.0016662103757500689], [111, 0, -0.017980352422037847], [100, 0, -0.01998259158740141], [221, 0, 0.001783560928996458], [139, 0, -0.004001259705773404]], ""const"": -0.019, ""over"": 1}"
+nso-loads-1min,155,R2_DO_Tilt_min,3,,0.10132,0.08494,0.37821,0.32973,3,/ R1_Mid_Tilt * R1_Mid_Tilt_raw * R2_DO_Tilt_raw * 1.00246509612,"{""kind"": ""product"", ""terms"": [[13, 0, -1], [52, 0, 1], [54, 0, 1]], ""const"": 1.0024650961239725, ""over"": 1}"
+nso-loads-1min,156,R2_Mid_Tilt_min,3,,0.07495,0.06703,0.38723,0.32808,1,* R2_Mid_Tilt_raw * 0.999634750245,"{""kind"": ""product"", ""terms"": [[55, 0, 1]], ""const"": 0.999634750245252, ""over"": 1}"
+nso-loads-1min,157,R2_SO_Tilt_min,3,,0.04303,0.03858,0.21999,0.19818,3,/ R2_DO_Tilt * R2_SO_Tilt * R2_DO_Tilt_raw * 0.995733368786,"{""kind"": ""product"", ""terms"": [[23, 0, -1], [25, 0, 1], [54, 0, 1]], ""const"": 0.995733368785959, ""over"": 1}"
+nso-loads-1min,158,R4_DO_Bending_min,3,,,,,,,,
+nso-loads-1min,159,R4_DO_Torque_min,3,,0.03817,0.03778,0.17418,0.17249,3,* R1_SO_Accel_X * R4_DO_Torque / R4_DO_Tilt_raw * 134.080323493,"{""kind"": ""product"", ""terms"": [[5, 0, 1], [27, 0, 1], [57, 0, -1]], ""const"": 134.08032349324017, ""over"": 1}"
+nso-loads-1min,160,R4_SO_Bending_min,3,,0.02637,0.02481,0.09230,0.08930,3,* R2_SO_Accel_Y * R4_SO_Bending / R2_SO_Accel_X_max * -2.26997444316,"{""kind"": ""product"", ""terms"": [[22, 0, 1], [28, 0, 1], [209, 0, -1]], ""const"": -2.269974443163003, ""over"": 1}"
+nso-loads-1min,161,R4_DO_Accel_X_min,3,,0.42679,0.24092,0.98890,0.98668,1,* R4_SO_Accel_X_min * 1,"{""kind"": ""product"", ""terms"": [[163, 0, 1]], ""const"": 1.0, ""over"": 1}"
+nso-loads-1min,162,R4_DO_Accel_Y_min,3,,0.42817,0.18581,0.62873,0.37290,3,* R4_DO_Accel_Y / R4_SO_Accel_X * R4_SO_Accel_X_max * 1.004,"{""kind"": ""product"", ""terms"": [[30, 0, 1], [31, 0, -1], [219, 0, 1]], ""const"": 1.004, ""over"": 1}"
+nso-loads-1min,163,R4_SO_Accel_X_min,3,near,0.71964,0.71134,1.00000,1.00000,1,+1.00096833986*R4_DO_Accel_X_min -0.0009,"{""kind"": ""sum"", ""terms"": [[161, 0, 1.000968339857853]], ""const"": -0.0009, ""over"": 1}"
+nso-loads-1min,164,R4_SO_Accel_Y_min,3,,0.39695,0.18454,0.61346,0.37157,3,+0.966829752956*R4_SO_Accel_Y +0.335157558983*R4_SO_Accel_X_min -0.00309836424204*R4_Mid_Tilt +0.0462808510027,"{""kind"": ""sum"", ""terms"": [[32, 0, 0.9668297529557303], [163, 0, 0.33515755898263017], [39, 0, -0.0030983642420413645]], ""const"": 0.046280851002692025, ""over"": 1}"
+nso-loads-1min,165,R4_Disp_NW_min,3,,0.02984,0.02941,0.12283,0.11840,3,/ R1_Disp_Center_min / R4_Disp_SW_min / R1_Disp_Center_max * -0.133127625728,"{""kind"": ""product"", ""terms"": [[143, 0, -1], [167, 0, -1], [199, 0, -1]], ""const"": -0.133127625728, ""over"": 1}"
+nso-loads-1min,166,R4_Disp_NE_min,3,,0.03262,0.03134,0.13116,0.12836,3,* R4_Disp_NE * R1_Disp_Center_min * R1_Disp_Center_min * 0.333243836326,"{""kind"": ""product"", ""terms"": [[34, 0, 1], [143, 0, 1], [143, 0, 1]], ""const"": 0.33324383632609367, ""over"": 1}"
+nso-loads-1min,167,R4_Disp_SW_min,3,,0.05205,0.05149,0.24636,0.24104,2,* R4_Disp_SW / R4_SO_Accel_Y_min * -0.383045438259,"{""kind"": ""product"", ""terms"": [[35, 0, 1], [164, 0, -1]], ""const"": -0.38304543825875703, ""over"": 1}"
+nso-loads-1min,168,R4_Disp_SE_min,3,,0.02221,0.02088,0.08813,0.08501,3,* R1_Disp_SE * R1_Disp_Center_min / R4_SO_Accel_Y_min * -0.23,"{""kind"": ""product"", ""terms"": [[10, 0, 1], [143, 0, 1], [164, 0, -1]], ""const"": -0.23, ""over"": 1}"
+nso-loads-1min,169,R4_Disp_Center_min,f64,empty,,,,,,,
+nso-loads-1min,170,R4_DO_Tilt_min,3,,0.08258,0.07252,0.36988,0.32672,1,* R4_DO_Tilt_raw * 0.994933434372,"{""kind"": ""product"", ""terms"": [[57, 0, 1]], ""const"": 0.9949334343716832, ""over"": 1}"
+nso-loads-1min,171,R4_Mid_Tilt_min,3,,0.13255,0.10427,0.44969,0.39652,3,+0.231*R4_Mid_Tilt_raw before +0.767*R4_Mid_Tilt -0.94*R4_Mid_Tilt_std +0.202,"{""kind"": ""sum"", ""terms"": [[58, 1, 0.231], [39, 0, 0.767], [115, 0, -0.94]], ""const"": 0.202, ""over"": 1}"
+nso-loads-1min,172,R4_SO_Tilt_min,3,,,,,,,,
+nso-loads-1min,173,R1_DO_C_Bending_min,3,few values,,,,,,,
+nso-loads-1min,174,R1_SO_C_Bending_min,3,few values,,,,,,,
+nso-loads-1min,175,R2_DO_C_Bending_min,3,few values,,,,,,,
+nso-loads-1min,176,R2_SO_C_Bending_min,3,few values,,,,,,,
+nso-loads-1min,177,R4_DO_C_Bending_min,3,few values,,,,,,,
+nso-loads-1min,178,R4_SO_C_Bending_min,3,few values,,,,,,,
+nso-loads-1min,179,R1_DO_C_Torque_min,3,few values,,,,,,,
+nso-loads-1min,180,R2_DO_C_Torque_min,3,few values,,,,,,,
+nso-loads-1min,181,R4_DO_C_Torque_min,3,few values,,,,,,,
+nso-loads-1min,182,R1_DO_Cfx_min,3,few values,,,,,,,
+nso-loads-1min,183,R1_SO_Cfx_min,3,few values,,,,,,,
+nso-loads-1min,184,R2_DO_Cfx_min,3,few values,,,,,,,
+nso-loads-1min,185,R2_SO_Cfx_min,3,few values,,,,,,,
+nso-loads-1min,186,R4_DO_Cfx_min,3,few values,,,,,,,
+nso-loads-1min,187,R4_SO_Cfx_min,3,few values,,,,,,,
+nso-loads-1min,188,R1_DO_Bending_max,3,,,,,,,,
+nso-loads-1min,189,R1_DO_Torque_max,3,,0.04858,0.04724,0.20056,0.19767,3,* R1_DO_Torque * R2_DO_Accel_Y / R1_Disp_SE_raw * -260,"{""kind"": ""product"", ""terms"": [[1, 0, 1], [20, 0, 1], [44, 0, -1]], ""const"": -260.0, ""over"": 1}"
+nso-loads-1min,190,R1_SO_Bending_max,3,,,,,,,,
+nso-loads-1min,191,R1_DO_Accel_X_max,3,,0.28036,0.23229,0.60444,0.52825,1,+0.594424535633*R1_DO_Accel_Y_max +1.16316909754,"{""kind"": ""sum"", ""terms"": [[192, 0, 0.5944245356329212]], ""const"": 1.1631690975359537, ""over"": 1}"
+nso-loads-1min,192,R1_DO_Accel_Y_max,3,,0.27481,0.20353,0.61138,0.53067,1,+1.07597758417*R1_DO_Accel_Y +0.04,"{""kind"": ""sum"", ""terms"": [[4, 0, 1.0759775841680255]], ""const"": 0.04, ""over"": 1}"
+nso-loads-1min,193,R1_SO_Accel_X_max,3,,0.39070,0.19006,0.59681,0.33416,13,+15.7545993602*R1_SO_Accel_X_std -0.301760707491*R4_SO_Accel_Y_max -0.00212223016721*R4_Disp_SE_min -0.00146911290295*R4_Disp_SW_max +0.0109558670419*R1_Disp_NW_max +0.00985884339051*R1_SO_Bending_std +0.0623866581412*R4_DO_Accel_X_min -0.213211437888*R4_SO_Accel_Y_min -0.00340259478456*R1_SO_Tilt_max +0.491153040522*R4_DO_Accel_X +0.000356891109287*R2_DO_Bending_max +0.000362635583747*R2_SO_Bending_max +0.00115648988174*R4_DO_Tilt_max +0.470861477381,"{""kind"": ""sum"", ""terms"": [[81, 0, 15.754599360204963], [220, 0, -0.30176070749100736], [168, 0, -0.0021222301672076645], [223, 0, -0.0014691129029523837], [195, 0, 0.010955867041944668], [78, 0, 0.009858843390512139], [161, 0, 0.06238665814122665], [164, 0, -0.21321143788786692], [202, 0, -0.0034025947845569044], [29, 0, 0.4911530405221093], [204, 0, 0.0003568911092865699], [206, 0, 0.0003626355837468522], [226, 0, 0.001156489881737073]], ""const"": 0.47086147738116646, ""over"": 1}"
+nso-loads-1min,194,R1_SO_Accel_Y_max,3,,0.42124,0.21970,0.73976,0.54672,2,* R1_SO_Accel_Y / R4_Disp_NW_raw * 103,"{""kind"": ""product"", ""terms"": [[6, 0, 1], [46, 0, -1]], ""const"": 103.0, ""over"": 1}"
+nso-loads-1min,195,R1_Disp_NW_max,3,,0.02915,0.03062,0.09438,0.09485,3,/ R4_SO_Accel_Y_min / R4_Disp_SW_min * R1_SO_Accel_Y_max * -0.102725628032,"{""kind"": ""product"", ""terms"": [[164, 0, -1], [167, 0, -1], [194, 0, 1]], ""const"": -0.10272562803234503, ""over"": 1}"
+nso-loads-1min,196,R1_Disp_NE_max,3,,,,,,,,
+nso-loads-1min,197,R1_Disp_SW_max,3,,0.01527,0.01486,0.07148,0.06984,3,* R4_Disp_SW * R1_SO_Accel_Y_max * R1_Disp_Center_max * -0.950620592032,"{""kind"": ""product"", ""terms"": [[35, 0, 1], [194, 0, 1], [199, 0, 1]], ""const"": -0.9506205920318618, ""over"": 1}"
+nso-loads-1min,198,R1_Disp_SE_max,3,,0.03400,0.03053,0.12006,0.11318,3,* R1_Disp_SE * R2_DO_Torque / R1_DO_Torque_min * 1.3,"{""kind"": ""product"", ""terms"": [[10, 0, 1], [17, 0, 1], [133, 0, -1]], ""const"": 1.3, ""over"": 1}"
+nso-loads-1min,199,R1_Disp_Center_max,3,,,,,,,,
+nso-loads-1min,200,R1_DO_Tilt_max,3,,0.04997,0.04490,0.17002,0.15568,3,* R1_DO_Tilt * R2_DO_Tilt / R2_DO_Tilt_min * 1,"{""kind"": ""product"", ""terms"": [[12, 0, 1], [23, 0, 1], [155, 0, -1]], ""const"": 1.0, ""over"": 1}"
+nso-loads-1min,201,R1_Mid_Tilt_max,3,,0.08536,0.07239,0.30534,0.26716,1,* R1_Mid_Tilt_raw * 1.0068,"{""kind"": ""product"", ""terms"": [[52, 0, 1]], ""const"": 1.0068, ""over"": 1}"
+nso-loads-1min,202,R1_SO_Tilt_max,3,,0.03400,0.03221,0.11936,0.11739,3,* R1_Mid_Tilt_raw * R1_SO_Tilt_raw / R1_Mid_Tilt_min * 1.01490498004,"{""kind"": ""product"", ""terms"": [[52, 0, 1], [53, 0, 1], [145, 0, -1]], ""const"": 1.01490498003733, ""over"": 1}"
+nso-loads-1min,203,Anemometer_max,3,,,,,,,,
+nso-loads-1min,204,R2_DO_Bending_max,3,,,,,,,,
+nso-loads-1min,205,R2_DO_Torque_max,3,,0.04511,0.04364,0.18737,0.18109,3,* R2_DO_Torque * R2_DO_Accel_Y * R2_DO_Accel_X_min * -2.64,"{""kind"": ""product"", ""terms"": [[17, 0, 1], [20, 0, 1], [151, 0, 1]], ""const"": -2.64, ""over"": 1}"
+nso-loads-1min,206,R2_SO_Bending_max,3,,0.02151,0.02192,0.08883,0.08769,3,* R2_SO_Bending / R4_Disp_NW_raw * R1_SO_Tilt_raw * 0.91,"{""kind"": ""product"", ""terms"": [[18, 0, 1], [46, 0, -1], [53, 0, 1]], ""const"": 0.91, ""over"": 1}"
+nso-loads-1min,207,R2_DO_Accel_X_max,3,,0.35531,0.19296,0.59820,0.41684,1,+0.753548053077*R2_DO_Accel_Y_max +1.21139083681,"{""kind"": ""sum"", ""terms"": [[208, 0, 0.7535480530774826]], ""const"": 1.2113908368063733, ""over"": 1}"
+nso-loads-1min,208,R2_DO_Accel_Y_max,3,,0.47953,0.23584,0.71339,0.53988,1,* R2_DO_Accel_Y * 0.992606448627,"{""kind"": ""product"", ""terms"": [[20, 0, 1]], ""const"": 0.9926064486267143, ""over"": 1}"
+nso-loads-1min,209,R2_SO_Accel_X_max,3,,0.39833,0.29301,0.87856,0.81243,3,* R2_SO_Accel_X * R2_SO_Accel_X / R2_SO_Accel_X_min * 1.00008283174,"{""kind"": ""product"", ""terms"": [[21, 0, 1], [21, 0, 1], [153, 0, -1]], ""const"": 1.0000828317435346, ""over"": 1}"
+nso-loads-1min,210,R2_SO_Accel_Y_max,3,,0.49271,0.22861,0.72172,0.52689,1,* R2_SO_Accel_Y * 0.995,"{""kind"": ""product"", ""terms"": [[22, 0, 1]], ""const"": 0.995, ""over"": 1}"
+nso-loads-1min,211,R2_DO_Tilt_max,3,,0.01457,0.01544,0.09230,0.09485,3,* R2_DO_Tilt * R4_Mid_Tilt / R4_Mid_Tilt_raw * 1.0013,"{""kind"": ""product"", ""terms"": [[23, 0, 1], [39, 0, 1], [58, 0, -1]], ""const"": 1.0013, ""over"": 1}"
+nso-loads-1min,212,R2_Mid_Tilt_max,3,,0.02082,0.02010,0.09368,0.09308,3,* R1_Mid_Tilt_raw * R2_Mid_Tilt_raw / R1_Mid_Tilt_max * 1.00664245777,"{""kind"": ""product"", ""terms"": [[52, 0, 1], [55, 0, 1], [201, 0, -1]], ""const"": 1.0066424577745068, ""over"": 1}"
+nso-loads-1min,213,R2_SO_Tilt_max,3,,0.05968,0.05669,0.22970,0.22384,3,* R2_SO_Tilt * R2_SO_Tilt / R2_SO_Tilt_min * 1,"{""kind"": ""product"", ""terms"": [[25, 0, 1], [25, 0, 1], [157, 0, -1]], ""const"": 1.0, ""over"": 1}"
+nso-loads-1min,214,R4_DO_Bending_max,3,,,,,,,,
+nso-loads-1min,215,R4_DO_Torque_max,3,,0.03747,0.03704,0.15614,0.15598,3,* R4_DO_Torque * R4_Disp_SW_raw / R1_SO_Accel_X_min * 0.00888329231482,"{""kind"": ""product"", ""terms"": [[27, 0, 1], [48, 0, 1], [137, 0, -1]], ""const"": 0.008883292314816013, ""over"": 1}"
+nso-loads-1min,216,R4_SO_Bending_max,3,,0.03123,0.03052,0.09368,0.09226,3,/ R2_SO_Accel_X * R4_SO_Bending / R4_DO_Accel_Y_max * -0.377143390999,"{""kind"": ""product"", ""terms"": [[21, 0, -1], [28, 0, 1], [218, 0, -1]], ""const"": -0.37714339099921934, ""over"": 1}"
+nso-loads-1min,217,R4_DO_Accel_X_max,3,,0.24705,0.18218,0.78071,0.62766,1,* R4_SO_Accel_X_max * 1.00107526882,"{""kind"": ""product"", ""terms"": [[219, 0, 1]], ""const"": 1.0010752688172042, ""over"": 1}"
+nso-loads-1min,218,R4_DO_Accel_Y_max,3,,0.52533,0.21867,0.74185,0.52133,1,* R4_DO_Accel_Y * 0.993595524908,"{""kind"": ""product"", ""terms"": [[30, 0, 1]], ""const"": 0.9935955249083446, ""over"": 1}"
+nso-loads-1min,219,R4_SO_Accel_X_max,3,near,0.40180,0.22929,0.99028,0.98439,1,* R4_DO_Accel_X_max * 1,"{""kind"": ""product"", ""terms"": [[217, 0, 1]], ""const"": 1.0, ""over"": 1}"
+nso-loads-1min,220,R4_SO_Accel_Y_max,3,,0.34074,0.20299,0.71895,0.53300,2,* R4_SO_Accel_Y * R1_Disp_SW_raw * 0.00988275130966,"{""kind"": ""product"", ""terms"": [[32, 0, 1], [43, 0, 1]], ""const"": 0.009882751309659996, ""over"": 1}"
+nso-loads-1min,221,R4_Disp_NW_max,3,,,,,,,,
+nso-loads-1min,222,R4_Disp_NE_max,3,,,,,,,,
+nso-loads-1min,223,R4_Disp_SW_max,3,,,,,,,,
+nso-loads-1min,224,R4_Disp_SE_max,3,,,,,,,,
+nso-loads-1min,225,R4_Disp_Center_max,f64,empty,,,,,,,
+nso-loads-1min,226,R4_DO_Tilt_max,3,,0.02498,0.02543,0.08189,0.08527,3,* R4_Mid_Tilt * R4_DO_Tilt_raw / R4_Mid_Tilt_raw * 0.9963,"{""kind"": ""product"", ""terms"": [[39, 0, 1], [57, 0, 1], [58, 0, -1]], ""const"": 0.9963, ""over"": 1}"
+nso-loads-1min,227,R4_Mid_Tilt_max,3,,0.02498,0.02303,0.15337,0.13744,3,* R1_Mid_Tilt * R4_Mid_Tilt_raw / R1_Mid_Tilt_min * 0.9988,"{""kind"": ""product"", ""terms"": [[13, 0, 1], [58, 0, 1], [145, 0, -1]], ""const"": 0.9988, ""over"": 1}"
+nso-loads-1min,228,R4_SO_Tilt_max,3,,,,,,,,
+nso-loads-1min,229,R1_DO_C_Bending_max,3,few values,,,,,,,
+nso-loads-1min,230,R1_SO_C_Bending_max,3,few values,,,,,,,
+nso-loads-1min,231,R2_DO_C_Bending_max,3,few values,,,,,,,
+nso-loads-1min,232,R2_SO_C_Bending_max,3,few values,,,,,,,
+nso-loads-1min,233,R4_DO_C_Bending_max,3,few values,,,,,,,
+nso-loads-1min,234,R4_SO_C_Bending_max,3,few values,,,,,,,
+nso-loads-1min,235,R1_DO_C_Torque_max,3,few values,,,,,,,
+nso-loads-1min,236,R2_DO_C_Torque_max,3,few values,,,,,,,
+nso-loads-1min,237,R4_DO_C_Torque_max,3,few values,,,,,,,
+nso-loads-1min,238,R1_DO_Cfx_max,3,few values,,,,,,,
+nso-loads-1min,239,R1_SO_Cfx_max,3,few values,,,,,,,
+nso-loads-1min,240,R2_DO_Cfx_max,3,few values,,,,,,,
+nso-loads-1min,241,R2_SO_Cfx_max,3,few values,,,,,,,
+nso-loads-1min,242,R4_DO_Cfx_max,3,few values,,,,,,,
+nso-loads-1min,243,R4_SO_Cfx_max,3,few values,,,,,,,
+nso-loads-1min,244,timestamp_UTC,0,,,,,,,,
+nso-loads-20hz,0,R1_DO_Bending,3,,,,,,,,
+nso-loads-20hz,1,R1_DO_Torque,3,,,,,,,,
+nso-loads-20hz,2,R1_SO_Bending,3,,,,,,,,
+nso-loads-20hz,3,R1_DO_Accel_X,3,few values,,,,,,,
+nso-loads-20hz,4,R1_DO_Accel_Y,3,few values,,,,,,,
+nso-loads-20hz,5,R1_SO_Accel_X,3,few values,,,,,,,
+nso-loads-20hz,6,R1_SO_Accel_Y,3,few values,,,,,,,
+nso-loads-20hz,7,R1_Disp_NW,3,,0.79485,0.79485,1.00000,1.00000,1,+1*R1_Disp_NW_raw -102.375,"{""kind"": ""sum"", ""terms"": [[41, 0, 1.0]], ""const"": -102.375, ""over"": 1}"
+nso-loads-20hz,8,R1_Disp_NE,3,,0.83100,0.83116,1.00000,1.00000,1,+1*R1_Disp_NE_raw -98.85,"{""kind"": ""sum"", ""terms"": [[42, 0, 1.0]], ""const"": -98.85, ""over"": 1}"
+nso-loads-20hz,9,R1_Disp_SW,3,,0.66351,0.66369,1.00000,1.00000,1,+1*R1_Disp_SW_raw -100.526,"{""kind"": ""sum"", ""terms"": [[43, 0, 1.0]], ""const"": -100.526, ""over"": 1}"
+nso-loads-20hz,10,R1_Disp_SE,3,,0.54154,0.54140,1.00000,1.00000,1,+1*R1_Disp_SE_raw -107.062,"{""kind"": ""sum"", ""terms"": [[44, 0, 1.0]], ""const"": -107.06200000000001, ""over"": 1}"
+nso-loads-20hz,11,R1_Disp_Center,3,,0.64135,0.64106,1.00000,1.00000,1,+1*R1_Disp_Center_raw -78.105,"{""kind"": ""sum"", ""terms"": [[45, 0, 1.0]], ""const"": -78.105, ""over"": 1}"
+nso-loads-20hz,12,R1_DO_Tilt,3,,0.70437,0.70461,1.00000,1.00000,1,+1*R1_DO_Tilt_raw +1.502,"{""kind"": ""sum"", ""terms"": [[51, 0, 1.0]], ""const"": 1.5020000000000095, ""over"": 1}"
+nso-loads-20hz,13,R1_Mid_Tilt,3,,0.62497,0.62536,1.00000,1.00000,1,+1*R1_Mid_Tilt_raw +0.804,"{""kind"": ""sum"", ""terms"": [[52, 0, 1.0]], ""const"": 0.804000000000002, ""over"": 1}"
+nso-loads-20hz,14,R1_SO_Tilt,3,,0.80385,0.80302,1.00000,1.00000,1,+1*R1_SO_Tilt_raw +0.956,"{""kind"": ""sum"", ""terms"": [[53, 0, 1.0]], ""const"": 0.9560000000000031, ""over"": 1}"
+nso-loads-20hz,15,Anemometer,3,,,,,,,,
+nso-loads-20hz,16,R2_DO_Bending,3,,,,,,,,
+nso-loads-20hz,17,R2_DO_Torque,3,,,,,,,,
+nso-loads-20hz,18,R2_SO_Bending,3,,,,,,,,
+nso-loads-20hz,19,R2_DO_Accel_X,3,,0.38730,0.33460,0.98462,0.97859,1,+0.0002*projected_sun_angle +0.9375866,"{""kind"": ""sum"", ""terms"": [[75, 0, 0.0002]], ""const"": 0.9375866, ""over"": 1}"
+nso-loads-20hz,20,R2_DO_Accel_Y,3,few values,,,,,,,
+nso-loads-20hz,21,R2_SO_Accel_X,3,few values,,,,,,,
+nso-loads-20hz,22,R2_SO_Accel_Y,3,few values,,,,,,,
+nso-loads-20hz,23,R2_DO_Tilt,3,,0.84044,0.84066,1.00000,1.00000,1,+1*R2_DO_Tilt_raw -0.504,"{""kind"": ""sum"", ""terms"": [[54, 0, 1.0]], ""const"": -0.5040000000000049, ""over"": 1}"
+nso-loads-20hz,24,R2_Mid_Tilt,3,,0.66658,0.66590,1.00000,1.00000,1,+1*R2_Mid_Tilt_raw -0.036,"{""kind"": ""sum"", ""terms"": [[55, 0, 1.0]], ""const"": -0.036000000000001364, ""over"": 1}"
+nso-loads-20hz,25,R2_SO_Tilt,3,,0.79821,0.79809,1.00000,1.00000,1,+1*R2_SO_Tilt_raw -0.85,"{""kind"": ""sum"", ""terms"": [[56, 0, 1.0]], ""const"": -0.8499999999999943, ""over"": 1}"
+nso-loads-20hz,26,R4_DO_Bending,3,,,,,,,,
+nso-loads-20hz,27,R4_DO_Torque,3,,,,,,,,
+nso-loads-20hz,28,R4_SO_Bending,3,,,,,,,,
+nso-loads-20hz,29,R4_DO_Accel_X,3,near,0.64610,0.64663,1.00000,1.00000,1,+0.999*R4_SO_Accel_X +0.000929,"{""kind"": ""sum"", ""terms"": [[31, 0, 0.999]], ""const"": 0.0009289999999999576, ""over"": 1}"
+nso-loads-20hz,30,R4_DO_Accel_Y,3,,0.41863,0.35557,0.94596,0.91936,1,+0.032826736739*R4_DO_Accel_X before -0.419496038431,"{""kind"": ""sum"", ""terms"": [[29, 1, 0.032826736739033226]], ""const"": -0.4194960384305619, ""over"": 1}"
+nso-loads-20hz,31,R4_SO_Accel_X,3,near,0.64606,0.64628,1.00000,1.00000,1,+1.001*R4_DO_Accel_X -0.000929,"{""kind"": ""sum"", ""terms"": [[29, 0, 1.001]], ""const"": -0.0009289999999998466, ""over"": 1}"
+nso-loads-20hz,32,R4_SO_Accel_Y,3,,0.34903,0.32230,0.93673,0.91104,1,+0.0144638696988*R1_DO_Tilt_raw -2.10333214905,"{""kind"": ""sum"", ""terms"": [[51, 0, 0.014463869698843444]], ""const"": -2.103332149046199, ""over"": 1}"
+nso-loads-20hz,33,R4_Disp_NW,3,,0.84715,0.84716,1.00000,1.00000,1,+1*R4_Disp_NW_raw -103.755,"{""kind"": ""sum"", ""terms"": [[46, 0, 1.0]], ""const"": -103.755, ""over"": 1}"
+nso-loads-20hz,34,R4_Disp_NE,3,,0.79462,0.79431,1.00000,1.00000,1,+1*R4_Disp_NE_raw -106.053,"{""kind"": ""sum"", ""terms"": [[47, 0, 1.0]], ""const"": -106.053, ""over"": 1}"
+nso-loads-20hz,35,R4_Disp_SW,3,,0.87339,0.87308,1.00000,1.00000,1,+1*R4_Disp_SW_raw -100.538,"{""kind"": ""sum"", ""terms"": [[48, 0, 1.0]], ""const"": -100.538, ""over"": 1}"
+nso-loads-20hz,36,R4_Disp_SE,3,near,0.94466,0.94478,1.00000,1.00000,1,+1*R4_Disp_SE_raw -105.986,"{""kind"": ""sum"", ""terms"": [[49, 0, 1.0]], ""const"": -105.986, ""over"": 1}"
+nso-loads-20hz,37,R4_Disp_Center,f64,empty,,,,,,,
+nso-loads-20hz,38,R4_DO_Tilt,3,near,0.51049,0.50954,1.00000,1.00000,1,+1*R4_DO_Tilt_raw -0.603,"{""kind"": ""sum"", ""terms"": [[57, 0, 1.0]], ""const"": -0.6029999999999944, ""over"": 1}"
+nso-loads-20hz,39,R4_Mid_Tilt,3,near,0.87344,0.87356,1.00000,1.00000,1,+1*R4_Mid_Tilt_raw -0.141,"{""kind"": ""sum"", ""terms"": [[58, 0, 1.0]], ""const"": -0.14100000000000534, ""over"": 1}"
+nso-loads-20hz,40,R4_SO_Tilt,3,near,0.82966,0.82969,1.00000,1.00000,1,+1*R4_SO_Tilt_raw -0.81,"{""kind"": ""sum"", ""terms"": [[59, 0, 1.0]], ""const"": -0.81, ""over"": 1}"
+nso-loads-20hz,41,R1_Disp_NW_raw,3,,0.79485,0.79466,1.00000,1.00000,1,+1*R1_Disp_NW +102.375,"{""kind"": ""sum"", ""terms"": [[7, 0, 1.0]], ""const"": 102.375, ""over"": 1}"
+nso-loads-20hz,42,R1_Disp_NE_raw,3,,0.83100,0.83083,1.00000,1.00000,1,+1*R1_Disp_NE +98.85,"{""kind"": ""sum"", ""terms"": [[8, 0, 1.0]], ""const"": 98.85, ""over"": 1}"
+nso-loads-20hz,43,R1_Disp_SW_raw,3,,0.66351,0.66373,1.00000,1.00000,1,+1*R1_Disp_SW +100.526,"{""kind"": ""sum"", ""terms"": [[9, 0, 1.0]], ""const"": 100.526, ""over"": 1}"
+nso-loads-20hz,44,R1_Disp_SE_raw,3,,0.54154,0.54159,1.00000,1.00000,1,+1*R1_Disp_SE +107.062,"{""kind"": ""sum"", ""terms"": [[10, 0, 1.0]], ""const"": 107.062, ""over"": 1}"
+nso-loads-20hz,45,R1_Disp_Center_raw,3,,0.64135,0.64123,1.00000,1.00000,1,+1*R1_Disp_Center +78.105,"{""kind"": ""sum"", ""terms"": [[11, 0, 1.0]], ""const"": 78.105, ""over"": 1}"
+nso-loads-20hz,46,R4_Disp_NW_raw,3,,0.84715,0.84748,1.00000,1.00000,1,+1*R4_Disp_NW +103.755,"{""kind"": ""sum"", ""terms"": [[33, 0, 1.0]], ""const"": 103.755, ""over"": 1}"
+nso-loads-20hz,47,R4_Disp_NE_raw,3,,0.79462,0.79459,1.00000,1.00000,1,+1*R4_Disp_NE +106.053,"{""kind"": ""sum"", ""terms"": [[34, 0, 1.0]], ""const"": 106.053, ""over"": 1}"
+nso-loads-20hz,48,R4_Disp_SW_raw,3,,0.87339,0.87299,1.00000,1.00000,1,+1*R4_Disp_SW +100.538,"{""kind"": ""sum"", ""terms"": [[35, 0, 1.0]], ""const"": 100.538, ""over"": 1}"
+nso-loads-20hz,49,R4_Disp_SE_raw,3,near,0.94466,0.94486,1.00000,1.00000,1,+1*R4_Disp_SE +105.986,"{""kind"": ""sum"", ""terms"": [[36, 0, 1.0]], ""const"": 105.986, ""over"": 1}"
+nso-loads-20hz,50,R4_Disp_Center_raw,f64,empty,,,,,,,
+nso-loads-20hz,51,R1_DO_Tilt_raw,3,,0.70437,0.70522,1.00000,1.00000,1,+1*R1_DO_Tilt -1.502,"{""kind"": ""sum"", ""terms"": [[12, 0, 1.0]], ""const"": -1.502, ""over"": 1}"
+nso-loads-20hz,52,R1_Mid_Tilt_raw,3,,0.62497,0.62489,1.00000,1.00000,1,+1*R1_Mid_Tilt -0.804,"{""kind"": ""sum"", ""terms"": [[13, 0, 1.0]], ""const"": -0.804000000000002, ""over"": 1}"
+nso-loads-20hz,53,R1_SO_Tilt_raw,3,,0.80385,0.80345,1.00000,1.00000,1,+1*R1_SO_Tilt -0.956,"{""kind"": ""sum"", ""terms"": [[14, 0, 1.0]], ""const"": -0.9560000000000031, ""over"": 1}"
+nso-loads-20hz,54,R2_DO_Tilt_raw,3,,0.84044,0.84069,1.00000,1.00000,1,+1*R2_DO_Tilt +0.504,"{""kind"": ""sum"", ""terms"": [[23, 0, 1.0]], ""const"": 0.5040000000000049, ""over"": 1}"
+nso-loads-20hz,55,R2_Mid_Tilt_raw,3,,0.66658,0.66583,1.00000,1.00000,1,+1*R2_Mid_Tilt +0.036,"{""kind"": ""sum"", ""terms"": [[24, 0, 1.0]], ""const"": 0.036000000000001364, ""over"": 1}"
+nso-loads-20hz,56,R2_SO_Tilt_raw,3,,0.79821,0.79802,1.00000,1.00000,1,+1*R2_SO_Tilt +0.85,"{""kind"": ""sum"", ""terms"": [[25, 0, 1.0]], ""const"": 0.8499999999999943, ""over"": 1}"
+nso-loads-20hz,57,R4_DO_Tilt_raw,3,near,0.51049,0.51033,1.00000,1.00000,1,+1*R4_DO_Tilt +0.603,"{""kind"": ""sum"", ""terms"": [[38, 0, 1.0]], ""const"": 0.6029999999999944, ""over"": 1}"
+nso-loads-20hz,58,R4_Mid_Tilt_raw,3,near,0.87344,0.87337,1.00000,1.00000,1,+1*R4_Mid_Tilt +0.141,"{""kind"": ""sum"", ""terms"": [[39, 0, 1.0]], ""const"": 0.14100000000000534, ""over"": 1}"
+nso-loads-20hz,59,R4_SO_Tilt_raw,3,near,0.82966,0.83000,1.00000,1.00000,1,+1*R4_SO_Tilt +0.81,"{""kind"": ""sum"", ""terms"": [[40, 0, 1.0]], ""const"": 0.81, ""over"": 1}"
+nso-loads-20hz,60,R1_DO_C_Bending,3,exact,1.00000,1.00000,1.00000,1.00000,1,+1*R1_DO_Cfx,"{""kind"": ""sum"", ""terms"": [[69, 0, 1.0]], ""const"": 0.0, ""over"": 1}"
+nso-loads-20hz,61,R1_SO_C_Bending,3,exact,1.00000,1.00000,1.00000,1.00000,1,+1*R1_SO_Cfx,"{""kind"": ""sum"", ""terms"": [[70, 0, 1.0]], ""const"": 0.0, ""over"": 1}"
+nso-loads-20hz,62,R2_DO_C_Bending,3,exact,1.00000,1.00000,1.00000,1.00000,1,+1*R2_DO_Cfx,"{""kind"": ""sum"", ""terms"": [[71, 0, 1.0]], ""const"": 0.0, ""over"": 1}"
+nso-loads-20hz,63,R2_SO_C_Bending,3,exact,1.00000,1.00000,1.00000,1.00000,1,+1*R2_SO_Cfx,"{""kind"": ""sum"", ""terms"": [[72, 0, 1.0]], ""const"": 0.0, ""over"": 1}"
+nso-loads-20hz,64,R4_DO_C_Bending,3,exact,1.00000,1.00000,1.00000,1.00000,1,+1*R4_DO_Cfx,"{""kind"": ""sum"", ""terms"": [[73, 0, 1.0]], ""const"": 0.0, ""over"": 1}"
+nso-loads-20hz,65,R4_SO_C_Bending,3,exact,1.00000,1.00000,1.00000,1.00000,1,+1*R4_SO_Cfx,"{""kind"": ""sum"", ""terms"": [[74, 0, 1.0]], ""const"": 0.0, ""over"": 1}"
+nso-loads-20hz,66,R1_DO_C_Torque,3,,0.97252,0.97225,0.99995,0.99994,3,* R1_DO_Torque / R4_DO_Bending * R4_DO_Cfx * 0.0911210370078,"{""kind"": ""product"", ""terms"": [[1, 0, 1], [26, 0, -1], [73, 0, 1]], ""const"": 0.09112103700783686, ""over"": 1}"
+nso-loads-20hz,67,R2_DO_C_Torque,3,,0.97210,0.97204,1.00000,1.00000,3,/ R1_DO_Bending * R2_DO_Torque * R1_DO_Cfx * 0.0911291480956,"{""kind"": ""product"", ""terms"": [[0, 0, -1], [17, 0, 1], [69, 0, 1]], ""const"": 0.09112914809561379, ""over"": 1}"
+nso-loads-20hz,68,R4_DO_C_Torque,3,,0.96426,0.96352,1.00000,1.00000,3,/ R1_DO_Bending * R4_DO_Torque * R1_DO_Cfx * 0.09113,"{""kind"": ""product"", ""terms"": [[0, 0, -1], [27, 0, 1], [69, 0, 1]], ""const"": 0.09113, ""over"": 1}"
+nso-loads-20hz,69,R1_DO_Cfx,3,exact,1.00000,1.00000,1.00000,1.00000,1,+1*R1_DO_C_Bending,"{""kind"": ""sum"", ""terms"": [[60, 0, 1.0]], ""const"": 0.0, ""over"": 1}"
+nso-loads-20hz,70,R1_SO_Cfx,3,exact,1.00000,1.00000,1.00000,1.00000,1,+1*R1_SO_C_Bending,"{""kind"": ""sum"", ""terms"": [[61, 0, 1.0]], ""const"": 0.0, ""over"": 1}"
+nso-loads-20hz,71,R2_DO_Cfx,3,exact,1.00000,1.00000,1.00000,1.00000,1,+1*R2_DO_C_Bending,"{""kind"": ""sum"", ""terms"": [[62, 0, 1.0]], ""const"": 0.0, ""over"": 1}"
+nso-loads-20hz,72,R2_SO_Cfx,3,exact,1.00000,1.00000,1.00000,1.00000,1,+1*R2_SO_C_Bending,"{""kind"": ""sum"", ""terms"": [[63, 0, 1.0]], ""const"": 0.0, ""over"": 1}"
+nso-loads-20hz,73,R4_DO_Cfx,3,exact,1.00000,1.00000,1.00000,1.00000,1,+1*R4_DO_C_Bending,"{""kind"": ""sum"", ""terms"": [[64, 0, 1.0]], ""const"": 0.0, ""over"": 1}"
+nso-loads-20hz,74,R4_SO_Cfx,3,exact,1.00000,1.00000,1.00000,1.00000,1,+1*R4_SO_C_Bending,"{""kind"": ""sum"", ""terms"": [[65, 0, 1.0]], ""const"": 0.0, ""over"": 1}"
+nso-loads-20hz,75,projected_sun_angle,3,,,,,,,,
+nso-loads-20hz,76,timestamp_UTC,0,,,,,,,,
+nso-mast-20hz,0,u_7m,2,,0.05642,0.05675,0.21986,0.22530,2,* wspd_7m * Ts_3m * -0.04,"{""kind"": ""product"", ""terms"": [[5, 0, 1], [33, 0, 1]], ""const"": -0.04, ""over"": 1}"
+nso-mast-20hz,1,v_7m,2,,0.53712,0.53002,0.54316,0.53625,2,root(+1*wspd_7m^2 -1*u_7m^2),"{""kind"": ""root"", ""terms"": [[5, 0, 1.0], [0, 0, -1.0]], ""const"": 0.0, ""over"": 1}"
+nso-mast-20hz,2,w_7m,5,,,,,,,,
+nso-mast-20hz,3,Ts_7m,2,,0.01173,0.01164,0.06822,0.06727,1,* Ts_3m * 1.10715697904,"{""kind"": ""product"", ""terms"": [[33, 0, 1]], ""const"": 1.1071569790431002, ""over"": 1}"
+nso-mast-20hz,4,wdir_7m,f64,,,,,,,,
+nso-mast-20hz,5,wspd_7m,f64,exact,1.00000,1.00000,1.00000,1.00000,2,root(+1*u_7m^2 +1*v_7m^2),"{""kind"": ""root"", ""terms"": [[0, 0, 1.0], [1, 0, 1.0]], ""const"": 0.0, ""over"": 1}"
+nso-mast-20hz,6,TKE_7m,f64,,,,,,,,
+nso-mast-20hz,7,TI_U_7m,f64,,,,,,,,
+nso-mast-20hz,8,TI_w_7m,f64,,,,,,,,
+nso-mast-20hz,9,ls_w_7m,f64,few values,,,,,,,
+nso-mast-20hz,10,ls_U_7m,f64,few values,,,,,,,
+nso-mast-20hz,11,TI_uE_7m,f64,,,,,,,,
+nso-mast-20hz,12,TI_vN_7m,f64,,,,,,,,
+nso-mast-20hz,13,ls_uE_7m,f64,few values,,,,,,,
+nso-mast-20hz,14,ls_vN_7m,f64,few values,,,,,,,
+nso-mast-20hz,15,u_5m,f64,empty,,,,,,,
+nso-mast-20hz,16,v_5m,f64,empty,,,,,,,
+nso-mast-20hz,17,w_5m,f64,empty,,,,,,,
+nso-mast-20hz,18,Ts_5m,f64,empty,,,,,,,
+nso-mast-20hz,19,wdir_5m,f64,empty,,,,,,,
+nso-mast-20hz,20,wspd_5m,f64,empty,,,,,,,
+nso-mast-20hz,21,TKE_5m,f64,empty,,,,,,,
+nso-mast-20hz,22,TI_U_5m,f64,empty,,,,,,,
+nso-mast-20hz,23,TI_w_5m,f64,empty,,,,,,,
+nso-mast-20hz,24,ls_w_5m,f64,empty,,,,,,,
+nso-mast-20hz,25,ls_U_5m,f64,empty,,,,,,,
+nso-mast-20hz,26,TI_uE_5m,f64,empty,,,,,,,
+nso-mast-20hz,27,TI_vN_5m,f64,empty,,,,,,,
+nso-mast-20hz,28,ls_uE_5m,f64,empty,,,,,,,
+nso-mast-20hz,29,ls_vN_5m,f64,empty,,,,,,,
+nso-mast-20hz,30,u_3m,2,,0.05865,0.05589,0.20682,0.20664,2,* Ts_3m * wspd_3m * -0.04,"{""kind"": ""product"", ""terms"": [[33, 0, 1], [35, 0, 1]], ""const"": -0.04, ""over"": 1}"
+nso-mast-20hz,31,v_3m,2,,0.59154,0.58601,0.59861,0.59271,2,root(+1*wspd_3m^2 -1*u_3m^2),"{""kind"": ""root"", ""terms"": [[35, 0, 1.0], [30, 0, -1.0]], ""const"": 0.0, ""over"": 1}"
+nso-mast-20hz,32,w_3m,5,,,,,,,,
+nso-mast-20hz,33,Ts_3m,2,,0.01679,0.01616,0.09310,0.08996,1,* Ts_7m * 0.9,"{""kind"": ""product"", ""terms"": [[3, 0, 1]], ""const"": 0.9, ""over"": 1}"
+nso-mast-20hz,34,wdir_3m,f64,,,,,,,,
+nso-mast-20hz,35,wspd_3m,f64,exact,1.00000,1.00000,1.00000,1.00000,2,root(+1*u_3m^2 +1*v_3m^2),"{""kind"": ""root"", ""terms"": [[30, 0, 1.0], [31, 0, 1.0]], ""const"": 0.0, ""over"": 1}"
+nso-mast-20hz,36,TKE_3m,f64,,,,,,,,
+nso-mast-20hz,37,TI_U_3m,f64,,,,,,,,
+nso-mast-20hz,38,TI_w_3m,f64,,,,,,,,
+nso-mast-20hz,39,ls_w_3m,f64,few values,,,,,,,
+nso-mast-20hz,40,ls_U_3m,f64,few values,,,,,,,
+nso-mast-20hz,41,TI_uE_3m,f64,,,,,,,,
+nso-mast-20hz,42,TI_vN_3m,f64,,,,,,,,
+nso-mast-20hz,43,ls_uE_3m,f64,few values,,,,,,,
+nso-mast-20hz,44,ls_vN_3m,f64,few values,,,,,,,
+nso-mast-20hz,45,wspd_15m,3,,,,,,,,
+nso-mast-20hz,46,Temp_2m,1,few values,,,,,,,
+nso-mast-20hz,47,Temp_7m,f64,empty,,,,,,,
+nso-mast-20hz,48,Temp_3m,f64,empty,,,,,,,
+nso-mast-20hz,49,RH,1,few values,,,,,,,
+nso-mast-20hz,50,p,0,few values,,,,,,,
+nso-mast-20hz,51,Ri_b,f64,empty,,,,,,,
+nso-mast-20hz,52,H_S,f64,few values,,,,,,,
+nso-mast-20hz,53,Tau,f64,few values,,,,,,,
+nso-mast-20hz,54,R_f,f64,few values,,,,,,,
+nso-mast-20hz,55,L,f64,few values,,,,,,,
+nso-mast-20hz,56,timestamp_UTC,0,,,,,,,,
+noaa-ohare,0,DATE,0,,,,,,,,
+noaa-ohare,1,TMP,1,,,,,,,,
+noaa-ohare,2,DEW,1,,,,,,,,
+noaa-ohare,3,SLP,1,,,,,,,,
+noaa-ohare,4,WDIR,0,few values,,,,,,,
+noaa-ohare,5,WSPD,1,few values,,,,,,,
+noaa-ohare,6,VIS,0,few values,,,,,,,

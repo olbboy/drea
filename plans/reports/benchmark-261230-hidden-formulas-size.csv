@@ -1,0 +1,49 @@
+table,tool,grades,taken_out,raw,before,after
+pv2105-inverter,drea,exact,0,15274800,2101033,2101033
+pv2105-inverter,parquet zstd 19,exact,0,15274800,3274599,3274599
+pv2105-inverter,drea,exact+near,0,15274800,2101033,2101033
+pv2105-inverter,parquet zstd 19,exact+near,0,15274800,3274599,3274599
+pv2105-environment,drea,exact,0,2746368,7607,7607
+pv2105-environment,parquet zstd 19,exact,0,2746368,28948,28948
+pv2105-environment,drea,exact+near,0,2746368,7607,7607
+pv2105-environment,parquet zstd 19,exact+near,0,2746368,28948,28948
+pv2107-electrical,drea,exact,0,85295320,7587452,7587452
+pv2107-electrical,parquet zstd 19,exact,0,85295320,14448256,14448256
+pv2107-electrical,drea,exact+near,0,85295320,7587452,7587452
+pv2107-electrical,parquet zstd 19,exact+near,0,85295320,14448256,14448256
+pv2107-irradiance,drea,exact,0,8496304,387943,387943
+pv2107-irradiance,parquet zstd 19,exact,0,8496304,862259,862259
+pv2107-irradiance,drea,exact+near,0,8496304,387943,387943
+pv2107-irradiance,parquet zstd 19,exact+near,0,8496304,862259,862259
+pv2107-meter,drea,exact,0,3840992,141696,141696
+pv2107-meter,parquet zstd 19,exact,0,3840992,569716,569716
+pv2107-meter,drea,exact+near,0,3840992,141696,141696
+pv2107-meter,parquet zstd 19,exact+near,0,3840992,569716,569716
+pv9068-environment,drea,exact,0,103211248,1507872,1507872
+pv9068-environment,parquet zstd 19,exact,0,103211248,4676744,4676744
+pv9068-environment,drea,exact+near,0,103211248,1507872,1507872
+pv9068-environment,parquet zstd 19,exact+near,0,103211248,4676744,4676744
+pv9068-combiner,drea,exact,0,53801608,4065590,4065590
+pv9068-combiner,parquet zstd 19,exact,0,53801608,6037292,6037292
+pv9068-combiner,drea,exact+near,0,53801608,4065590,4065590
+pv9068-combiner,parquet zstd 19,exact+near,0,53801608,6037292,6037292
+pv9068-meter,drea,exact,0,14864640,901008,901008
+pv9068-meter,parquet zstd 19,exact,0,14864640,1884442,1884442
+pv9068-meter,drea,exact+near,0,14864640,901008,901008
+pv9068-meter,parquet zstd 19,exact+near,0,14864640,1884442,1884442
+nso-loads-1min,drea,exact,0,2824360,861897,861897
+nso-loads-1min,parquet zstd 19,exact,0,2824360,1561301,1561301
+nso-loads-1min,drea,exact+near,2,2824360,861897,861790
+nso-loads-1min,parquet zstd 19,exact+near,2,2824360,1561301,1554512
+nso-loads-20hz,drea,exact,6,61600000,2429124,2442027
+nso-loads-20hz,parquet zstd 19,exact,6,61600000,5646727,5444866
+nso-loads-20hz,drea,exact+near,11,61600000,2429124,2430410
+nso-loads-20hz,parquet zstd 19,exact+near,11,61600000,5646727,5102622
+nso-mast-20hz,drea,exact,2,45600000,6519851,6519958
+nso-mast-20hz,parquet zstd 19,exact,2,45600000,10068332,9604605
+nso-mast-20hz,drea,exact+near,2,45600000,6519851,6519958
+nso-mast-20hz,parquet zstd 19,exact+near,2,45600000,10068332,9604605
+noaa-ohare,drea,exact,0,744184,37974,37974
+noaa-ohare,parquet zstd 19,exact,0,744184,101413,101413
+noaa-ohare,drea,exact+near,0,744184,37974,37974
+noaa-ohare,parquet zstd 19,exact+near,0,744184,101413,101413

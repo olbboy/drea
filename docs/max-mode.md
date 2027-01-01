@@ -87,6 +87,8 @@ File hỏng, bị cắt, nối nhau hay lẫn rác vẫn khôi phục đúng t�
 
 `codec_jpg.c` mã hoá hệ số theo thứ tự: 49 hệ số bên trong, hàng đầu, cột đầu, cuối cùng mới tới DC. Mỗi vị trí tần số có một bộ dự đoán bình phương tối thiểu cho **giá trị có dấu**, lấy từ bốn khối lân cận, độ liên tục qua biên khối, độ sáng ở cùng chỗ và kênh màu kia. Nhờ vậy đoán được cả dấu, thứ mà các bộ nén JPEG khác thường lưu gần như nguyên.
 
+**Dữ liệu kèm theo ảnh.** Hồ sơ màu (ICC) là bảng số nói mỗi mã màu in hoặc hiện ra thành màu gì. `codec_icc.c` đọc xem bảng có mấy chiều, đoán từng số từ các ô kề nó theo mọi chiều, từ kênh vừa đọc và từ bảng cùng dạng ngay trước, rồi chỉ ghi phần đoán sai. Hồ sơ dài bị JPEG cắt thành nhiều đoạn thì được ghép lại trước. Hồ sơ nằm ở đâu trong block cũng được nhận ra, không cần ở trong JPEG. Hồ sơ đời 4 dùng thẻ `mAB ` và `mBA ` chưa có mô hình này. EXIF, XMP và phần của Photoshop đi cùng văn bản, với từ điển `meta_dict.h` biết sẵn những dòng hay gặp. Archive có JPEG hoặc hồ sơ màu tạo từ 01/01/2027 cần `drea` mới để giải; bản cũ hơn báo lỗi.
+
 ## Zip, docx, gzip, PNG, GIF
 
 `codec_pack.c` tìm JPEG và luồng deflate ở bất cứ đâu trong block, tháo tới 6 lớp lồng nhau. Kết quả gồm ba phần: một **bản kế hoạch** ghi cách ghép lại, một **văn bản** gồm mọi byte thường và mọi nội dung đã bung, và luồng số học chứa hệ số JPEG cùng sai lệch deflate. Dữ liệu trông như ngẫu nhiên (video, mã hoá) được để riêng, không phí thời gian mô hình hoá.
@@ -286,7 +288,7 @@ Bản `pp` cũ từ chối file v3 bằng thông báo rõ ràng. Bản đã bi�
 
 | Lệnh | Kiểm gì |
 |---|---|
-| `make test` | round-trip của mọi codec và chế độ, MP3 nhiều kiểu kể cả file hỏng, chạy 1 và 4 luồng ra cùng byte, JPEG/zip/PNG (mọi loại màu và độ sâu)/GIF (mười thói quen của bộ nén) và 28 kiểu bảng CSV tự sinh, lành và hỏng, 68 file trọng số trong đó 26 file có header sai, nén cả hai cách, `cut` so với đúng đoạn của bản gốc, 3.080 archive bị làm hỏng |
+| `make test` | round-trip của mọi codec và chế độ, MP3 nhiều kiểu kể cả file hỏng, chạy 1 và 4 luồng ra cùng byte, JPEG/zip/PNG (mọi loại màu và độ sâu)/GIF (mười thói quen của bộ nén)/hồ sơ màu (nguyên, bị cắt khúc, khai sai) và 28 kiểu bảng CSV tự sinh, lành và hỏng, 68 file trọng số trong đó 26 file có header sai, nén cả hai cách, `cut` so với đúng đoạn của bản gốc, 3.080 archive bị làm hỏng |
 | `make test-fuzz` | bộ giải v3 dưới ASan + UBSan với block bị phá ngẫu nhiên |
 | `make test-san` | mọi test ở trên, chạy trên bản có ASan và UBSan |
 | `make fuzz` | năm bộ libFuzzer: bộ giải block, bộ đọc archive, khứ hồi, lớp đóng gói JPEG/zip, và file trọng số với header bất kỳ, có và không có `-x` |

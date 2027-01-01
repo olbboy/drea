@@ -14,6 +14,7 @@ Quyền đó không bị rút lại. Ai lấy mã từ các phiên bản ấy v�
 | Khuôn mẫu XML của file Office | `src/office_dict.h` | Các đoạn trích từ [python-docx](https://github.com/python-openxml/python-docx) 1.2.0, [python-pptx](https://github.com/scanny/python-pptx) 1.0.2, [PptxGenJS](https://github.com/gitbrent/PptxGenJS) 3.12.0, [ExcelJS](https://github.com/exceljs/exceljs) 4.4.0, [docx](https://github.com/dolanmiu/docx) 8.5.0 | [MIT](LICENSES/MIT-office-templates.txt) |
 | như trên | như trên | [XlsxWriter](https://github.com/jmcnamara/XlsxWriter) 3.2.0 | [BSD 2-Clause](LICENSES/BSD-2-Clause-XlsxWriter.txt) |
 | như trên | như trên | [Apache POI](https://poi.apache.org/) 5.2.5, [docx4j](https://github.com/plutext/docx4j) 11.4.9, [NPOI](https://github.com/nissl-lab/npoi) 2.7.0 | [Apache 2.0](LICENSES/Apache-2.0.txt) |
+| Khai báo và bảng mã Huffman trong ảnh JPEG | `src/meta_dict.h` | Tên trường, giá trị mặc định và hai bộ bảng mã mà Adobe Photoshop ghi giống nhau vào mọi file, lấy từ ảnh trong tập NapierOne ([bài báo](https://doi.org/10.48550/arXiv.2201.08154)) và xếp lại. Không có phần nào của ảnh. Bảng bước lượng tử theo phụ lục K của ITU-T T.81 | Không có giấy phép riêng đi kèm |
 
 Các đoạn trích trong `src/office_dict.h` đã được cắt ngắn và xếp lại. Apache POI: "This product includes software developed by The Apache Software Foundation (https://www.apache.org/)."
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""gen_packed.py <dir> [small] — JPEG, zip, gzip, PNG and GIF files, whole and damaged;
-with `small`, a few hundred bytes each, for fuzzers.
+"""gen_packed.py <dir> [small] — JPEG, zip, gzip, PNG and GIF files and colour
+profiles, whole and damaged; with `small`, a few hundred bytes each, for fuzzers.
 
 Standard library only, so the JPEGs come from a little encoder below. It is not
 libjpeg, which is the point: it can be told to do what libjpeg never does."""
@@ -657,3 +657,113 @@ for i in range(40 if SMALL else 4000):
     records += struct.pack("<IiiiiI", i, at, at + r.randrange(20), at * 3, 100 + r.randrange(5), 0x11223344)
 for name, main in (("x-records.xlsx", "xl/workbook.xml"), ("x-records.zip", "my/workbook.xml")):
     put(name, archive([(main, b"<workbook/>"), ("media/data.bin", records)]))
+
+# ---------------- colour profiles ----------------
+
+prng = random.Random(61)
+
+
+def tag_lut(side, ins, outs, wide, seed):
+    """A table of `ins` dimensions, smooth but for a little rounding, and its curves."""
+    top, n = (65535 if wide else 255), side - 1
+    r = random.Random(seed)
+    def put_all(v):
+        return struct.pack(">%d%s" % (len(v), "H" if wide else "B"), *v)
+    curve = lambda m, g: [round(top * (x / (m - 1)) ** g) for x in range(m)]
+    grid = []
+    for p in range(side ** ins):
+        at = [p // side ** (ins - 1 - d) % side / n for d in range(ins)]
+        light = 1.0
+        for d, x in enumerate(at):
+            light *= 1 - x * (.45 + .1 * d) + .07 * x * x
+        for c in range(outs):
+            v = light * (1 - .2 * at[c % ins]) + .1 * c * at[(c + 1) % ins]
+            grid.append(max(0, min(top, round(top * (v * 1.1 - .05)) + r.randrange(2))))
+    head = struct.pack(">4s4xBBBx9i", b"mft2" if wide else b"mft1", ins, outs, side, *[65536 * (i % 4 == 0) for i in range(9)])
+    long = 12 if wide and SMALL else 256                 # the fuzzers take no more than 6000 bytes
+    sizes = struct.pack(">HH", long, long) if wide else b""
+    return head + sizes + put_all(curve(long, 1.1) * ins) + put_all(grid) + put_all(curve(long, .9) * outs)
+
+
+def tag_curve(n, gamma):
+    return struct.pack(">4s4xI", b"curv", n) + struct.pack(">%dH" % n, *[round(65535 * (x / (n - 1)) ** gamma) for x in range(n)])
+
+
+def profile(tags, space=b"RGB ", sign=b"acsp"):
+    """tags: (name, data), or (name, the name of the tag whose data it shares)."""
+    at, body, where = 132 + 12 * len(tags), b"", {}
+    for name, d in tags:
+        if d in where:
+            where[name] = where[d]
+            continue
+        where[name] = (at + len(body), len(d))
+        body += d + bytes(-len(d) % 4)
+    table = b"".join(struct.pack(">4sII", name, *where[name]) for name, _ in tags)
+    head = struct.pack(">I4sI4s4s4s12x4s", at + len(body), b"none", 0x02100000, b"prtr", space, b"Lab ", sign)
+    return head + bytes(128 - len(head)) + struct.pack(">I", len(tags)) + table + body
+
+
+def app2(p, sizes=(65519,), order=None):
+    """The segments of a JPEG that hold a profile, of these sizes, the last for all that follow."""
+    parts, at = [], 0
+    while at < len(p):
+        l = sizes[min(len(parts), len(sizes) - 1)]
+        parts.append(p[at:at + l])
+        at += l
+    return b"".join(b"\xff\xe2" + struct.pack(">H", len(parts[i]) + 16) + b"ICC_PROFILE\0" + bytes([i + 1, len(parts)]) + parts[i]
+                    for i in (order or range(len(parts))))
+
+
+said = (b"desc", b"desc\0\0\0\0\0\0\0\x0ca profile\0\0")
+if SMALL:
+    print_profile = profile([said, (b"A2B0", tag_lut(3, 4, 3, True, 1)), (b"A2B2", b"A2B0"), (b"B2A0", tag_lut(5, 3, 4, False, 2))], b"CMYK")
+    screen_profile = profile([said, (b"rTRC", tag_curve(64, 2.2)), (b"gTRC", b"rTRC")])
+else:
+    print_profile = profile([said, (b"A2B0", tag_lut(9, 4, 3, True, 1)), (b"A2B2", b"A2B0"), (b"A2B1", tag_lut(9, 4, 3, True, 2)),
+                             (b"B2A0", tag_lut(17, 3, 4, False, 3)), (b"B2A1", tag_lut(17, 3, 4, False, 4)), (b"gamt", tag_lut(17, 3, 1, False, 5))], b"CMYK")
+    screen_profile = profile([said, (b"rTRC", tag_curve(1024, 2.2)), (b"gTRC", b"rTRC"), (b"bTRC", b"rTRC")])
+cut = 400 if SMALL else 65519
+with_profile = lambda segments: base[:2] + segments + base[2:]
+put("i-none.jpg", with_profile(b""))
+put("i-print.icc", print_profile)
+put("i-screen.icc", screen_profile)
+put("i-print.jpg", with_profile(app2(print_profile, (cut,))))
+put("i-screen.jpg", with_profile(app2(screen_profile)))
+put("i-uneven.jpg", with_profile(app2(print_profile, (cut, 300, cut - 5))))
+put("i-odd-cut.jpg", with_profile(app2(print_profile, (cut - 1,))))           # in the middle of a number
+put("i-twice.bin", b"first" + print_profile + b"and then" + print_profile)
+put("i-in.docx", archive([("word/document.xml", xml), ("word/media/a.jpg", with_profile(app2(print_profile, (cut,)))),
+                          ("word/media/b.jpg", with_profile(app2(print_profile, (cut,))))]))
+put("i-in.png", SIG + chunk(b"IHDR", struct.pack(">IIBBBBB", 9, 5, 8, 2, 0, 0, 0)) + chunk(b"iCCP", b"icc\0\0" + zlib.compress(screen_profile))
+    + chunk(b"IDAT", zlib.compress(bytes(28 * 5))) + chunk(b"IEND", b""))
+# what programs write into nearly every file: XMP, EXIF and the resources of Photoshop
+app = lambda mark, d: bytes([255, mark]) + struct.pack(">H", len(d) + 2) + d
+put("m-notes.jpg", with_profile(
+    app(0xE1, b"Exif\0\0MM\0*\0\0\0\x08\0\2\1\x12\0\3\0\0\0\1\0\1\0\0\1(\0\3\0\0\0\1\0\2\0\0\0\0\0\0")
+    + app(0xED, b"Photoshop 3.0\0" + b"".join(b"8BIM" + struct.pack(">HHI", i, 0, len(d)) + d for i, d in (
+        (0x3ED, b"\0H\0\0\0\1\0\2\0H\0\0\0\1\0\2"), (0x40D, b"\0\0\0\x1e"), (0x419, b"\0\0\0\x1e"), (0x40A, b"\0\0"), (0x414, b"\0\0\0\1"))))
+    + app(0xE1, b"http://ns.adobe.com/xap/1.0/\0<?xpacket begin=\"\xef\xbb\xbf\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?> <x:xmpmeta xmlns:x=\"adobe:ns:meta/\">"
+          b" <rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"> <rdf:Description rdf:about=\"\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\">"
+          b" <dc:title> <rdf:Alt> <rdf:li xml:lang=\"x-default\">A garden</rdf:li> </rdf:Alt> </dc:title> </rdf:Description> </rdf:RDF> </x:xmpmeta>"
+          + (b" " * 100 + b"\n") * 20 + b"<?xpacket end=\"w\"?>")))
+# what is no profile, or not all of one, or lies about itself
+pieces = -(-len(print_profile) // cut)
+put("i-missing.jpg", with_profile(app2(print_profile, (cut,), range(pieces - 1))))
+put("i-mixed-up.jpg", with_profile(app2(print_profile, (cut,), range(pieces - 1, -1, -1))))
+put("i-unsigned.icc", profile([said, (b"A2B0", tag_lut(5, 3, 3, False, 1))], sign=b"none"))
+put("i-cut.icc", print_profile[:len(print_profile) * 2 // 3])
+put("i-cut-head.icc", print_profile[:140])
+put("i-head-only.icc", print_profile[:40] + bytes(100))
+for name, where, what in (("count", 128, b"\xff\xff\xff\xff"), ("offset", 148, b"\xff\xff\xff\xf0"), ("length", 152, b"\xff\xff\xff\xf0"),
+                          ("size", 0, b"\0\0\0\x90"), ("overlap", 160, print_profile[148:151] + bytes([print_profile[151] + 8]))):
+    put("i-%s.icc" % name, print_profile[:where] + what + print_profile[where + len(what):])
+first = struct.unpack(">I", print_profile[148:152])[0]
+for i, (where, v) in enumerate(((8, 0), (8, 15), (9, 0), (9, 255), (10, 0), (10, 1), (10, 255), (48, 255), (50, 255), (51, 7))):
+    b = bytearray(print_profile)
+    b[first + where] = v
+    put("i-lie%d.icc" % i, bytes(b))
+for i in range(4):
+    b = bytearray(print_profile if i % 2 else screen_profile)
+    for _ in range(3 ** i):
+        b[prng.randrange(len(b))] ^= 1 << prng.randrange(8)
+    put("i-flip%d.icc" % i, bytes(b))

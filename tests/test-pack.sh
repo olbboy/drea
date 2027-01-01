@@ -1,6 +1,6 @@
 #!/bin/sh
-# test-pack.sh — JPEG, zip, gzip, PNG and GIF taken apart and put back, whole and
-# damaged, and video frames of awkward sizes. Run from the repo root (make test).
+# test-pack.sh — JPEG, zip, gzip, PNG, GIF and colour profiles taken apart and put
+# back, whole and damaged, and video frames of awkward sizes. Run from the repo root (make test).
 set -e
 
 DREA=${DREA:-./drea}
@@ -86,6 +86,25 @@ for f in "$TD/before"/*.drea; do $DREA d -q "$f" "$f.out" || fail "archive from 
 [ "$(cksum < "$TD/before/workbook.drea.out")" = "837069662 42125" ] || fail "older archive of a workbook"
 [ "$(cksum < "$TD/before/document.drea.out")" = "2617921503 2221" ] || fail "older archive of a document"
 ok "workbooks, and office files in older archives"
+# the tables of a colour profile are numbers on a grid, wherever it is and however it was cut up
+none=$(size "$TD/in/i-none.jpg")
+print=$(size -k zip "$TD/in/i-print.icc"); screen=$(size -k zip "$TD/in/i-screen.icc")
+[ "$print" -le 37000 ] || fail "a profile for print: $print"
+[ "$screen" -le 340 ] || fail "a profile for screens: $screen"
+for i in print uneven odd-cut; do
+    [ $(($(size "$TD/in/i-$i.jpg") - none - print)) -le 150 ] || fail "JPEG with a profile for print: $i"
+done
+[ $(($(size "$TD/in/i-screen.jpg") - none - screen)) -le 60 ] || fail "JPEG with a profile for screens"
+[ $(($(size -k zip "$TD/in/i-twice.bin") - print)) -le 200 ] || fail "the same profile twice"
+[ $(($(size -k zip "$TD/in/i-overlap.icc") - print)) -le 100 ] || fail "a profile of which one table is not to be had"
+ok "colour profiles, whole, in pieces and damaged"
+# what nearly every program writes is known beforehand (64), and only where there is a JPEG or a profile
+[ $(($(size "$TD/in/m-notes.jpg") - none)) -le 150 ] || fail "XMP, EXIF and the like: $(($(size "$TD/in/m-notes.jpg") - none))"
+[ "$(how m-notes.jpg)" = 64 ] && [ "$(how i-screen.icc)" = 64 ] && [ "$(how p-chunks.png)" = 16 ] || fail "the dictionary for what comes with a picture"
+# written by the first version that had these: what it says must not change its meaning
+python3 -c 'import base64, sys; sys.stdout.buffer.write(base64.b64decode(open("tests/profile.b64").read()))' > "$TD/first.drea"
+$DREA d -q "$TD/first.drea" "$TD/first" && [ "$(cksum < "$TD/first")" = "1666809506 8111" ] || fail "an older archive with profiles"
+ok "what comes with a picture"
 head -c 8388608 /dev/zero > "$TD/pad"; cat "$TD/in/j-420.jpg" "$TD/pad" > "$TD/huge.jpg"
 $DREA c "$TD/huge.jpg" "$TD/c.drea" > "$TD/log" 2>&1; grep -q "codec=lz" "$TD/log" && grep -q "drea: -k jpg would" "$TD/log" || fail "large files are for the user to decide"
 ok "a large JPEG takes the fast way, and says so"
@@ -145,7 +164,7 @@ from concurrent.futures import ThreadPoolExecutor
 drea, td = sys.argv[1:]
 r = random.Random(9)
 jobs = []
-for name in ("../office/7z9.zip", "../office/zopfli.zip", "j-420.jpg", "j-prog.jpg", "z-document.docx", "z-picture.png", "p-3-8.png", "p-4-16.png", "p-many.zip", "n-0.png", "n-mixed.zip", "z-level9.gz", "z-fixed.zz", "g-moving.gif", "g-short.gif", "x-sheet.xlsx"):
+for name in ("../office/7z9.zip", "../office/zopfli.zip", "j-420.jpg", "j-prog.jpg", "z-document.docx", "z-picture.png", "p-3-8.png", "p-4-16.png", "p-many.zip", "n-0.png", "n-mixed.zip", "z-level9.gz", "z-fixed.zz", "g-moving.gif", "g-short.gif", "x-sheet.xlsx", "i-print.icc", "i-print.jpg", "i-screen.icc", "m-notes.jpg"):
     arc, orig = td + "/x.drea", open(td + "/small/" + name, "rb").read()
     subprocess.run([drea, "c", "-q", "-k", "zip", td + "/small/" + name, arc], check=True)
     good = open(arc, "rb").read()

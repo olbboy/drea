@@ -50,7 +50,7 @@ Ngoài dung lượng:
 
 | Điều được hứa | Hiện trạng |
 |---|---|
-| Khôi phục đúng từng byte | 166 test đạt. Trong 2.720 archive bị cố ý phá, không cái nào cho ra dữ liệu sai |
+| Khôi phục đúng từng byte | 176 test đạt. Trong 3.320 archive bị cố ý phá, không cái nào cho ra dữ liệu sai |
 | Nhanh khi cần nhanh | Codec `ts`, file một cột, một luồng: nén 69 MB/s (111 nếu bỏ tự kiểm), giải 160 MB/s. Bốn luồng: 195 và 435 MB/s. Bảng cảm biến thật, một luồng, bỏ tự kiểm: nén 61–69, giải 134–160 MB/s (đo sau, lúc máy ảo nhanh hơn khoảng 20%). File vài chục KB nén chậm hơn nhiều |
 | RAM không tăng theo cỡ file | Codec `ts`, 4 luồng: file 128 MB nén hết 13 MB, file 2 GB hết 14 MB. Bảng 39 cột, 1 GB: 139 MB |
 | Archive giống nhau trên mọi hệ đã thử | Linux x86-64, ARM, macOS và Windows trùng từng byte trên 190 file mẫu |
@@ -90,6 +90,22 @@ Lấy vài hàng ra khỏi một bảng số đo đã nén, chỉ đọc những
 
 `cut` kiểm lỗi riêng từng khối nó đọc. Nó chỉ nhận archive `ts`, và chưa lấy riêng vài cột được ([chi tiết](docs/max-mode.md#lấy-vài-hàng)).
 
+Nén một mô hình đã tinh chỉnh (học tiếp từ một mô hình có sẵn) theo mô hình gốc của nó. Archive chỉ ghi chỗ khác nhau:
+
+```bash
+./drea c --base goc.safetensors tinh-chinh.safetensors out.drea
+./drea d --base goc.safetensors out.drea tinh-chinh.safetensors    # t và v cũng cần --base
+```
+
+| Bản tinh chỉnh | Chưa nén | `drea` thường | Có `--base` |
+|---|---:|---:|---:|
+| Smol-Hub-tldr | 723,7 MB | 474,7 MB | **102,9 MB** (giảm 85,8%) |
+| Qwen2.5-3B-Instruct, chỉ năm ma trận | 152,0 MB | 99,9 MB | **39,7 MB** (giảm 73,9%) |
+| YarnGPT2 | 731,5 MB | 470,8 MB | **278,2 MB** (giảm 62,0%) |
+| SmolLM2-360M-Instruct | 723,7 MB | 475,2 MB | **319,5 MB** (giảm 55,9%) |
+
+**Phải giữ file gốc:** mất nó, hoặc nó đổi dù một byte ở phần được dùng, thì archive không giải được nữa. drea báo lỗi khi bản gốc thiếu, sai hay đã bị sửa, và không ghi đè lên nó. Cả hai file phải là safetensors chứa bfloat16; mỗi lần chạy nhận một file gốc ([chi tiết](docs/max-mode.md#nén-theo-mô-hình-gốc)).
+
 `ts`, `-x`, `mp3`, `jpg`, `zip` và trọng số mô hình đọc lại archive từ đĩa rồi so với bản gốc trước khi báo thành công. Chạy `./drea` không tham số để xem mọi tuỳ chọn.
 
 **Trên Windows:** cài [MSYS2](https://www.msys2.org), mở cửa sổ UCRT64 rồi chạy hai lệnh dưới. `drea.exe` tạo ra chạy được từ PowerShell, không cần MSYS2 nữa.
@@ -119,7 +135,7 @@ Không khối nào cần khối bên cạnh. Nhờ vậy nén và giải chia đ
 | `jpg` | JPEG | tháo lớp Huffman, đoán hệ số từ khối lân cận, biên khối và các kênh khác |
 | `csv` | bảng CSV, chỉ với `-x` | giữ nguyên chữ, xếp theo cột, đoán ô kế tiếp từ hàng trên, cột liên quan và đồng hồ |
 | `zip` | zip, docx, xlsx, pptx, jar, gzip, PNG, GIF | mở ra nén phần ruột, đoán lại các lựa chọn của bộ nén gốc và chỉ ghi chỗ sai; biết sẵn khuôn mẫu của file Office và đọc bảng tính theo cột; PNG và GIF có mô hình điểm ảnh riêng |
-| `bf16` | trọng số bfloat16 trong file safetensors | đoán số mũ từ độ lớn trung bình của hàng và của cột, rồi mã hoá phần lệch bằng một lần tra bảng; với `-x` thì thử thêm một mô hình tự học; dấu và các bit thấp là nhiễu nên chép nguyên |
+| `bf16` | trọng số bfloat16 trong file safetensors | đoán số mũ từ độ lớn trung bình của hàng và của cột, rồi mã hoá phần lệch bằng một lần tra bảng; với `-x` thì thử thêm một mô hình tự học; dấu và các bit thấp là nhiễu nên chép nguyên; với `--base` thì chỉ ghi mỗi trọng số lệch bao nhiêu bước so với mô hình gốc |
 
 `-x` thay phần mã hoá của ba codec đầu bằng **trộn context**: khoảng 20 dự đoán cho mỗi bit, một mạng nhỏ học trọng số ngay trong lúc chạy. Tất cả dùng số nguyên, nên archive không đổi theo trình dịch hay máy đã thử.
 
@@ -145,6 +161,7 @@ Chi tiết: [chế độ thường](docs/drea-compressor.md), [chế độ tỷ 
 - **File Office: nhỏ lợi nhiều, lớn lợi ít.** File dưới 50 KB giảm 73,1%, trên 200 KB giảm 62,3%.
 - **PNG kèm nhiều dữ liệu ngoài điểm ảnh lợi ít.** drea giữ lại từng byte của file, còn WebP và JPEG XL bỏ phần đó. Trên 87 ảnh, drea lớn hơn WebP ở 14 file, phần lớn vì lý do này.
 - **Trọng số mô hình: mới có bfloat16 trong safetensors.** Khi giải, phần tính toán của ZipNN nhanh hơn, nên đĩa càng nhanh ZipNN càng có lợi; trên đĩa của máy đã đo, thời gian ghi file che gần hết chênh lệch đó. `-x` chỉ nhỏ thêm khoảng 0,1% mà chậm hơn nhiều lần. Trọng số ngẫu nhiên nhưng lặp lại y hệt ở gần nhau thì bản thường không thấy; `-x` thấy khi hơn 1/4 khối lặp, ít hơn thì `-k lz` nhỏ hơn. Nén dùng 220–290 MB RAM, giải 130 MB, bất kể cỡ file. Kiểu float16, float32 và định dạng GGUF đi đường `lz` như trước; trên file bfloat16 đã đo, đường đó mất 93 giây thay vì 1 giây. Archive phải giải ra file rồi mới nạp được mô hình: drea không chạy mô hình từ dạng nén.
+- **`--base` chỉ có lợi khi có đúng mô hình gốc,** và mới đo trên bốn bản tinh chỉnh thuộc hai họ. Mô hình đứng riêng, hay bản gốc không liên quan, thì không nhỏ hơn cách thường. Giải chậm hơn cách thường: trên máy x86-64, 4 luồng, trọng số tự tạo, 296–612 so với 1.009–1.286 MB/s. RAM cao nhất đã đo là 342 MB khi nén và 220 MB khi giải ([số đo](plans/270101-0104-bf16-base/spikes/spike-results.md)).
 - **Trùng lặp ở rất xa nhau bị bỏ lỡ** vì mỗi khối được nén độc lập. Đây là đánh đổi có chủ ý.
 
 **An toàn và nền tảng**
@@ -169,6 +186,7 @@ Nếu còn dùng một bản `pp` cũ ở nơi khác, nó có thể không đọ
 | trọng số bfloat16 (safetensors) | 29/12/2026 |
 | GIF; file Office có đọc bảng tính theo cột | 30/12/2026 |
 | trọng số bfloat16 nén từ ngày 31/12/2026 | 31/12/2026 |
+| mô hình nén với `--base` | 01/01/2027 |
 
 > Archive `ts` tạo **trước ngày 25/12/2026** nên được kiểm bằng `./drea v` khi còn giữ file gốc. Hai lỗi đã sửa hôm đó từng khiến archive không giải được: cột timestamp micro giây bị ngắt từ 6 giờ trở lên, và cột số thập phân có giá trị −0,0.
 
@@ -176,7 +194,7 @@ Nếu còn dùng một bản `pp` cũ ở nơi khác, nó có thể không đọ
 
 | Lệnh | Việc |
 |---|---|
-| `make test` | 146 test khôi phục, có cả archive bị phá |
+| `make test` | 156 test khôi phục, có cả archive bị phá |
 | `make test-san` | chạy lại các test đó trên bản dừng ngay ở mọi truy cập sai hay phép tính không xác định |
 | `make test-fuzz` | phá bộ giải dưới ASan và UBSan |
 | `make fuzz` | fuzz theo độ phủ bằng libFuzzer, cần clang |

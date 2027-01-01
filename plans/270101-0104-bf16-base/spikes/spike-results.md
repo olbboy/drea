@@ -1,0 +1,101 @@
+# Kết quả các phép thử, ngày 01/01/2027
+
+Máy: Mac chip Apple M5 Pro, 18 luồng. Các script trông đợi mô hình ở `models/` và mọi file khác ở thư mục đang đứng; sửa lại cho đúng máy trước khi chạy.
+
+| Mã | Dùng để |
+|---|---|
+| `delta.c` | bản thử: nén và giải trọng số khi có bản gốc |
+| `whole_file.py` | nén, dựng lại cả file safetensors |
+| `whole_file_rows.py` | như trên, thêm phần ghép ma trận khác số hàng; hàng bản gốc không có thì nén bằng `drea -k lz` |
+| `five_matrices.py` | tải năm ma trận của Qwen2.5-3B, tính lượng thông tin |
+| `damage.py` | dữ liệu lạ và file bị phá, dưới ASan và UBSan |
+| `structure.py` | tìm quy luật trong một mô hình đứng riêng |
+| `shards.py` | so cách chia file của bốn cặp mô hình |
+
+## Cỡ
+
+| | Gốc | drea | drea `-x` | Có bản gốc | Bit mỗi trọng số |
+|---|---|---|---|---|---|
+| SmolLM2-360M-Instruct, cả file | 723.674.912 | 475.210.043 | 474.753.484 | 319.499.289 | 7,06 |
+| Qwen2.5-3B-Instruct, năm ma trận | 152.043.520 | 99.918.439 | 99.817.002 | 39.672.110 | 4,175 |
+
+Trọng số Qwen lệch 1,0–1,3% so với bản gốc, khoảng 15% không đổi. SmolLM2 lệch phần lớn 6–12%, 2,6% không đổi.
+
+Bản gốc SmolLM2-360M: bản `f8027fd0eaeea54caa13c31d31b9fdc459c38b49`, SHA-256 `7aaff6661428bed033abba9522bec81938678642cca3181fe752b6ca9e1e540f`, khớp mã Hugging Face công bố.
+
+## Bản tinh chỉnh của cộng đồng, bản gốc SmolLM2-360M
+
+| | Smol-Hub-tldr | YarnGPT2 |
+|---|---|---|
+| Bản | `afc3cae2ae5553f06ed2bf4706673cb9e1c70211` | `bf654c72c1abaaa1aae4f1809be7c21708f4effe` |
+| Hàng thêm trong bảng từ | 7 | 4.096 |
+| Gốc | 723.688.352 | 731.539.240 |
+| drea | 474.674.654 | 470.836.396 |
+| drea `-x` | 474.217.612 | 469.390.909 |
+| Có bản gốc | 102.868.339 | 275.650.666 |
+| Trong đó: hàng bản gốc không có | 9.378 | 3.557.091 |
+| Bit mỗi trọng số ghép được | 2,274 | 6,016 |
+| Trọng số không đổi | 69,2% | 40,4% |
+| Độ lệch chung | 1,50% | 22,85% |
+
+Cả hai file dựng lại giống từng byte. SHA-256 của hai file tải về khớp mã Hugging Face công bố.
+
+Độ lệch chung không đủ để đoán cỡ: YarnGPT2 lệch gấp nhiều lần SmolLM2-360M-Instruct mà vẫn nhỏ hơn. Tỉ lệ trọng số không đổi cũng quan trọng.
+
+## Tốc độ, chỉ phần mã hoá trong bộ nhớ
+
+| | Nén | Giải |
+|---|---|---|
+| SmolLM2, 723,6 MB, 18 luồng | 2,8–3,3 GB/s | 3,3–4,0 GB/s |
+| Qwen, 152 MB, 18 luồng | 3,4–3,9 GB/s | 4,2–5,1 GB/s |
+| Qwen, 152 MB, 1 luồng | 0,30 GB/s | 0,42 GB/s |
+
+Chưa đo từ file đến file. `shasum -a 256` chạy khoảng 0,57 GB/s.
+
+## Đúng và an toàn
+
+- Hai bộ dữ liệu trên giải lại giống từng byte; bộ Qwen ra cùng một file với 1 và 18 luồng.
+- Tám ca khó giải đúng, gồm đủ 65.536 giá trị 16 bit và bản gốc không liên quan.
+- 300 file bị phá: 299 bị từ chối, 1 giải đúng, 0 ra dữ liệu sai, 0 lỗi bộ nhớ.
+
+## Cách chia file
+
+| Bản gốc | Bản tinh chỉnh | Số file | Tên và cỡ file | Mục header trùng cả vị trí |
+|---|---|---|---|---|
+| Qwen2.5-3B | Instruct | 2 và 2 | giống | 436/436 |
+| Qwen2.5-7B | Instruct | 4 và 4 | giống | 343/343 |
+| Qwen2.5-7B | Coder-7B-Instruct | 4 và 4 | khác | 128/343 |
+| SmolLM2-360M | Instruct | 1 và 1 | giống | 291/291 |
+
+Coder được dựng từ bản Coder riêng chứ không trực tiếp từ Qwen2.5-7B (theo trí nhớ, chưa kiểm), nên đây có thể là chọn sai bản gốc.
+
+## Chưa kiểm
+
+Mô hình cộng đồng thuộc họ khác hoặc lớn hơn 0,73 GB; mô hình thật đã cắt tỉa (nhiều số 0).
+
+## Trong drea, ngày 01/01/2027
+
+Máy Mac 18 luồng, từ file đến file, lần nhanh nhất trong ba lần; nén không tính bước tự đọc lại.
+
+| | Có bản gốc | Nén, MB/s | Giải, MB/s |
+|---|---|---|---|
+| SmolLM2-360M-Instruct | 319.503.466 | 1.424 | 2.180 |
+| Smol-Hub-tldr | 102.873.536 | 1.668 | 2.879 |
+| YarnGPT2 | 278.185.573 | 1.412 | 2.379 |
+| Qwen2.5-3B-Instruct, năm ma trận | 39.672.885 | 1.551 | 2.572 |
+
+RAM cao nhất với SmolLM2-360M-Instruct: nén 342 MB (không có bản gốc: 283), giải 220 MB (không có: 130).
+
+## Giải trên máy x86-64, ngày 01/01/2027
+
+Máy của GitHub, 4 luồng, 128 MB trọng số tự tạo, trung vị của 7 lần, MB/s ([lần chạy](https://github.com/olbboy/drea/actions/runs/53067353885)). "Gần" tốn 2,3 bit mỗi trọng số, "xa" tốn 7,5 bit.
+
+| Máy | Gần | Xa | Không có bản gốc |
+|---|---|---|---|
+| Linux, Xeon 6975P-C, clang | 612 | 410 | 1.242–1.251 |
+| Linux, Xeon 6975P-C, gcc | 488 | 305 | 1.111–1.112 |
+| Linux, EPYC 9V45, gcc | 518 | 334 | 1.150–1.154 |
+| Windows, EPYC 9V74, gcc | 454 | 296 | 1.009–1.018 |
+| macOS, Core i7-8700B, clang | 598 | 413 | 1.237–1.286 |
+
+64 bảng thay vì 128 chỉ nhanh thêm 1–3% với một luồng trên Linux và Windows, và đổi cỡ bốn mô hình từ −0,2% tới +0,13%, nên giữ 128.

@@ -274,6 +274,11 @@ static size_t plain_put(const uint8_t *from, size_t n, uint8_t *out, size_t cap,
     return r;
 }
 
+size_t bf16_plain_put(const uint8_t *from, size_t n, uint8_t *out, size_t cap) {
+    int lz;
+    return plain_put(from, n, out, cap, &lz);
+}
+
 /* What a block holds: plain bytes, weights, those of them that are zero or no
  * number, and the widest of its runs with scales for their columns. */
 typedef struct { size_t plain, words, special, widest; } tally_t;
@@ -729,11 +734,12 @@ static int number(json_t *j, uint64_t *v) {
     return 0;
 }
 /* A list of such numbers: their count, how many of the first two were kept in v,
- * and their product, 0 if it is beyond `most`. 0; 1 if it is not such a list; -1. */
-static int numbers(json_t *j, uint64_t *v, size_t *count, uint64_t *product, uint64_t most) {
+ * their product, 0 if it is beyond `most`, and a sum of all but the first that tells
+ * lists apart. 0; 1 if it is not such a list; -1. */
+static int numbers(json_t *j, uint64_t *v, size_t *count, uint64_t *product, uint64_t most, uint64_t *sum) {
     int odd = 0;
     if (!next_is(j, '[')) return skip(j) ? -1 : 1;
-    *count = 0; *product = 1;
+    *count = 0; *product = 1; *sum = 0;
     if (next_is(j, ']')) return 0;
     do {
         uint64_t x = 0;
@@ -741,24 +747,32 @@ static int numbers(json_t *j, uint64_t *v, size_t *count, uint64_t *product, uin
         if (rc < 0) return -1;
         odd |= rc;
         if (*count < 2) v[*count] = x;
+        if (*count) *sum = (*sum ^ (x + 1)) * 0x9E3779B97F4A7C15ull;
         ++*count;
         *product = x && *product > most / x ? 0 : *product * x;
     } while (next_is(j, ','));
     return next_is(j, ']') ? odd : -1;
 }
 
+/* FNV-1a, going on from h. */
+static uint64_t hashed(uint64_t h, const uint8_t *s, size_t len) {
+    while (len--) h = (h ^ *s++) * 0x100000001B3ull;
+    return h;
+}
+
 static int by_place(const void *a, const void *b) {
     const bf16_tensor_t *x = a, *y = b;
     return x->at != y->at ? (x->at < y->at ? -1 : 1) : x->end != y->end ? (x->end < y->end ? -1 : 1)
-         : x->cols != y->cols ? (x->cols < y->cols ? -1 : 1) : x->columns - y->columns;
+         : x->cols != y->cols ? (x->cols < y->cols ? -1 : 1) : x->columns != y->columns ? x->columns - y->columns
+         : x->key != y->key ? (x->key < y->key ? -1 : 1) : 0;
 }
 
-/* One member of the header, after its name. 0 and *t, with t->cols 0 if it is not
+/* One member of the header, after its name, of which `key` is a sum. 0 and *t, with t->cols 0 if it is not
  * a tensor of bfloat16 that lies in `room` bytes of data; -1 if it cannot be read. */
-static int tensor(json_t *j, uint64_t room, bf16_tensor_t *t) {
+static int tensor(json_t *j, uint64_t key, uint64_t room, bf16_tensor_t *t) {
     const uint8_t *s;
     size_t len, rank = 0;
-    uint64_t shape[2] = {0, 0}, place[2] = {0, 0}, weights = 0, two = 0;
+    uint64_t shape[2] = {0, 0}, place[2] = {0, 0}, weights = 0, two = 0, tail = 0, none;
     int bf16 = 0, shaped = 0, placed = 0;
     t->cols = 0;
     if (!next_is(j, '{')) return skip(j);
@@ -772,12 +786,12 @@ static int tensor(json_t *j, uint64_t room, bf16_tensor_t *t) {
             if (j->p < j->end && *j->p == '"') { if (string(j, &d, &dl)) return -1; bf16 = is(d, dl, "BF16"); }
             else { if (skip(j)) return -1; bf16 = 0; }
         } else if (is(s, len, "shape")) {
-            const int rc = numbers(j, shape, &rank, &weights, room / 2);
+            const int rc = numbers(j, shape, &rank, &weights, room / 2, &tail);
             if (rc < 0) return -1;
             shaped = !rc;
         } else if (is(s, len, "data_offsets")) {
             size_t k;
-            const int rc = numbers(j, place, &k, &two, UINT64_MAX);
+            const int rc = numbers(j, place, &k, &two, UINT64_MAX, &none);
             if (rc < 0) return -1;
             placed = !rc && k == 2;
         } else if (skip(j)) return -1;
@@ -789,6 +803,7 @@ static int tensor(json_t *j, uint64_t room, bf16_tensor_t *t) {
     const uint64_t cols = rank < 2 ? 0 : weights / shape[0];
     t->columns = cols >= MIN_COLS && cols <= MAX_COLS;
     t->cols = t->columns ? (uint32_t)cols : FLAT_COLS;
+    t->key = (key ^ tail) * 0x9E3779B97F4A7C15ull + rank;
     return 0;
 }
 
@@ -816,7 +831,7 @@ int bf16_map_read(const uint8_t *head, size_t len, uint64_t size, bf16_map_t *m)
             bf16_tensor_t t;
             if (string(&j, &s, &sl) || !next_is(&j, ':')) goto bad;
             if (is(s, sl, "__metadata__")) { if (skip(&j)) goto bad; continue; }
-            if (tensor(&j, size - len, &t)) goto bad;
+            if (tensor(&j, hashed(0xCBF29CE484222325ull, s, sl), size - len, &t)) goto bad;
             if (!t.cols) continue;
             if (m->n == cap) {
                 cap = cap ? cap * 2 : 64;

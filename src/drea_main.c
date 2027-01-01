@@ -53,6 +53,7 @@
 #define DREA_MAGIC   0x4F4D5050u
 #define DREA_VERSION 2
 #define DREA_VERSION_MAX 3 /* per-block methods: -x, mp3, jpg, zip, bf16 */
+#define DREA_VERSION_BASE 4 /* the same, and blocks that need another file: --base */
 #define CODEC_AUTO 0       /* never stored */
 #define CODEC_BF16 7       /* nor is this: a file of weights is lz, with a method to each block */
 #define HDR_SIZE   32
@@ -89,6 +90,9 @@ typedef struct {
     const bf16_map_t *weights;    /* where they lie in the file, if it is one of them */
     uint64_t at;                  /* then: the byte of the file this wave begins at */
     int      deep;                /* and whether -x was asked for */
+    const delta_base_t *base;     /* what they came from, or NULL */
+    const delta_map_t  *from;     /* and which from where; compressing only */
+    int      why[MAX_THREADS];    /* decoding: what became of each slot */
     int      nslots;              /* slots actually filled this wave */
     uint32_t block_bytes;
     uint32_t slot_cap;            /* capacity of each compressed slot */
@@ -175,7 +179,9 @@ static void *wave_compress(void *p) {
         if (w->max) {
             w->crc[s] = w->codec == CODEC_VID ? vid_block_crc(w, src, len)
                                               : drea_crc32(0, src, len);
-            r = w->weights ? bm_encode_bf16(w->weights, w->at + (uint64_t)s * w->block_bytes, src, len,
+            r = w->base    ? bm_encode_given(w->from, w->base, w->weights, w->at + (uint64_t)s * w->block_bytes, src, len,
+                                             slot_coded(w, s), w->slot_cap, w->deep)
+              : w->weights ? bm_encode_bf16(w->weights, w->at + (uint64_t)s * w->block_bytes, src, len,
                                             slot_coded(w, s), w->slot_cap, w->deep)
                            : bm_encode(w->codec, src, len, &w->geom, &w->vid[a->tid],
                                        w->cols, slot_coded(w, s), w->slot_cap, w->inner);
@@ -203,7 +209,9 @@ static void *wave_decompress(void *p) {
         uint8_t *dst = slot_plain(w, s);
         uint64_t len = w->plain_len[s];
         int rc;
-        if (w->max)
+        if (w->base)
+            rc = bm_decode_given(w->base, slot_coded(w, s), w->coded_len[s], dst, len);
+        else if (w->max)
             rc = bm_decode(w->codec, slot_coded(w, s), w->coded_len[s], dst, len, &w->geom, w->inner);
         else if (w->codec == CODEC_TS) {
             rc = ts_decode_rows(slot_coded(w, s), w->coded_len[s], (double *)dst, len / 8, w->inner);
@@ -212,6 +220,7 @@ static void *wave_decompress(void *p) {
             rc = lz_decode(slot_coded(w, s), w->coded_len[s], dst, len);
         else
             rc = vid_decode(slot_coded(w, s), w->coded_len[s], dst, len, &w->geom);
+        w->why[s] = rc;
         if (rc != 0) { w->error = 1; return NULL; }
         w->crc[s] = (w->codec == CODEC_VID) ? vid_block_crc(w, dst, len)
                                             : drea_crc32(0, dst, len);
@@ -249,6 +258,7 @@ static int wave_alloc(wave_t *w, int codec, int max, int nthreads, uint32_t bloc
     w->nthreads = nthreads;
     w->inner = w->cols = 1;
     w->weights = NULL; w->at = 0; w->deep = 0;
+    w->base = NULL; w->from = NULL;
     w->block_bytes = block_bytes;
     w->slot_cap = (uint32_t)(max ? bm_max_size(block_bytes)
                            : codec == CODEC_TS  ? ts_max_comp_size(block_bytes / 8)
@@ -334,6 +344,97 @@ static int vid_meta_read(const uint8_t *buf, uint32_t len, y4m_info_t *y) {
     return 0;
 }
 
+/* ---------------- the base: the file that weights came from ----------------
+ * An archive says which it needs, for people and to tell the wrong one before a
+ * block does: its size, the CRC-32 of its header, and its name. The name is only
+ * ever shown, never opened. */
+
+#define BASE_META_FIXED 13   /* size, CRC, length of the name */
+#define BASE_NAME_MAX   255
+#define META_MAX (VID_META_FIXED + Y4M_MAX_HDR > BASE_META_FIXED + BASE_NAME_MAX ? VID_META_FIXED + Y4M_MAX_HDR \
+                                                                                 : BASE_META_FIXED + BASE_NAME_MAX)
+
+typedef struct { uint64_t size; uint32_t head_crc; char name[BASE_NAME_MAX + 1]; } base_id_t;
+
+typedef struct {
+    FILE        *f;
+    base_id_t    id;
+    bf16_map_t   map;
+    delta_base_t base;
+} base_file_t;
+
+/* Where the bfloat16 weights of a safetensors file lie, read from its header.
+ * Nothing in *m if it is no such file, or the header cannot be believed. Returns
+ * the CRC of the header, 0 if there is none. */
+static uint32_t read_weights(FILE *f, uint64_t size, bf16_map_t *m) {
+    uint8_t first[9];
+    const size_t have = fread(first, 1, sizeof first, f);
+    const uint64_t len = bf16_head_len(first, have, size);
+    uint8_t *head = len ? malloc((size_t)len) : NULL;
+    uint32_t crc = 0;
+    rewind(f);
+    m->t = NULL; m->n = 0; m->bytes = 0;
+    if (head && fread(head, 1, (size_t)len, f) == len) {
+        crc = drea_crc32(0, head, (size_t)len);
+        bf16_map_read(head, (size_t)len, size, m);
+    }
+    free(head);
+    rewind(f);
+    return crc;
+}
+
+static int read_base(void *from, uint64_t at, uint8_t *to, size_t n) { return os_read_at(from, at, to, n); }
+
+static void base_close(base_file_t *b) {
+    if (b->f) fclose(b->f);
+    bf16_map_free(&b->map);
+    b->f = NULL;
+}
+
+/* 0, or it has said why not. base_close() either way. */
+static int base_open(base_file_t *b, const char *path) {
+    memset(b, 0, sizeof *b);
+    b->f = os_open(path, "rb");
+    if (!b->f || os_size(path, &b->id.size) != 0) { fprintf(stderr, "drea: cannot open %s\n", path); return -1; }
+    b->id.head_crc = read_weights(b->f, b->id.size, &b->map);
+    const char *name = path;
+    for (const char *p = path; *p; p++)
+        if (*p == '/' || *p == '\\') name = p + 1;
+    size_t len = strlen(name);
+    if (len > BASE_NAME_MAX)                       /* not in the middle of a character */
+        for (len = BASE_NAME_MAX; len && ((uint8_t)name[len] & 0xC0) == 0x80;) len--;
+    memcpy(b->id.name, name, len);
+    b->base = (delta_base_t){read_base, b->f, b->id.size};
+    return 0;
+}
+
+static uint32_t base_meta_write(const base_id_t *id, uint8_t *buf) {
+    const size_t len = strlen(id->name);
+    put_u64(buf, id->size);
+    put_u32(buf + 8, id->head_crc);
+    buf[12] = (uint8_t)len;
+    memcpy(buf + BASE_META_FIXED, id->name, len);
+    return (uint32_t)(BASE_META_FIXED + len);
+}
+
+/* The name comes out fit to be shown: without what a terminal would act on. */
+static int base_meta_read(const uint8_t *buf, uint32_t len, base_id_t *id) {
+    if (len < BASE_META_FIXED || len != BASE_META_FIXED + (uint32_t)buf[12]) return -1;
+    id->size = get_u64(buf);
+    id->head_crc = get_u32(buf + 8);
+    const uint8_t *p = buf + BASE_META_FIXED;
+    for (uint32_t i = 0, k; i < buf[12]; i += k) {      /* a character of k bytes; what is none, or a control, a byte at a time */
+        const uint32_t more = p[i] < 0xC2 ? 0 : p[i] < 0xE0 ? 1 : p[i] < 0xF0 ? 2 : p[i] < 0xF5 ? 3 : 0;
+        for (k = 1; k <= more && i + k < buf[12] && (p[i + k] & 0xC0) == 0x80;) k++;
+        const int shown = k == more + 1 && (more || (p[i] >= 32 && p[i] < 127)) && !(p[i] == 0xC2 && p[i + 1] < 0xA0);
+        if (!shown) k = 1;
+        id->name[i] = '?';
+        if (shown) memcpy(id->name + i, p + i, k);
+    }
+    id->name[buf[12]] = 0;
+    return 0;
+}
+
 /* ---------------- compress ---------------- */
 
 /* Columns in the first `bytes` of a file of doubles, from its start, middle and
@@ -414,20 +515,6 @@ static int detect_codec(FILE *f, const char *path, int quiet) {
     return codec;
 }
 
-/* Where the bfloat16 weights of a safetensors file lie, read from its header.
- * Nothing in *m if it is no such file, or the header cannot be believed. */
-static void read_weights(FILE *f, uint64_t size, bf16_map_t *m) {
-    uint8_t first[9];
-    const size_t have = fread(first, 1, sizeof first, f);
-    const uint64_t len = bf16_head_len(first, have, size);
-    uint8_t *head = len ? malloc((size_t)len) : NULL;
-    rewind(f);
-    m->t = NULL; m->n = 0; m->bytes = 0;
-    if (head && fread(head, 1, (size_t)len, f) == len) bf16_map_read(head, (size_t)len, size, m);
-    free(head);
-    rewind(f);
-}
-
 typedef struct {
     int codec;                  /* CODEC_*, or CODEC_AUTO */
     int max;                    /* -x: smallest output, slowly */
@@ -438,13 +525,51 @@ typedef struct {
     const char *from, *to;      /* cut: dates, or numbers */
     const char *time;           /* index: "COLUMN[:UNIT]" */
     uint32_t cols;              /* index, cut: -c, or 0 */
+    const char *base;           /* c, d, t, v: the file that the weights came from */
     int nthreads, quiet;
 } opts_t;
 
-static int read_archive(const char *inp, const char *outp, const char *refp,
+static int read_archive(const char *inp, const char *outp, const char *refp, const char *basep,
                         int nthreads, int quiet, const char *what, index_t *x);
 
+static int compress(const char *inp, const char *outp, const opts_t *o, const char *basep, base_file_t *b, const delta_map_t *from, int *of_use);
+
 static int cmd_compress(const char *inp, const char *outp, const opts_t *o) {
+    if (!o->base) return compress(inp, outp, o, NULL, NULL, NULL, NULL);
+    opts_t alone = *o;                      /* and without the base, if that is of no use */
+    alone.base = NULL; alone.codec = CODEC_BF16;
+    base_file_t b;
+    bf16_map_t weights = {NULL, 0, 0};
+    delta_map_t from = {NULL, 0};
+    uint64_t size = 0;
+    int rc = 1, of_use = 0;
+    if (base_open(&b, o->base) != 0) goto done;
+    if (!b.map.n) {
+        fprintf(stderr, "drea: %s is not a safetensors file with bfloat16 weights\n", o->base);
+        goto done;
+    }
+    if (os_same(o->base, outp)) { fprintf(stderr, "drea: %s is the base, and will not be written over\n", outp); goto done; }
+    FILE *fi = os_size(inp, &size) == 0 ? os_open(inp, "rb") : NULL;
+    if (!fi) { fprintf(stderr, "drea: cannot open %s\n", inp); goto done; }
+    read_weights(fi, size, &weights);
+    fclose(fi);
+    if (delta_map_make(&weights, &b.map, &from) != 0) { fprintf(stderr, "drea: out of memory\n"); goto done; }
+    of_use = !weights.n || from.n;          /* without weights, let it say so */
+    rc = of_use ? compress(inp, outp, &alone, o->base, &b, &from, &of_use) : 0;
+    if (!rc && !of_use) {
+        if (!o->quiet) fprintf(stderr, "drea: the base is of no use here, and the archive will not need it\n");
+        rc = compress(inp, outp, &alone, NULL, NULL, NULL, NULL);
+        if (rc) os_remove(outp);
+    } else if (!rc && !o->quiet)
+        fprintf(stderr, "drea: keep %s: %s cannot be restored without it\n", o->base, outp);
+done:
+    base_close(&b); bf16_map_free(&weights); delta_map_free(&from);
+    return rc;
+}
+
+/* `b`, if not NULL, is the base, and `from` says which weights came from where in it.
+ * *of_use: whether a block took it; if none did, what is at outp is to be written anew. */
+static int compress(const char *inp, const char *outp, const opts_t *o, const char *basep, base_file_t *b, const delta_map_t *from, int *of_use) {
     int codec = o->codec, max = o->max, nthreads = o->nthreads;
     const char *geom_spec = o->geom_spec;
     uint64_t orig = 0;
@@ -473,8 +598,8 @@ static int cmd_compress(const char *inp, const char *outp, const opts_t *o) {
     }
 
     y4m_info_t y4m;
-    uint8_t meta[VID_META_FIXED + Y4M_MAX_HDR];
-    uint32_t meta_len = 0;
+    uint8_t meta[META_MAX];
+    uint32_t meta_len = b ? base_meta_write(&b->id, meta) : 0;
     uint32_t block_bytes, tail = 0;
     int cols = 1;
     uint64_t usable, nframes = 0;
@@ -557,6 +682,7 @@ static int cmd_compress(const char *inp, const char *outp, const opts_t *o) {
     }
     w.cols = cols; w.share = codec == CODEC_TS ? o->nthreads : 1;
     if (weights.n) { w.weights = &weights; w.deep = o->max; }
+    if (b) { w.base = &b->base; w.from = from; *of_use = 0; }
     if (codec == CODEC_VID) {
         w.geom = y4m.geom;
         w.frame_bytes = (uint32_t)vid_frame_bytes(&y4m.geom);
@@ -569,7 +695,7 @@ static int cmd_compress(const char *inp, const char *outp, const opts_t *o) {
 
     uint8_t hdr[HDR_SIZE] = {0};
     put_u32(hdr + 0, DREA_MAGIC);
-    hdr[4] = max ? DREA_VERSION_MAX : DREA_VERSION; hdr[5] = (uint8_t)codec;
+    hdr[4] = b ? DREA_VERSION_BASE : max ? DREA_VERSION_MAX : DREA_VERSION; hdr[5] = (uint8_t)codec;
     put_u64(hdr + 8, orig);
     put_u32(hdr + 20, block_bytes);
     put_u32(hdr + 24, nblocks);
@@ -622,7 +748,9 @@ static int cmd_compress(const char *inp, const char *outp, const opts_t *o) {
         w.nslots = slots;
         w.at = (uint64_t)bi * block_bytes;
         if (wave_run(&w, wave_compress) != 0) {
-            fprintf(stderr, "drea: compression failed\n"); goto fail_table;
+            fprintf(stderr, b ? "drea: compression failed: out of memory, or the base cannot be read\n"
+                              : "drea: compression failed\n");
+            goto fail_table;
         }
 
         for (int s = 0; s < slots; s++) {
@@ -632,6 +760,7 @@ static int cmd_compress(const char *inp, const char *outp, const opts_t *o) {
                 fprintf(stderr, "drea: write failed on %s\n", outp); goto fail_table;
             }
             written += w.coded_len[s];
+            if (b) *of_use |= bm_needs_base(slot_coded(&w, s), w.coded_len[s]);
         }
         bi += (uint32_t)slots;
     }
@@ -671,8 +800,9 @@ static int cmd_compress(const char *inp, const char *outp, const opts_t *o) {
     free(table);
     wave_free(&w);
 
+    if (b && !*of_use) return 0;
     int verify = o->verify < 0 ? max || codec == CODEC_TS : o->verify;
-    if (verify && read_archive(outp, NULL, inp, o->nthreads, 1, "v", NULL) != 0) {
+    if (verify && read_archive(outp, NULL, inp, basep, o->nthreads, 1, "v", NULL) != 0) {
         fprintf(stderr, "drea: %s did not read back as %s, removed. Please report this.\n",
                 outp, inp);
         os_remove(outp);
@@ -691,7 +821,7 @@ static int cmd_compress(const char *inp, const char *outp, const opts_t *o) {
             char table[24] = "";
             if (cols > 1) snprintf(table, sizeof table, " columns=%d", cols);
             snprintf(extra, sizeof extra, " | codec=%s%s%s blocks=%u threads=%d%s",
-                     as_weights ? "bf16" : codec_name(codec),
+                     b ? "bf16+base" : as_weights ? "bf16" : codec_name(codec),
                      (as_weights ? o->max : max && !IS_SLOW(codec)) ? "+max" : "", table,
                      nblocks, cols > 1 ? o->nthreads : nthreads, verify ? " verified" : "");
         }
@@ -736,6 +866,8 @@ typedef struct {
     FILE    *f;                     /* at the first payload once it is open */
     const char *name;
     int      codec, max;
+    int      needs_base;            /* and which: */
+    base_id_t base;
     uint64_t size, orig, usable;    /* of the archive; of the original; of that, in blocks */
     uint32_t crc, block_bytes, nblocks, tail;
     uint32_t head_crc;              /* over all that comes before the first payload */
@@ -758,13 +890,14 @@ static int arc_open(arc_t *a, const char *inp) {
 
     uint8_t hdr[HDR_SIZE];
     if (fread(hdr, 1, HDR_SIZE, a->f) != HDR_SIZE || get_u32(hdr) != DREA_MAGIC ||
-        (hdr[4] != DREA_VERSION && hdr[4] != DREA_VERSION_MAX)) {
-        fprintf(stderr, "drea: %s is not a PPMO v%d or v%d file\n",
-                inp, DREA_VERSION, DREA_VERSION_MAX);
+        hdr[4] < DREA_VERSION || hdr[4] > DREA_VERSION_BASE) {
+        fprintf(stderr, "drea: %s is not a PPMO v%d to v%d file\n",
+                inp, DREA_VERSION, DREA_VERSION_BASE);
         return -1;
     }
     const int codec = a->codec = hdr[5];
-    a->max = hdr[4] == DREA_VERSION_MAX;
+    a->max = hdr[4] >= DREA_VERSION_MAX;
+    a->needs_base = hdr[4] == DREA_VERSION_BASE;
     a->orig = get_u64(hdr + 8);
     a->crc = get_u32(hdr + 16);
     a->block_bytes = get_u32(hdr + 20);
@@ -773,7 +906,7 @@ static int arc_open(arc_t *a, const char *inp) {
     a->head_crc = drea_crc32(0, hdr, HDR_SIZE);
 
     if ((codec != CODEC_TS && codec != CODEC_LZ && codec != CODEC_VID &&
-         !(a->max && IS_SLOW(codec))) ||
+         !(a->max && IS_SLOW(codec))) || (a->needs_base && codec != CODEC_LZ) ||
         a->block_bytes == 0 ||
         a->block_bytes > (codec == CODEC_VID ? VID_BLOCK_LIMIT : BLOCK_BYTES_LIMIT) || a->tail > 8 || a->tail > a->orig) {
         fprintf(stderr, "drea: corrupt header in %s\n", inp);
@@ -787,17 +920,17 @@ static int arc_open(arc_t *a, const char *inp) {
     a->head_crc = drea_crc32(a->head_crc, mbuf, 4);
     uint32_t meta_len = get_u32(mbuf);
     if (meta_len) {
-        if (meta_len > VID_META_FIXED + Y4M_MAX_HDR) {
+        if (meta_len > META_MAX) {
             fprintf(stderr, "drea: corrupt meta in %s\n", inp); return -1;
         }
-        uint8_t meta[VID_META_FIXED + Y4M_MAX_HDR];
+        uint8_t meta[META_MAX];
         if (fread(meta, 1, meta_len, a->f) != meta_len ||
-            vid_meta_read(meta, meta_len, &a->y4m) != 0) {
+            (a->needs_base ? base_meta_read(meta, meta_len, &a->base) : vid_meta_read(meta, meta_len, &a->y4m)) != 0) {
             fprintf(stderr, "drea: corrupt meta in %s\n", inp); return -1;
         }
         a->head_crc = drea_crc32(a->head_crc, meta, meta_len);
     }
-    if ((codec == CODEC_VID) != (meta_len != 0)) {
+    if ((codec == CODEC_VID || a->needs_base) != (meta_len != 0)) {
         fprintf(stderr, "drea: meta section does not match codec in %s\n", inp);
         return -1;
     }
@@ -878,11 +1011,35 @@ static int arc_next(const arc_t *a, wave_t *w, uint32_t bi, uint32_t end) {
         w->plain_len[slots] = plen > a->block_bytes ? a->block_bytes : plen;
     }
     w->nslots = slots;
+    memset(w->why, 0, sizeof w->why);
     if (wave_run(w, wave_decompress) != 0) {
-        fprintf(stderr, "drea: decompression failed (corrupt stream)\n");
+        int why = 0;
+        for (int s = 0; s < slots && !why; s++) why = w->why[s];
+        fprintf(stderr, why == DELTA_OTHER  ? "drea: the base has changed since %s was made, or the archive is damaged\n"
+                      : why == DELTA_UNREAD ? "drea: the base of %s cannot be read\n"
+                                            : "drea: decompression failed (corrupt stream) in %s\n", a->name);
         return -1;
     }
     return slots;
+}
+
+/* The base at `path` for this archive, or that there is none and none is needed. 0,
+ * or it has said what is wrong. base_close() either way. */
+static int arc_base(const arc_t *a, base_file_t *b, const char *path) {
+    memset(b, 0, sizeof *b);
+    if (!a->needs_base) {
+        if (path) fprintf(stderr, "drea: %s needs no base\n", a->name);
+        return path ? -1 : 0;
+    }
+    const unsigned long long size = a->base.size;
+    if (!path) {
+        fprintf(stderr, "drea: %s needs the model it was made from: --base %s, %llu bytes\n", a->name, a->base.name, size);
+        return -1;
+    }
+    if (base_open(b, path) != 0) return -1;
+    if (b->id.size == a->base.size && b->id.head_crc == a->base.head_crc) return 0;
+    fprintf(stderr, "drea: %s is not the base of %s, which is %s, %llu bytes\n", path, a->name, a->base.name, size);
+    return -1;
 }
 
 /* Is it an archive of numbers? If not, it has said so. The tail is what does not
@@ -921,17 +1078,20 @@ static void time_span(const uint8_t *p, uint64_t len, uint64_t first, const inde
 
 /* `x`, if not NULL, says in cols, time and unit what an index is to have, and is given
  * the rest of it; index_free() also after a failure. */
-static int read_archive(const char *inp, const char *outp, const char *refp,
+static int read_archive(const char *inp, const char *outp, const char *refp, const char *basep,
                         int nthreads, int quiet, const char *what, index_t *x) {
     arc_t a;
     wave_t w;
+    base_file_t b;
     if (arc_open(&a, inp) != 0) { arc_close(&a); return 1; }
+    if (x && !has_rows(&a)) { arc_close(&a); return 1; }
+    if (arc_base(&a, &b, basep) != 0) { base_close(&b); arc_close(&a); return 1; }
     if (x) {
-        if (!has_rows(&a)) { arc_close(&a); return 1; }
         x->archive_size = a.size; x->head_crc = a.head_crc; x->nblocks = a.nblocks; x->orig = a.orig;
-        if (index_alloc(x) != 0) { fprintf(stderr, "drea: out of memory\n"); arc_close(&a); return 1; }
+        if (index_alloc(x) != 0) { fprintf(stderr, "drea: out of memory\n"); base_close(&b); arc_close(&a); return 1; }
     }
-    if (arc_wave(&a, &w, nthreads, a.nblocks) != 0) { arc_close(&a); return 1; }
+    if (arc_wave(&a, &w, nthreads, a.nblocks) != 0) { base_close(&b); arc_close(&a); return 1; }
+    if (a.needs_base) w.base = &b.base;
     const int codec = a.codec;
     const uint32_t nblocks = a.nblocks, tail = a.tail;
     const uint64_t orig = a.orig;
@@ -940,13 +1100,17 @@ static int read_archive(const char *inp, const char *outp, const char *refp,
     sink_t sink = {NULL, NULL, outp ? outp : refp};
     if (outp && os_same(inp, outp)) {
         fprintf(stderr, "drea: input and output are the same file\n");
-        wave_free(&w); arc_close(&a); return 1;
+        wave_free(&w); base_close(&b); arc_close(&a); return 1;
+    }
+    if (outp && basep && os_same(basep, outp)) {
+        fprintf(stderr, "drea: %s is the base, and will not be written over\n", outp);
+        wave_free(&w); base_close(&b); arc_close(&a); return 1;
     }
     if (outp) sink.out = os_open(outp, "wb");
     if (refp) sink.ref = os_open(refp, "rb");
     if ((outp && !sink.out) || (refp && !sink.ref)) {
         fprintf(stderr, "drea: cannot open %s\n", sink.name);
-        wave_free(&w); arc_close(&a); return 1;
+        wave_free(&w); base_close(&b); arc_close(&a); return 1;
     }
 
     double t0 = os_ms();
@@ -1013,7 +1177,7 @@ static int read_archive(const char *inp, const char *outp, const char *refp,
         fprintf(stderr, "drea: write error on %s\n", outp); failed = 1;
     }
     wave_free(&w);
-    arc_close(&a);
+    base_close(&b); arc_close(&a);
 
     if (failed) { if (outp) os_remove(outp); return 1; }
 
@@ -1071,7 +1235,7 @@ static int cmd_index(const char *inp, const opts_t *o) {
         free(name);
         return 1;
     }
-    int rc = !name || read_archive(inp, NULL, NULL, o->nthreads, 1, "index", &x);
+    int rc = !name || read_archive(inp, NULL, NULL, NULL, o->nthreads, 1, "index", &x);
     if (!rc && index_write(name, &x) != 0) {
         fprintf(stderr, "drea: cannot write %s\n", name);
         rc = 1;
@@ -1307,10 +1471,10 @@ static void usage(void) {
     fprintf(stderr,
         "drea — lossless middle-out block-parallel compressor\n"
         "usage: drea c [-k ts|lz|vid|mp3|jpg|zip|bf16] [-x] [-b MB] [-g WxH[:fmt]] [-t threads]\n"
-        "              [--verify|--no-verify] [-q] <in> <out>\n"
-        "       drea d [-t threads] [-q] <in> <out>      restore\n"
-        "       drea t [-t threads] [-q] <in>            check an archive, write nothing\n"
-        "       drea v [-t threads] [-q] <in> <original> compare it with the original\n"
+        "              [--base FILE] [--verify|--no-verify] [-q] <in> <out>\n"
+        "       drea d [--base FILE] [-t threads] [-q] <in> <out>      restore\n"
+        "       drea t [--base FILE] [-t threads] [-q] <in>            check an archive, write nothing\n"
+        "       drea v [--base FILE] [-t threads] [-q] <in> <original> compare it with the original\n"
         "       drea index [-c columns [--time COLUMN:UNIT]] [-t threads] [-q] <in>\n"
         "              write <in>.idx, for cut\n"
         "       drea cut --rows FROM:TO [-c columns] [-t threads] [-q] <in> <out>\n"
@@ -1327,6 +1491,9 @@ static void usage(void) {
         "       omitted: Y4M, MP3, JPEG and zip are recognised by content (the last two\n"
         "       up to 8 MB), safetensors that is half bfloat16 or more likewise,\n"
         "       .f64 by name, everything else is lz\n"
+        "  --base       the model that this one was trained on from, both safetensors with\n"
+        "               bfloat16: only what differs is written, a seventh to a half of the size\n"
+        "               on four models. The same file is needed to restore: keep it\n"
         "  -x   smallest output: context mixing, some 0.2 to 1 MB/s a thread, both ways\n"
         "       (tables as text, such as CSV, go column by column)\n"
         "  -b   block size in MB for -x, mp3 and bf16 (1 to 64, default 4; jpg and zip take\n"
@@ -1406,6 +1573,7 @@ int main(int argc, char **argv) {
         } else if (strcmp(a, "--from") == 0 && v) { o.from = v; ai += 2;
         } else if (strcmp(a, "--to") == 0 && v) { o.to = v; ai += 2;
         } else if (strcmp(a, "--time") == 0 && v) { o.time = v; ai += 2;
+        } else if (strcmp(a, "--base") == 0 && v) { o.base = v; ai += 2;
         } else if (strcmp(a, "-x") == 0) { o.max = 1; ai++;
         } else if (strcmp(a, "--verify") == 0) { o.verify = 1; ai++;
         } else if (strcmp(a, "--no-verify") == 0) { o.verify = 0; ai++;
@@ -1415,16 +1583,21 @@ int main(int argc, char **argv) {
     int left = argc - ai;
     char **f = argv + ai;
 
+    if (o.base && (o.rows || o.cols || o.from || o.to || o.time || !strcmp(mode, "index") || !strcmp(mode, "cut"))) { usage(); return 2; }
+    if (o.base && o.codec != CODEC_AUTO && o.codec != CODEC_BF16) {
+        fprintf(stderr, "drea: --base goes with -k bf16, which need not be given\n");
+        return 2;
+    }
     if (strcmp(mode, "index") == 0 && left == 1 && !o.rows && !o.from && !o.to) return cmd_index(f[0], &o);
     if (strcmp(mode, "cut") == 0 && left == 2 && !o.time && !o.rows == (o.from || o.to)) return cmd_cut(f[0], f[1], &o);
     if (o.rows || o.cols || o.from || o.to || o.time) { usage(); return 2; }
     if (strcmp(mode, "c") == 0 && left == 2) return cmd_compress(f[0], f[1], &o);
     if (strcmp(mode, "d") == 0 && left == 2)
-        return read_archive(f[0], f[1], NULL, o.nthreads, o.quiet, "d", NULL);
+        return read_archive(f[0], f[1], NULL, o.base, o.nthreads, o.quiet, "d", NULL);
     if (strcmp(mode, "t") == 0 && left == 1)
-        return read_archive(f[0], NULL, NULL, o.nthreads, o.quiet, "t", NULL);
+        return read_archive(f[0], NULL, NULL, o.base, o.nthreads, o.quiet, "t", NULL);
     if (strcmp(mode, "v") == 0 && left == 2)
-        return read_archive(f[0], NULL, f[1], o.nthreads, o.quiet, "v", NULL);
+        return read_archive(f[0], NULL, f[1], o.base, o.nthreads, o.quiet, "v", NULL);
     usage();
     return 2;
 }

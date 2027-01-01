@@ -32,6 +32,7 @@ run bf16 "$W/normal.safetensors" bf16 "$W/mixed.safetensors" bf16 "$W/specials.s
 run bf16 "$W/odd-start.safetensors" bf16 "$W/tall.safetensors" bf16 "$W/tiny.safetensors"
 run bf16 "$W/rows-and-columns.safetensors" bf16 "$W/tiny-mixed.safetensors"
 run bf16x "$W/normal.safetensors" bf16x "$W/specials.safetensors" bf16x "$W/tall.safetensors"
+mkdir "$TD/pair"; python3 tests/gen_base.py "$TD/pair" small; run delta "$TD/pair/pair.tuned"
 if command -v ffmpeg >/dev/null && ffmpeg -loglevel quiet -encoders | grep -q libmp3lame; then
     S="sine=f=330:d=1[a];anoisesrc=d=1:a=0.08:seed=3[b];[a][b]amix=inputs=2"
     ffmpeg -loglevel error -y -f lavfi -i "$S" -ac 2 -c:a libmp3lame -b:a 96k "$TD/a.mp3" </dev/null

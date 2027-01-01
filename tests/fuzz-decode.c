@@ -1,9 +1,10 @@
 /* fuzz-decode.c — hands damaged version 3 blocks to the decoder.
  *
- * usage: fuzz-decode <rounds> <ts|ts1|mixed|lz|mp3|zip|bf16|bf16x|WxH> <file> [<codec> <file> ...]
+ * usage: fuzz-decode <rounds> <ts|ts1|mixed|lz|mp3|zip|bf16|bf16x|delta|WxH> <file> [<codec> <file> ...]
  *
  * ts1 is ts without -x, behind the same method byte; mixed is ts with -x, told
- * that the numbers are one column; bf16 is a safetensors file, as one block. For each file: the block must round-trip, and
+ * that the numbers are one column; bf16 is a safetensors file, as one block, and
+ * delta is NAME.tuned as what it differs by from NAME.base, next to it. For each file: the block must round-trip, and
  * then `rounds` damaged copies of it (flipped bits, cut ends, random stretches, a
  * wrong method byte) must each come back as an error or as some output of the
  * right length. Which of the two
@@ -20,14 +21,26 @@
 static uint32_t rng = 2463534242u;
 static uint32_t rnd(void) { rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5; return rng; }
 
+static uint8_t *base;
+static delta_base_t from_base;
+static int read_base(void *from, uint64_t at, uint8_t *to, size_t n) {
+    if (at > from_base.size || n > from_base.size - at) abort();       /* the decoder has to look first */
+    memcpy(to, (const uint8_t *)from + at, n);
+    return 0;
+}
+static int decode(int delta, int codec, const uint8_t *in, size_t len, uint8_t *out, size_t n, const vid_geom_t *g) {
+    return delta ? bm_decode_given(&from_base, in, len, out, n) : bm_decode(codec, in, len, out, n, g, 1);
+}
+
 int main(int argc, char **argv) {
     if (argc < 4) return 2;
     int rounds = atoi(argv[1]), refused = 0, total = 0;
     lz_init(); vid_init(); bm_init();
     for (int a = 2; a + 1 < argc; a += 2) {
         const char *k = argv[a];
+        const int delta = !strcmp(k, "delta");
         vid_geom_t g = {0, 0, 0, 0};
-        int codec = !strcmp(k, "ts") || !strcmp(k, "ts1") || !strcmp(k, "mixed") ? CODEC_TS : !strcmp(k, "lz") || !strncmp(k, "bf16", 4) ? CODEC_LZ
+        int codec = !strcmp(k, "ts") || !strcmp(k, "ts1") || !strcmp(k, "mixed") ? CODEC_TS : !strcmp(k, "lz") || !strncmp(k, "bf16", 4) || !strcmp(k, "delta") ? CODEC_LZ
                   : !strcmp(k, "mp3") ? CODEC_MP3 : !strcmp(k, "zip") ? CODEC_ZIP : CODEC_VID;
         FILE *f = fopen(argv[a + 1], "rb");
         if (!f) { perror(argv[a + 1]); return 2; }
@@ -59,9 +72,28 @@ int main(int argc, char **argv) {
             c = bm_encode_bf16(&m, 0, in, n, enc, n + 1, k[4] == 'x');
             bf16_map_free(&m);
             if (c && enc[0] != 13 && enc[0] != 15) { fprintf(stderr, "FAIL: %s was not coded as weights\n", argv[a + 1]); return 1; }
+        } else if (delta) {
+            char *name = argv[a + 1];
+            strcpy(strrchr(name, '.'), ".base");
+            FILE *b = fopen(name, "rb");
+            if (!b) { perror(name); return 2; }
+            fseek(b, 0, SEEK_END);
+            const size_t size = (size_t)ftell(b);
+            rewind(b);
+            base = malloc(size);
+            if (!base || fread(base, 1, size, b) != size) return 2;
+            fclose(b);
+            from_base = (delta_base_t){read_base, base, size};
+            bf16_map_t m, mb;
+            delta_map_t from;
+            if (bf16_map_read(in, (size_t)bf16_head_len(in, n, n), n, &m) ||
+                bf16_map_read(base, (size_t)bf16_head_len(base, size, size), size, &mb) || delta_map_make(&m, &mb, &from)) return 2;
+            c = bm_encode_given(&from, &from_base, &m, 0, in, n, enc, n + 1, 0);
+            bf16_map_free(&m); bf16_map_free(&mb); delta_map_free(&from);
+            if (!c || !bm_needs_base(enc, c)) { fprintf(stderr, "FAIL: %s was not coded by its base\n", name); return 1; }
         } else c = bm_encode(codec, in, n, &g, &vs, cols, enc, n + 1, 1);
         if (codec == CODEC_VID) vid_scratch_free(&vs);
-        if (!c || bm_decode(codec, enc, c, out, n, &g, 1) || memcmp(in, out, n)) {
+        if (!c || decode(delta, codec, enc, c, out, n, &g) || memcmp(in, out, n)) {
             fprintf(stderr, "FAIL: %s does not round-trip\n", argv[a + 1]);
             return 1;
         }
@@ -79,11 +111,12 @@ int main(int argc, char **argv) {
             }
             /* early bytes steer the most, so aim there too */
             if (r % 4 == 3) bad[rnd() % (len < 24 ? len : 24)] = r % 8 == 3 ? (uint8_t)(rnd() % 9) : (uint8_t)rnd();
-            refused += bm_decode(codec, bad, len, out, n, &g, 1) != 0;
+            refused += decode(delta, codec, bad, len, out, n, &g) != 0;
             total++;
             free(bad);
         }
-        free(in); free(enc); free(out);
+        free(in); free(enc); free(out); free(base);
+        base = NULL;
     }
     printf("fuzz: %d damaged blocks, %d refused outright, no crash\n", total, refused);
     return 0;

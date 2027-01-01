@@ -51,7 +51,7 @@ Tính cả bản gốc, bốn file của họ SmolLM2-360M từ 2.903 MB còn 1.
 |---|---|---|
 | 1 | [Phương pháp 16: nén một khối theo bản gốc](phase-01-block-codec.md) | xong |
 | 2 | [Container 4 và dòng lệnh](phase-02-container-cli.md) | xong |
-| 3 | [Đo, rà soát, tài liệu](phase-03-measure-docs.md) | tài liệu, rà soát, x86-64 xong; còn đo Qwen2.5-3B trọn file và so với công cụ khác |
+| 3 | [Đo, rà soát, tài liệu](phase-03-measure-docs.md) | tài liệu, rà soát, x86-64 xong; Qwen2.5-3B trọn file đã đo; còn so với công cụ khác |
 
 Hai giai đoạn đầu phải vào cùng một lần gộp: phương pháp 16 không có container 4 thì không dùng được.
 

@@ -100,7 +100,7 @@ Nén một mô hình đã tinh chỉnh (học tiếp từ một mô hình có s�
 | Bản tinh chỉnh | Chưa nén | `drea` thường | Có `--base` |
 |---|---:|---:|---:|
 | Smol-Hub-tldr | 723,7 MB | 474,7 MB | **102,9 MB** (giảm 85,8%) |
-| Qwen2.5-3B-Instruct, chỉ năm ma trận | 152,0 MB | 99,9 MB | **39,7 MB** (giảm 73,9%) |
+| Qwen2.5-3B-Instruct, hai file | 6.171,9 MB | 4.050,3 MB | **1.709,9 MB** (giảm 72,3%) |
 | YarnGPT2 | 731,5 MB | 470,8 MB | **278,2 MB** (giảm 62,0%) |
 | SmolLM2-360M-Instruct | 723,7 MB | 475,2 MB | **319,5 MB** (giảm 55,9%) |
 

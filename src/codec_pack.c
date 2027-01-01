@@ -9,14 +9,17 @@
  *
  * The plan lists the parts of text and noise in turn, then describes the block as a node: how
  * many plain bytes, then a piece, and so on to the end. A piece holds a node of
- * its own (a JPEG's markers, a stream's data), which is built before the piece. */
+ * its own (a JPEG's markers, a stream's data), which is built before the piece. A table
+ * of a colour profile says how large it is; its numbers are in the stream. */
 #include "codec_pack.h"
 #include "codec_cm.h"
 #include "codec_dfl.h"
+#include "codec_icc.h"
 #include "codec_jpg.h"
 #include "codec_pix.h"
 #include "crc32.h"
 #include "gif_lzw.h"
+#include "meta_dict.h"
 #include "office_dict.h"
 #include "pack_dict.h"
 #include "png_dict.h"
@@ -33,6 +36,8 @@ enum {
     P_INDEX,                   /* lines of a zip's directory, which repeat its headers */
     P_PNG,                     /* a PNG file from end to end */
     P_GIF,                     /* a GIF file, but for what may be missing at its end */
+    P_TABLE,                   /* a table of a colour profile */
+    P_ICC,                     /* the segments of a JPEG that hold a profile between them */
     P_KINDS
 };
 
@@ -60,11 +65,12 @@ typedef struct {
     size_t     total;          /* size of the block, for sizing models */
     size_t     wasted;         /* bytes read in vain, looking for streams */
     /* what a small archive could otherwise ask for without end; see within() */
-    size_t     blocks, walked;
+    size_t     blocks, walked, numbers;
     cm_ac_t    ac;
     jpgc_model_t *jm;
     dflc_model_t *dm;
     pixc_t    *xm;
+    iccc_t    *tm;
     int        pieces, pngs, bad;
     int        office;         /* XML is not searched for rows of a fixed length */
     /* reading */
@@ -78,6 +84,7 @@ typedef struct {
 #define WIDE (1 << FAMILIES)   /* in the same byte: unfolded to the wider limit */
 #define PNGS (WIDE * 2)        /* and: with PNG files, taken apart as such */
 #define GRID (PNGS * 2)        /* and: tables in XML are read as such */
+#define META (GRID * 2)        /* and: with JPEG files or colour profiles, and what comes along with those */
 static const struct { const char *sign, *p; size_t n; } family[FAMILIES] = {
     {"word/document", dict_docx, sizeof dict_docx - 1}, {"xl/workbook", dict_xlsx, sizeof dict_xlsx - 1},
     {"ppt/presentation", dict_pptx, sizeof dict_pptx - 1},
@@ -90,6 +97,20 @@ static int holds(const uint8_t *p, size_t n, const char *s) {
     return 0;
 }
 
+/* How coarse a JPEG is at the qualities most often asked for, as the library everyone uses has it. */
+#define STEPS (sizeof dict_quality * 2 * 69)
+static uint8_t *write_steps(uint8_t *d) {
+    for (size_t q = 0; q < sizeof dict_quality; q++) for (int c = 0; c < 2; c++) {
+        const uint8_t head[5] = {0xFF, 0xDB, 0, 0x43, (uint8_t)c};
+        memcpy(d, head, 5); d += 5;
+        for (int k = 0; k < 64; k++) {
+            const int v = (dict_steps[c][jpg_zigzag[k]] * (200 - 2 * dict_quality[q]) + 50) / 100;
+            *d++ = (uint8_t)(v < 1 ? 1 : v > 255 ? 255 : v);
+        }
+    }
+    return d;
+}
+
 /* Those of `which`, a bit each, and what serves everything. */
 static size_t dictionary(int which, uint8_t **out) {
     static const struct { const void *p; size_t n; } part[] = {
@@ -100,9 +121,16 @@ static size_t dictionary(int which, uint8_t **out) {
     for (size_t i = 0; i < k; i++) n += part[i].n;
     for (int i = 0; i < FAMILIES; i++) if (which >> i & 1) n += family[i].n;
     if (which & PNGS) n += sizeof dict_png - 1;
+    if (which & META) n += sizeof dict_meta - 1 + sizeof dict_codes_a + sizeof dict_codes_b + STEPS;
     uint8_t *d = *out = malloc(n);
     if (!d) return 0;
     for (int i = 0; i < FAMILIES; i++) if (which >> i & 1) { memcpy(d, family[i].p, family[i].n); d += family[i].n; }
+    if (which & META) {
+        memcpy(d, dict_meta, sizeof dict_meta - 1); d += sizeof dict_meta - 1;
+        memcpy(d, dict_codes_a, sizeof dict_codes_a); d += sizeof dict_codes_a;
+        memcpy(d, dict_codes_b, sizeof dict_codes_b); d += sizeof dict_codes_b;
+        d = write_steps(d);
+    }
     for (size_t i = 0; i < k; i++) { memcpy(d, part[i].p, part[i].n); d += part[i].n; }
     if (which & PNGS) memcpy(d, dict_png, sizeof dict_png - 1);
     return n;
@@ -196,9 +224,18 @@ static pixc_t *pixels(pk_t *k) {
     return k->xm;
 }
 
+/* Whether c more numbers of colour profiles may be coded, and the model for them is
+ * there. They take two millionths of a second each. */
+static int tables(pk_t *k, size_t c) {
+    const size_t some = k->total * 2 + ((size_t)1 << 20), most = some < (size_t)32 << 20 ? some : (size_t)32 << 20;
+    if (!c || c > most || k->numbers > most - c || (!k->tm && !(k->tm = iccc_new()))) return 0;
+    k->numbers += c;
+    return 1;
+}
+
 static void free_pk(pk_t *k) {
     free(k->plan.p); free(k->text.p); free(k->noise.p); free(k->seg);
-    jpgc_free(k->jm); dflc_free(k->dm); pixc_free(k->xm);
+    jpgc_free(k->jm); dflc_free(k->dm); pixc_free(k->xm); iccc_free(k->tm);
 }
 
 /* ---------------- taking apart ---------------- */
@@ -264,6 +301,10 @@ static void add_text(pk_t *k, const uint8_t *p, size_t n, shape_t s) {
 }
 
 static void take_apart(pk_t *k, const uint8_t *p, size_t n, int depth, shape_t shape);
+
+#define ICC_MARK "\xff\xe2"
+#define ICC_NAME "ICC_PROFILE"                       /* and the zero behind it */
+#define ICC_HEAD 18            /* mark, length, name, which one this is, of how many */
 
 /* Writes how many plain bytes lead up to a piece, and those bytes. */
 static void lead_in(pk_t *k, const uint8_t *p, size_t from, size_t to, shape_t shape, int piece) {
@@ -542,6 +583,56 @@ done:
     return r;
 }
 
+/* A colour profile, of which the tables are pieces; what is between them is text. */
+static size_t try_profile(pk_t *k, const uint8_t *p, size_t from, size_t at, size_t n, shape_t shape) {
+    icc_table_t t[ICC_TABLES];
+    const int count = icc_tables(p + at, n - at, t);
+    size_t end = from;
+    for (int i = 0; i < count && !k->bad; i++) {
+        const size_t c = icc_count(&t[i], n - at - t[i].at), start = at + t[i].at;
+        if (!tables(k, c)) break;
+        lead_in(k, p, end, start, shape, P_TABLE);
+        jpg_put_num(&k->plan, t[i].wide); jpg_put_num(&k->plan, t[i].dims); jpg_put_num(&k->plan, t[i].side); jpg_put_num(&k->plan, t[i].outs);
+        if (iccc_code(k->tm, &k->ac, &t[i], (uint8_t *)p + start)) k->bad = 1;       /* reads only, here */
+        end = start + c * t[i].wide;
+    }
+    return end > at ? end - at : 0;
+}
+
+/* A profile that is too long for one segment of a JPEG: joined, if that lays tables open. */
+static size_t try_segments(pk_t *k, const uint8_t *p, size_t from, size_t at, size_t n, int depth, shape_t shape) {
+    size_t q = at, sum = 0, count = 0, all = p[at + 17];
+    while (count < all && n - q >= ICC_HEAD && !memcmp(p + q, ICC_MARK, 2) && !memcmp(p + q + 4, ICC_NAME, 12) &&
+           p[q + 16] == count + 1 && p[q + 17] == all) {
+        const size_t l = (size_t)p[q + 2] << 8 | p[q + 3];
+        if (l < ICC_HEAD - 2 || l + 2 > n - q) break;
+        sum += l + 2 - ICC_HEAD; q += l + 2; count++;
+    }
+    if (count < 2 || count < all || sum > k->budget) return 0;
+    uint8_t *z = malloc(sum + 1);
+    icc_table_t t[ICC_TABLES];
+    size_t o = 0;
+    if (!z) return 0;
+#define SEGMENT(c) ((size_t)p[(c) + 2] << 8 | p[(c) + 3])
+    for (size_t c = at; c < q; c += SEGMENT(c) + 2) { memcpy(z + o, p + c + ICC_HEAD, SEGMENT(c) + 2 - ICC_HEAD); o += SEGMENT(c) + 2 - ICC_HEAD; }
+    const int found = icc_tables(z, sum, t) > 0;
+    if (found) {
+        k->budget -= sum;
+        lead_in(k, p, from, at, shape, P_ICC);
+        jpg_put_num(&k->plan, count);
+        size_t prev = 0;
+        for (size_t c = at; c < q; c += SEGMENT(c) + 2) {
+            const size_t l = SEGMENT(c) + 2 - ICC_HEAD;
+            jpg_put_num(&k->plan, l == prev ? 0 : l + 1);
+            prev = l;
+        }
+        take_apart(k, z, sum, depth + 1, plain);
+    }
+#undef SEGMENT
+    free(z);
+    return found ? q - at : 0;
+}
+
 /* The IDAT chunks of a PNG hold one zlib stream between them. */
 static size_t try_idat(pk_t *k, const uint8_t *p, size_t from, size_t at, size_t n, int depth, shape_t shape, shape_t rows) {
     size_t q = at, sum = 0, count = 0;
@@ -587,6 +678,7 @@ static void take_apart(pk_t *k, const uint8_t *p, size_t n, int depth, shape_t s
         switch (s[0]) {
         case 0xFF:
             if (s[1] == 0xD8 && s[2] == 0xFF) used = try_jpeg(k, p, from, i, n, depth, shape);
+            else if (s[1] == 0xE2 && n - i > ICC_HEAD && !memcmp(s + 4, ICC_NAME, 12)) used = try_segments(k, p, from, i, n, depth, shape);
             break;
         case 'P':
             if (s[1] != 'K' || n - i < 46) break;
@@ -631,6 +723,7 @@ static void take_apart(pk_t *k, const uint8_t *p, size_t n, int depth, shape_t s
             break;
         case 0:
             if (!memcmp(s + 4, "IDAT", 4)) used = try_idat(k, p, from, i, n, depth, shape, rows);
+            else if (n - i > 40 && !memcmp(s + 36, "acsp", 4)) used = try_profile(k, p, from, i, n, shape);
             break;
         default:
             if ((s[0] & 15) == 8 && zlib_header(s)) {
@@ -711,6 +804,7 @@ static size_t encode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, int 
     wide = wide && (which || limit - k.budget > text_limit(n) || repeated(k.text.p, k.text.n) > k.text.n / 8);
     const int text = which;                          /* the newer model of text is for these */
     if (k.pngs) which |= PNGS;
+    if (k.jm || k.tm) which |= META;
     const int newer = which || wide, how = (text ? CMC_XML | CMC_GRID : 0) | (wide ? CMC_JUMP : 0);
     if (!text) one_kind(&k);
     size_t na = cm_enc_flush(&k.ac), nd = dictionary(which, &dict);
@@ -759,10 +853,11 @@ static int num(pk_t *k, size_t *v, size_t max) {
 
 static uint8_t *build(pk_t *k, size_t n, int depth);
 
-/* The sizes of a run of IDAT chunks, as many as `most` bytes have room for. */
-static uint32_t *chunk_sizes(pk_t *k, size_t most, size_t *count, size_t *sum) {
+/* The sizes of a run of chunks that each have `more` bytes around them, as many as
+ * `most` bytes have room for. */
+static uint32_t *chunk_sizes(pk_t *k, size_t most, size_t more, size_t *count, size_t *sum) {
     size_t l = 0, v;
-    if (num(k, count, MAX_CHUNKS) || !*count || *count > most / 12) return NULL;
+    if (num(k, count, MAX_CHUNKS) || !*count || *count > most / more) return NULL;
     uint32_t *size = malloc(*count * sizeof *size);
     *sum = 0;
     for (size_t i = 0; size && i < *count; i++) {
@@ -771,7 +866,7 @@ static uint32_t *chunk_sizes(pk_t *k, size_t most, size_t *count, size_t *sum) {
         size[i] = (uint32_t)l; *sum += l;
         if (*sum > most) { free(size); return NULL; }
     }
-    if (size && *sum + 12 * *count > most) { free(size); return NULL; }
+    if (size && *sum + more * *count > most) { free(size); return NULL; }
     return size;
 }
 
@@ -784,6 +879,19 @@ static size_t put_chunk(uint8_t *o, const uint8_t *data, size_t l) {
 static uint8_t *put_idat(uint8_t *o, const uint8_t *z, const uint32_t *size, size_t count) {
     for (size_t i = 0; i < count; i++) { memcpy(o + 4, "IDAT", 4); o += put_chunk(o, z, size[i]); z += size[i]; }
     return o;
+}
+
+static int put_segments(uint8_t *o, const uint8_t *z, const uint32_t *size, size_t count) {
+    if (count > 255) return -1;
+    for (size_t i = 0; i < count; i++) {
+        const size_t l = size[i] + (size_t)ICC_HEAD - 2;
+        if (l > 65535) return -1;
+        memcpy(o, ICC_MARK, 2); o[2] = (uint8_t)(l >> 8); o[3] = (uint8_t)l;
+        memcpy(o + 4, ICC_NAME, 12); o[16] = (uint8_t)(i + 1); o[17] = (uint8_t)count;
+        memcpy(o + ICC_HEAD, z, size[i]);
+        o += l + 2; z += size[i];
+    }
+    return 0;
 }
 
 /* Returns the size of the file, 0 if anything is wrong. */
@@ -800,7 +908,7 @@ static size_t put_png(pk_t *k, uint8_t *out, size_t n, int depth) {
         if (left < 8) goto done;
         l = be32(q);
         if (!memcmp(q + 4, "IDAT", 4)) {
-            if (z || l || num(k, &how, 2 * HOWS) || !(sizes = chunk_sizes(k, n - at, &count, &sum)) || sum < 8) goto done;
+            if (z || l || num(k, &how, 2 * HOWS) || !(sizes = chunk_sizes(k, n - at, 12, &count, &sum)) || sum < 8) goto done;
             if (!how) { if (!(z = build(k, sum, depth + 1))) goto done; }
             else {
                 pic.photo = how > HOWS; how -= pic.photo ? HOWS : 0;
@@ -941,7 +1049,14 @@ static int put_together(pk_t *k, uint8_t *out, size_t n, int depth) {
         } else if (kind == P_GIF) {
             used = put_gif(k, out + at, n - at, depth);
             rc = used ? 0 : -1;
-        } else if (kind != P_IDAT) {
+        } else if (kind == P_TABLE) {
+            size_t v[4];
+            for (int i = 0; i < 4; i++) if (num(k, &v[i], 65535)) return -1;
+            const icc_table_t shape = {0, (uint32_t)v[0], (uint32_t)v[1], (uint32_t)v[2], (uint32_t)v[3]};
+            const size_t c = icc_count(&shape, n - at);
+            used = c * v[0];
+            if (tables(k, c)) rc = iccc_code(k->tm, &k->ac, &shape, out + at);
+        } else if (kind != P_IDAT && kind != P_ICC) {
             size_t wbits;
             if (num(k, &used, n - at) || num(k, &inner, k->budget) || num(k, &wbits, 15) || wbits < 9 ||
                 used < MIN_STREAM) return -1;
@@ -960,10 +1075,13 @@ static int put_together(pk_t *k, uint8_t *out, size_t n, int depth) {
             }
         } else {
             size_t count;
-            uint32_t *size = chunk_sizes(k, n - at, &count, &inner);
+            const int icc = kind == P_ICC;
+            const size_t more = icc ? ICC_HEAD : 12;
+            uint32_t *size = chunk_sizes(k, n - at, more, &count, &inner);
             if (!size) return -1;
-            used = inner + 12 * count;
-            if (inner <= k->budget && (t = build(k, inner, depth + 1))) { put_idat(out + at, t, size, count); rc = 0; }
+            used = inner + more * count;
+            if (inner <= k->budget && (t = build(k, inner, depth + 1)))
+                rc = icc ? put_segments(out + at, t, size, count) : (put_idat(out + at, t, size, count), 0);
             free(size);
         }
         free(t);
@@ -991,7 +1109,7 @@ int pack_decode(const uint8_t *in, size_t inlen, uint8_t *out, size_t n) {
     int rc = -1, which = 0, newer = inlen > 2 && !in[0];
     if (newer) {
         which = in[1]; in += 2;
-        if (which >= GRID * 2) return -1;
+        if (which >= META * 2) return -1;
     }
     const int how = (which & (WIDE - 1) ? CMC_XML : 0) | (which & WIDE ? CMC_JUMP : 0) | (which & GRID ? CMC_GRID : 0);
     const size_t limit = k.budget = which & WIDE ? wide_limit(n) : text_limit(n);

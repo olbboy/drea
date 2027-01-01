@@ -43,7 +43,7 @@ Mỗi mục ghi điều đã đo được và mốc cần vượt, để biết 
 | Go Lucky (MP3) | 907.440 | **885.366** (dx-audio V2) | chưa rõ nguyên nhân |
 | tsc.js, block 4 MB | 500.703 | **491.716** (`zpaq -m5`) | với `-b 16` thì 487.674 |
 | cat-360p (video) | 414.481 | **412.876** (x264 veryslow) | |
-| 54 ảnh JPEG từ Scratch | 3.002.459 | **2.891.474** (`paq8px -8`) | thua cả 54 ảnh; ở ảnh Office một phần do dữ liệu kèm theo ảnh ([báo cáo](plans/reports/benchmark-270101-2205-drea-jpeg-paq8px-report.md)) |
+| 54 ảnh JPEG từ Scratch | 2.988.253 | **2.891.474** (`paq8px -8`) | thua cả 54 ảnh; phần còn thua chủ yếu ở điểm ảnh ([báo cáo](plans/reports/benchmark-270101-2205-drea-jpeg-paq8px-report.md)) |
 
 Hai clip video ảnh trượt đều trong tập phát triển cũng còn thua x264.
 
@@ -75,6 +75,7 @@ Hai clip video ảnh trượt đều trong tập phát triển cũng còn thua x
 
 ## Đã xong
 
+- **Dữ liệu kèm theo ảnh JPEG** (01/01/2027): bảng màu trong hồ sơ ICC có mô hình riêng, và có từ điển cho những dòng mà phần mềm nào cũng ghi. 20 hồ sơ in giữ riêng nhỏ đi 51,6%, nhỏ hơn paq8px 21,0%. Trên 132 ảnh từ file Office, phần lớn hơn đối thủ tốt nhất giảm từ 9,0% xuống 6,1%, nhưng khoảng chín phần mười mức giảm đến từ hai ảnh ([báo cáo](plans/reports/benchmark-270101-2357-drea-jpeg-metadata-report.md)).
 - **Nén bản tinh chỉnh theo mô hình gốc, `--base`** (01/01/2027): phương pháp 16 và container v4. Bốn bản tinh chỉnh nhỏ đi 55,8–85,8%, so với khoảng 34–36% khi nén riêng; cần giữ file gốc để giải ([số đo](plans/270101-0104-bf16-base/spikes/spike-results.md)).
 - **Tra bảng theo hàng và cột cho trọng số bfloat16** (31/12/2026): phương pháp 15 thay phương pháp 14 làm mặc định; archive cũ vẫn đọc được. Trên Qwen2.5-3B-Instruct, 6,17 GB, file nhỏ thêm 1,05%, chỉ còn lớn hơn `-x` 0,12% và nhỏ hơn DXW 6.3 0,72%; nén chậm hơn khoảng 18% ([báo cáo](plans/reports/benchmark-261231-2210-drea-bf16-row-column-default-report.md)).
 - **Bảng tính và GIF** (30/12/2026): 28 file Excel giữ riêng nhỏ thêm 13,6%, phần lớn nhờ ba bảng tính lớn; ảnh GIF được mở ra và dựng lại đúng từng byte ([báo cáo](plans/reports/benchmark-261230-1945-drea-excel-gif-report.md)).

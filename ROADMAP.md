@@ -74,7 +74,7 @@ Hai clip video ảnh trượt đều trong tập phát triển cũng còn thua x
 
 ## Đã xong
 
-- **Nén bản tinh chỉnh theo mô hình gốc, `--base`** (01/01/2027): phương pháp 16 và container v4. Bốn bản tinh chỉnh nhỏ đi 55,9–85,8%, so với khoảng 34–36% khi nén riêng; cần giữ file gốc để giải ([số đo](plans/270101-0104-bf16-base/spikes/spike-results.md)).
+- **Nén bản tinh chỉnh theo mô hình gốc, `--base`** (01/01/2027): phương pháp 16 và container v4. Bốn bản tinh chỉnh nhỏ đi 55,8–85,8%, so với khoảng 34–36% khi nén riêng; cần giữ file gốc để giải ([số đo](plans/270101-0104-bf16-base/spikes/spike-results.md)).
 - **Tra bảng theo hàng và cột cho trọng số bfloat16** (31/12/2026): phương pháp 15 thay phương pháp 14 làm mặc định; archive cũ vẫn đọc được. Trên Qwen2.5-3B-Instruct, 6,17 GB, file nhỏ thêm 1,05%, chỉ còn lớn hơn `-x` 0,12% và nhỏ hơn DXW 6.3 0,72%; nén chậm hơn khoảng 18% ([báo cáo](plans/reports/benchmark-261231-2210-drea-bf16-row-column-default-report.md)).
 - **Bảng tính và GIF** (30/12/2026): 28 file Excel giữ riêng nhỏ thêm 13,6%, phần lớn nhờ ba bảng tính lớn; ảnh GIF được mở ra và dựng lại đúng từng byte ([báo cáo](plans/reports/benchmark-261230-1945-drea-excel-gif-report.md)).
 - **Đường nhanh cho trọng số bfloat16** (29/12/2026): phương pháp 14, một bộ mã tra bảng, là mặc định; phương pháp 13 chuyển sang `-x`. So với phương pháp 13, nén nhanh hơn 3,5 lần và giải nhanh hơn 5,7 lần, file lớn hơn 0,54% và vẫn nhỏ hơn ZipNN 0,97% ([báo cáo](plans/reports/benchmark-261229-1222-drea-bf16-fast-path-report.md)).

@@ -102,7 +102,24 @@ Nén một mô hình đã tinh chỉnh (học tiếp từ một mô hình có s�
 | Smol-Hub-tldr | 723,7 MB | 474,7 MB | **102,9 MB** (giảm 85,8%) |
 | Qwen2.5-3B-Instruct, hai file | 6.171,9 MB | 4.050,3 MB | **1.709,9 MB** (giảm 72,3%) |
 | YarnGPT2 | 731,5 MB | 470,8 MB | **278,2 MB** (giảm 62,0%) |
-| SmolLM2-360M-Instruct | 723,7 MB | 475,2 MB | **319,5 MB** (giảm 55,9%) |
+| SmolLM2-360M-Instruct | 723,7 MB | 475,2 MB | **319,5 MB** (giảm 55,8%) |
+
+So với các cách khác cũng dùng mô hình gốc, trên ba bản tinh chỉnh của SmolLM2-360M (MB, càng nhỏ càng tốt):
+
+| Cách nén | SmolLM2-360M-Instruct | Smol-Hub-tldr | YarnGPT2 |
+|---|---:|---:|---:|
+| `drea --base` | **319,5** | **102,9** | **278,2** |
+| ZipNN 0.5.4 trên XOR ³ | 385,3 | 196,7 | 335,6 |
+| `zstd -19` trên XOR | 383,7 | 181,5 | 335,9 |
+| `xz -9` trên XOR | 384,7 | 175,6 | 337,5 |
+| BitX của ZipLLM, dựng lại ⁴ | 406,2 | 253,6 | 399,7 |
+| `zstd -3 --patch-from` | 565,6 | 564,7 | 562,6 |
+
+XOR so từng bit của hai mô hình: bit giống nhau thành 0. Bảng này chỉ so cỡ file, trên một mô hình gốc; tốc độ chưa so được công bằng, và ZipNN có thể nhanh hơn ([cách đo](plans/270101-0104-bf16-base/spikes/spike-results.md)).
+
+³ ZipNN chỉ nhận hai file cùng độ dài, nên ma trận được ghép sẵn rồi mới đưa cho nó.
+
+⁴ Viết lại theo mã nguồn công khai, không phải chương trình của họ. BitX không ghép bảng từ khi số từ khác nhau; nếu cho nó ghép như drea thì hai cột cuối là 216,9 và 371,5.
 
 **Phải giữ file gốc:** mất nó, hoặc nó đổi dù một byte ở phần được dùng, thì archive không giải được nữa. drea báo lỗi khi bản gốc thiếu, sai hay đã bị sửa, và không ghi đè lên nó. Cả hai file phải là safetensors chứa bfloat16; mỗi lần chạy nhận một file gốc ([chi tiết](docs/max-mode.md#nén-theo-mô-hình-gốc)).
 

@@ -40,7 +40,7 @@
 
 - [x] Đo cỡ, tốc độ, RAM trên bốn cặp
 - [x] Đo Qwen2.5-3B trọn hai file
-- [ ] So với `xz` trên XOR và ZipLLM
+- [x] So với `xz` trên XOR, ZipNN và BitX của ZipLLM
 - [x] Rà soát độc lập
 - [x] x86-64
 - [x] Tài liệu (số đo nằm ở `spikes/spike-results.md`, chưa có báo cáo riêng)

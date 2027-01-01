@@ -12,6 +12,7 @@ Máy: Mac chip Apple M5 Pro, 18 luồng. Các script trông đợi mô hình ở
 | `structure.py` | tìm quy luật trong một mô hình đứng riêng |
 | `shards.py` | so cách chia file của bốn cặp mô hình |
 | `other_tools.py`, `other_tools_zipnn.py` | nén cùng các cặp bằng cách của công cụ khác |
+| `speed_drea.c`, `speed_zipnn.py`, `speed_bitx.rs`, `speed_bitx_zstd.rs`, `speed_spans.py` | đo tốc độ drea, ZipNN và BitX trong bộ nhớ |
 
 ## Cỡ
 
@@ -141,6 +142,33 @@ XOR là phép so từng bit của hai trọng số: bit giống nhau thành 0. "
 - **ZipNN** chỉ nhận hai file cùng độ dài. Chế độ delta của chính nó chạy được trên bản Instruct: 385.330.408 byte. Với hai cặp kia, XOR được ghép sẵn theo tensor rồi mới đưa cho nó.
 - **`-x`** chỉ có lợi ở YarnGPT2.
 
-**Tốc độ:** chưa so được công bằng. Trong bộ nhớ, trên XOR làm sẵn, ZipNN nén mất 0,07–0,12 giây và giải 0,02–0,03 giây; chế độ delta của nó, gồm đọc bản gốc và làm XOR, mất 0,55 và 0,44 giây. drea từ file đến file mất khoảng 0,5 và 0,3 giây. Chưa đo tốc độ BitX. Kích thước ít phụ thuộc máy, còn các số này đo một máy, lúc máy đang bận.
+**Tốc độ:** xem mục dưới.
 
 FM-Delta không được so: bài báo ZipLLM viết nó không hỗ trợ bfloat16.
+
+## Tốc độ so với ZipNN và BitX, ngày 01/01/2027
+
+Cùng máy Mac, từ bộ nhớ tới bộ nhớ, không đọc ghi đĩa. Ba chương trình chạy xen kẽ. Đơn vị là giây, số giữa của các lượt. Mọi lượt đều giải ra đúng dữ liệu ban đầu.
+
+16 luồng, chín lượt; trong ngoặc là lượt nhanh nhất và chậm nhất:
+
+| | drea, nén | BitX, nén | ZipNN, nén | drea, giải | BitX, giải | ZipNN, giải |
+|---|---|---|---|---|---|---|
+| SmolLM2-360M-Instruct | 0,392 (0,388–0,400) | 0,177 (0,160–0,188) | 0,077 (0,075–0,112) | 0,220 (0,217–0,223) | 0,101 (0,089–0,111) | 0,048 (0,047–0,049) |
+| Smol-Hub-tldr | 0,342 (0,340–0,359) | 0,193 (0,185–0,201) | 0,081 (0,080–0,088) | 0,151 (0,148–0,154) | 0,088 (0,085–0,092) | 0,042 (0,041–0,043) |
+| YarnGPT2 | 0,411 (0,406–0,424) | 0,224 (0,208–0,235) | 0,080 (0,077–0,085) | 0,208 (0,205–0,212) | 0,090 (0,088–0,101) | 0,044 (0,043–0,046) |
+
+Một luồng, ba lượt:
+
+| | drea, nén | BitX, nén | ZipNN, nén | drea, giải | BitX, giải | ZipNN, giải |
+|---|---|---|---|---|---|---|
+| SmolLM2-360M-Instruct | 5,040 | 1,403 | 0,773 | 2,784 | 1,100 | 0,628 |
+| Smol-Hub-tldr | 4,196 | 1,751 | 0,829 | 1,795 | 1,023 | 0,530 |
+| YarnGPT2 | 5,108 | 2,057 | 0,816 | 2,522 | 1,097 | 0,593 |
+
+- **So với drea, 16 luồng:** ZipNN nén nhanh hơn 4,2–5,2 lần, giải nhanh hơn 3,6–4,7 lần. BitX nén nhanh hơn 1,8–2,2 lần, giải nhanh hơn 1,7–2,3 lần.
+- **Một luồng:** ZipNN 5,1–6,5 và 3,4–4,4 lần; BitX 2,4–3,6 và 1,8–2,5 lần.
+- **Việc làm không y hệt nhau.** drea tính thêm CRC-32 của dữ liệu và của phần bản gốc đã dùng, và thử mỗi khối cả hai cách. Hai bản đo kia không có tổng kiểm.
+- **ZipNN:** mặc định dùng tối đa 16 luồng, nên cả ba chạy 16. Thời gian gồm bước XOR, viết bằng C với cùng số luồng, nhanh hơn script delta có sẵn của nó.
+- **BitX:** `bitx_bytes.rs` của ZipLLM tại `612924f`, giữ nguyên. Phần gọi nó theo tensor và lớp nối tới zstd 1.5.7 (`speed_bitx_zstd.rs`, thay cho thư viện `zstd` của Rust) là viết riêng cho phép đo. Chỉ đo phần nén và giải, không đo cả chương trình ZipLLM. Cỡ ra lệch dưới 0,01% so với bản dựng lại bằng Python ở mục trên.
+- **Khi nào cỡ nhỏ bù được tốc độ:** lấy số byte drea ít hơn ZipNN chia cho thời gian giải lâu hơn, được khoảng 382 MB/s (Instruct), 855 MB/s (Smol-Hub-tldr) và 352 MB/s (YarnGPT2). Đọc hay tải chậm hơn mức đó thì dùng drea xong trước. Đây là số tính ra, chưa đo.

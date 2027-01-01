@@ -115,7 +115,7 @@ So với các cách khác cũng dùng mô hình gốc, trên ba bản tinh chỉ
 | BitX của ZipLLM, dựng lại ⁴ | 406,2 | 253,6 | 399,7 |
 | `zstd -3 --patch-from` | 565,6 | 564,7 | 562,6 |
 
-XOR so từng bit của hai mô hình: bit giống nhau thành 0. Bảng này chỉ so cỡ file, trên một mô hình gốc; tốc độ chưa so được công bằng, và ZipNN có thể nhanh hơn ([cách đo](plans/270101-0104-bf16-base/spikes/spike-results.md)).
+XOR so từng bit của hai mô hình: bit giống nhau thành 0. Bảng này chỉ so cỡ file, trên một mô hình gốc; drea chậm hơn. Với 16 luồng, trong bộ nhớ, ZipNN nén nhanh hơn 4,2–5,2 lần và giải nhanh hơn 3,6–4,7 lần; BitX 1,8–2,2 và 1,7–2,3 lần ([cách đo](plans/270101-0104-bf16-base/spikes/spike-results.md)).
 
 ³ ZipNN chỉ nhận hai file cùng độ dài, nên ma trận được ghép sẵn rồi mới đưa cho nó.
 

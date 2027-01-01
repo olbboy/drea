@@ -6,7 +6,7 @@
 
 ## Tổng quan
 
-Ưu tiên vừa, chưa làm. Trả lời câu hỏi: người dùng thật được lợi bao nhiêu, và khi nào thì không.
+Ưu tiên vừa, làm một phần. Trả lời câu hỏi: người dùng thật được lợi bao nhiêu, và khi nào thì không.
 
 ## Phân tích giả định
 
@@ -38,10 +38,11 @@
 
 ## Việc cần làm
 
-- [ ] Đo cỡ, tốc độ, RAM
-- [ ] Rà soát độc lập
-- [ ] x86-64
-- [ ] Tài liệu và báo cáo
+- [x] Đo cỡ, tốc độ, RAM trên bốn cặp
+- [ ] Đo Qwen2.5-3B trọn file; so với `xz` trên XOR và ZipLLM
+- [x] Rà soát độc lập
+- [x] x86-64
+- [x] Tài liệu (số đo nằm ở `spikes/spike-results.md`, chưa có báo cáo riêng)
 
 ## Tiêu chí xong
 

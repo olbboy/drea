@@ -1493,7 +1493,7 @@ static void usage(void) {
         "       .f64 by name, everything else is lz\n"
         "  --base       the model that this one was trained on from, both safetensors with\n"
         "               bfloat16: only what differs is written, a seventh to a half of the size\n"
-        "               on five models. The same file is needed to restore: keep it\n"
+        "               on four models. The same file is needed to restore: keep it\n"
         "  -x   smallest output: context mixing, some 0.2 to 1 MB/s a thread, both ways\n"
         "       (tables as text, such as CSV, go column by column)\n"
         "  -b   block size in MB for -x, mp3 and bf16 (1 to 64, default 4; jpg and zip take\n"

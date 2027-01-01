@@ -71,7 +71,7 @@ Coder được dựng từ bản Coder riêng chứ không trực tiếp từ Qw
 
 ## Chưa kiểm
 
-Mô hình cộng đồng thuộc họ khác hoặc lớn hơn 0,73 GB; mô hình đã cắt tỉa (nhiều số 0); máy x86-64 và máy big-endian; tốc độ có đọc ghi đĩa.
+Mô hình cộng đồng thuộc họ khác hoặc lớn hơn 0,73 GB; mô hình thật đã cắt tỉa (nhiều số 0).
 
 ## Trong drea, ngày 01/01/2027
 
@@ -85,3 +85,17 @@ Máy Mac 18 luồng, từ file đến file, lần nhanh nhất trong ba lần; n
 | Qwen2.5-3B-Instruct, năm ma trận | 39.672.885 | 1.551 | 2.572 |
 
 RAM cao nhất với SmolLM2-360M-Instruct: nén 342 MB (không có bản gốc: 283), giải 220 MB (không có: 130).
+
+## Giải trên máy x86-64, ngày 01/01/2027
+
+Máy của GitHub, 4 luồng, 128 MB trọng số tự tạo, trung vị của 7 lần, MB/s ([lần chạy](https://github.com/olbboy/drea/actions/runs/53067353885)). "Gần" tốn 2,3 bit mỗi trọng số, "xa" tốn 7,5 bit.
+
+| Máy | Gần | Xa | Không có bản gốc |
+|---|---|---|---|
+| Linux, Xeon 6975P-C, clang | 612 | 410 | 1.242–1.251 |
+| Linux, Xeon 6975P-C, gcc | 488 | 305 | 1.111–1.112 |
+| Linux, EPYC 9V45, gcc | 518 | 334 | 1.150–1.154 |
+| Windows, EPYC 9V74, gcc | 454 | 296 | 1.009–1.018 |
+| macOS, Core i7-8700B, clang | 598 | 413 | 1.237–1.286 |
+
+64 bảng thay vì 128 chỉ nhanh thêm 1–3% với một luồng trên Linux và Windows, và đổi cỡ bốn mô hình từ −0,2% tới +0,13%, nên giữ 128.

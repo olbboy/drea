@@ -194,6 +194,27 @@ Không có `-x`, mỗi khối thử tra bảng trước; khối nào tra bảng 
 
 Header của archive vẫn ghi codec `lz`, phiên bản 3. Không có mã nào của [dxw](https://github.com/nclamvn/dx-audio/tree/main/dxw) hay dx-audio ở đây; mô hình được viết mới trên `cm.h`.
 
+## Nén theo mô hình gốc
+
+Từ 01/01/2027, với `--base`. Đứng riêng, một trọng số phần lớn là nhiễu. Đặt cạnh mô hình mà nó học tiếp từ đó thì không: việc tinh chỉnh chỉ dời mỗi trọng số đi một chút. Phương pháp 16 ghi mỗi trọng số đã dời bao nhiêu bước, mỗi bước là từ một số bfloat16 tới số kế tiếp. Số đo ở [kết quả các phép thử](../plans/270101-0104-bf16-base/spikes/spike-results.md).
+
+**Ghép tensor.** Theo tên và kích thước. Nếu chỉ khác số hàng, như khi bản tinh chỉnh thêm từ mới vào cuối bảng từ, thì dùng phần hàng chung. Thứ tự tensor trong file không quan trọng. Việc ghép chỉ làm lúc nén: ghép sai thì file lớn hơn, không bao giờ sai dữ liệu.
+
+**Khi nào được chọn.** Mỗi khối được thử cả có và không có bản gốc, rồi giữ cái nhỏ hơn. Khối có hơn 1/4 không tìm thấy trong bản gốc thì đi cách thường, trừ khi có `-x`. Nếu không khối nào cần bản gốc, drea báo như vậy và ghi archive phiên bản 3, giống hệt khi không có `--base`.
+
+**Sau byte phương pháp 16:**
+
+1. Số đoạn, rồi với mỗi đoạn: `độ dài × 2 + loại`. Loại 0 là byte thường, loại 1 là trọng số; cả hai độ dài tính bằng byte. Đoạn trọng số kèm 8 byte: vị trí của nó trong file gốc.
+2. CRC-32 của các đoạn file gốc đã dùng, nối liền nhau: 4 byte.
+3. Byte thường của mọi đoạn, ghi như mục 2 của phương pháp 15.
+4. 128 bảng. Mỗi bảng: số ký hiệu, rồi với mỗi ký hiệu từ 0 trở đi là số phần của nó trong 2.048. Bảng không dùng chỉ ghi số 0.
+5. Số byte của các bit thấp, rồi các bit ấy, xếp từ bit thấp của từng byte.
+6. Bốn trạng thái cuối của bộ nén (4 byte mỗi cái), số từ 2 byte của luồng, rồi luồng.
+
+**Ký hiệu.** Trọng số được đánh số theo thứ tự giá trị: số dương từ 0 trở lên, số âm từ −1 trở xuống. Lấy số của trọng số trừ số của trọng số gốc, đổi dấu nếu trọng số gốc âm, rồi gập 0, −1, 1, −2, 2 thành 0, 1, 2, 3, 4. Dưới 16 thì đó là ký hiệu; từ 16 trở lên, ký hiệu cho biết bit cao nhất và hai bit kế tiếp, các bit còn lại chép nguyên. Bảng được chọn theo độ lớn của trọng số gốc, mỗi bảng ứng với một phần tư số mũ. Bộ mã là rANS với bốn trạng thái dùng luân phiên.
+
+**Khi bản gốc không khớp.** Cỡ file và CRC header được so trước, CRC của từng khối được so lúc giải. Sai ở đâu cũng báo lỗi và không để lại file ra.
+
 ## Kiểm tra archive
 
 ```bash
@@ -247,13 +268,17 @@ File `.idx`, mọi số đều little-endian:
 
 Chỉ mục phiên bản 1 (ngày 29/12/2026) bị từ chối; chạy lại `drea index`.
 
+## Container v4
+
+Chỉ được ghi khi có khối dùng phương pháp 16. Giống v3, khác ở số phiên bản và phần mô tả file gốc trong header: cỡ file (8 byte), CRC-32 của header safetensors (4 byte), độ dài tên (1 byte), tên file không kèm thư mục (tới 255 byte). Tên chỉ để báo cho người dùng biết cần file nào; drea không tự mở file theo tên đó. Bản `drea` cũ từ chối v4 ngay từ header.
+
 ## Container v3
 
 Giống v2, khác ở hai điểm: số phiên bản là 3, và mỗi payload bắt đầu bằng một byte phương pháp.
 
-| Mã | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Phương pháp | để nguyên | `ts` | `cm` | `tsx` | `vid` | `vidx` | `mp3` | JPEG/zip | `csv` | bảng `ts` | cột đoán từ cột khác | cột chia đoạn | cột trộn trên lưới | trọng số bfloat16, mô hình | trọng số bfloat16, một bảng (chỉ còn đọc) | trọng số bfloat16, tra bảng theo hàng và cột |
+| Mã | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Phương pháp | để nguyên | `ts` | `cm` | `tsx` | `vid` | `vidx` | `mp3` | JPEG/zip | `csv` | bảng `ts` | cột đoán từ cột khác | cột chia đoạn | cột trộn trên lưới | trọng số bfloat16, mô hình | trọng số bfloat16, một bảng (chỉ còn đọc) | trọng số bfloat16, tra bảng theo hàng và cột | trọng số bfloat16 theo mô hình gốc (chỉ trong v4) |
 
 Bản `pp` cũ từ chối file v3 bằng thông báo rõ ràng. Bản đã biết v3 nhưng chưa biết mã 8 trở lên thì báo block hỏng, nên archive CSV, bảng mới và trọng số cần `drea` mới để giải. Block vẫn độc lập với nhau, nên song song và truy cập ngẫu nhiên vẫn còn. `-b` đổi cỡ block từ 1 tới 64 MB (mặc định 4, riêng `jpg` và `zip` là 64 để lấy trọn file): block lớn cho file nhỏ hơn, đổi lại ít việc để chia luồng và tốn RAM hơn.
 

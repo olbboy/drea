@@ -39,7 +39,8 @@
 ## Việc cần làm
 
 - [x] Đo cỡ, tốc độ, RAM trên bốn cặp
-- [ ] Đo Qwen2.5-3B trọn file; so với `xz` trên XOR và ZipLLM
+- [x] Đo Qwen2.5-3B trọn hai file
+- [ ] So với `xz` trên XOR và ZipLLM
 - [x] Rà soát độc lập
 - [x] x86-64
 - [x] Tài liệu (số đo nằm ở `spikes/spike-results.md`, chưa có báo cáo riêng)

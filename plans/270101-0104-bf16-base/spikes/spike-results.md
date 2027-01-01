@@ -99,3 +99,22 @@ Máy của GitHub, 4 luồng, 128 MB trọng số tự tạo, trung vị của 7
 | macOS, Core i7-8700B, clang | 598 | 413 | 1.237–1.286 |
 
 64 bảng thay vì 128 chỉ nhanh thêm 1–3% với một luồng trên Linux và Windows, và đổi cỡ bốn mô hình từ −0,2% tới +0,13%, nên giữ 128.
+
+## Qwen2.5-3B-Instruct trọn hai file, ngày 01/01/2027
+
+Cùng máy Mac 18 luồng, từ file đến file, nén không tính bước tự đọc lại. Bản gốc Qwen2.5-3B `3aab1f1954e9cc14eb9509a215f9e5ca08227a9b`, bản Instruct `aa8e72537993ba99e69dfaafa59ed015b17504d1`; SHA-256 của cả bốn file khớp mã Hugging Face công bố. Cả hai file giải lại giống từng byte.
+
+| File | Chưa nén | Không có bản gốc | Có bản gốc |
+|---|---|---|---|
+| 1 | 3.968.658.944 | 2.602.557.168 | 1.115.935.926 |
+| 2 | 2.203.268.048 | 1.447.759.965 | 593.937.072 |
+| Tổng | 6.171.926.992 | 4.050.317.133 (−34,4%) | **1.709.872.998** (−72,3%) |
+
+| Cả hai file, tổng trung vị của ba lượt | Không có bản gốc | Có bản gốc |
+|---|---|---|
+| Nén | 3,0 giây | 4,9 giây |
+| Giải | 2,2 giây | 3,1 giây |
+
+RAM cao nhất khi có bản gốc: nén 336 MB, giải 220 MB. Lượt giải đầu của file 1 mất 4,3 giây, hai lượt sau khoảng 2 giây.
+
+Giữ cả hai mô hình: bản gốc nén thường còn 4.049.702.912; cộng với bản Instruct là 5.759.575.910, giảm 53,3% so với chưa nén. Nén thường cả hai thì giảm 34,4%.

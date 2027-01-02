@@ -169,7 +169,7 @@ Nhưng đó không phải giới hạn của dữ liệu. Bộ nén hiểu đị
 
 | Dữ liệu | `drea -k lz` | Bộ nén hiểu định dạng |
 |---|---:|---:|
-| JPEG, 54 ảnh | giảm 2,87% | giảm 18,30% (Lepton), 22,55% (`drea -k jpg`), **25,06%** (`paq8px -8`) |
+| JPEG, 54 ảnh | giảm 2,87% | giảm 18,30% (Lepton), 23,79% (`drea -k jpg`), **25,06%** (`paq8px -8`) |
 | MP3, 15 file | giảm 0,68% | giảm 15,21% (dx-audio V2), **18,05%** (`drea -k mp3`) |
 
 H.264 chưa được đo theo cách này.

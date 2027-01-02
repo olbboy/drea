@@ -16,6 +16,7 @@
 #include "codec_dfl.h"
 #include "codec_icc.h"
 #include "codec_jpg.h"
+#include "codec_jpg2.h"
 #include "codec_pix.h"
 #include "crc32.h"
 #include "gif_lzw.h"
@@ -27,7 +28,8 @@
 #include <string.h>
 
 enum {
-    P_END, P_JPEG,
+    P_END,
+    P_JPEG,                    /* read, but not written any more */
     /* A deflate stream: on its own; with its Adler-32 behind it; with its CRC-32
      * and size behind it; as a zip entry, whose header in front holds the CRC-32
      * and both sizes; as one that has them behind it. */
@@ -38,6 +40,7 @@ enum {
     P_GIF,                     /* a GIF file, but for what may be missing at its end */
     P_TABLE,                   /* a table of a colour profile */
     P_ICC,                     /* the segments of a JPEG that hold a profile between them */
+    P_JPEG2,                   /* a JPEG, its coefficients by the newer model */
     P_KINDS
 };
 
@@ -67,7 +70,8 @@ typedef struct {
     /* what a small archive could otherwise ask for without end; see within() */
     size_t     blocks, walked, numbers;
     cm_ac_t    ac;
-    jpgc_model_t *jm;
+    jpgc_model_t *old_jm;
+    jpg2_model_t *jm;
     dflc_model_t *dm;
     pixc_t    *xm;
     iccc_t    *tm;
@@ -233,9 +237,16 @@ static int tables(pk_t *k, size_t c) {
     return 1;
 }
 
+static int coefficients(pk_t *k, jpg_t *j) {
+    return (k->jm || (k->jm = jpg2_new(k->total))) ? jpg2_code(k->jm, &k->ac, j) : -1;
+}
+static int old_coefficients(pk_t *k, jpg_t *j) {
+    return (k->old_jm || (k->old_jm = jpgc_new(k->total))) ? jpgc_code(k->old_jm, &k->ac, j) : -1;
+}
+
 static void free_pk(pk_t *k) {
     free(k->plan.p); free(k->text.p); free(k->noise.p); free(k->seg);
-    jpgc_free(k->jm); dflc_free(k->dm); pixc_free(k->xm); iccc_free(k->tm);
+    jpgc_free(k->old_jm); jpg2_free(k->jm); dflc_free(k->dm); pixc_free(k->xm); iccc_free(k->tm);
 }
 
 /* ---------------- taking apart ---------------- */
@@ -322,12 +333,11 @@ static size_t try_jpeg(pk_t *k, const uint8_t *p, size_t from, size_t at, size_t
         if (used < MIN_JPEG + head.n || head.n > k->budget || !within(k, &k->blocks, jpg_blocks(&j))) used = 0;
         else {
             k->budget -= head.n;
-            lead_in(k, p, from, at, shape, P_JPEG);
+            lead_in(k, p, from, at, shape, P_JPEG2);
             jpg_put_num(&k->plan, used); jpg_put_num(&k->plan, head.n); jpg_put_num(&k->plan, side.n);
             jpg_put(&k->plan, side.p, side.n);
             take_apart(k, head.p, head.n, depth + 1, plain);
-            if (!k->jm) k->jm = jpgc_new(k->total);
-            if (!k->jm || jpgc_code(k->jm, &k->ac, &j)) k->bad = 1;
+            if (coefficients(k, &j)) k->bad = 1;
         }
         jpg_free(&j);
     }
@@ -1015,7 +1025,7 @@ static int put_together(pk_t *k, uint8_t *out, size_t n, int depth) {
         if (kind == P_END) return at == n ? 0 : -1;
         uint8_t *t = NULL;
         int rc = -1;
-        if (kind == P_JPEG) {
+        if (kind == P_JPEG || kind == P_JPEG2) {
             size_t ns;
             if (num(k, &used, n - at) || num(k, &inner, k->budget) || num(k, &ns, (size_t)(k->pend - k->pp)) ||
                 used < MIN_JPEG) return -1;
@@ -1023,9 +1033,8 @@ static int put_together(pk_t *k, uint8_t *out, size_t n, int depth) {
             k->pp += ns;
             if (!(t = build(k, inner, depth + 1))) return -1;
             jpg_t j;
-            if (!k->jm) k->jm = jpgc_new(k->total);
-            if (k->jm && !jpg_layout(&j, t, inner, jpg_block_limit(n - at)) &&
-                within(k, &k->blocks, jpg_blocks(&j)) && !jpgc_code(k->jm, &k->ac, &j))
+            if (!jpg_layout(&j, t, inner, jpg_block_limit(n - at)) && within(k, &k->blocks, jpg_blocks(&j)) &&
+                !(kind == P_JPEG ? old_coefficients(k, &j) : coefficients(k, &j)))
                 rc = jpg_write(&j, t, inner, side, ns, out + at, used) == used ? 0 : -1;
             jpg_free(&j);
         } else if (kind == P_INDEX) {

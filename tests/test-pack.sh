@@ -38,7 +38,7 @@ is() { # is <codec> <file> <at most this many percent of the original>
     $DREA c "$TD/in/$2" "$TD/c.drea" 2>&1 | grep -q "codec=$1 .*verified" || fail "$2 not recognised as $1"
     [ $(($(wc -c < "$TD/c.drea") * 100)) -le $(($(wc -c < "$TD/in/$2") * $3)) ] || fail "$2: only $(wc -c < "$TD/c.drea") bytes"
 }
-is jpg j-420.jpg 72; is jpg j-prog.jpg 75; is jpg j-cmyk.jpg 76; is jpg j-422-restart.jpg 77
+is jpg j-420.jpg 67; is jpg j-prog.jpg 70; is jpg j-cmyk.jpg 70; is jpg j-422-restart.jpg 71
 is zip z-level1.gz 65; is zip z-level9.gz 68; is zip z-document.docx 75; is zip z-picture.png 80
 is zip p-2-8.png 72; is zip p-6-16.png 68; is zip p-chunks.png 57; is zip p-odd-chunks.png 6; is zip p-many.zip 54
 ok "recognised, and smaller"
@@ -108,6 +108,13 @@ ok "what comes with a picture"
 head -c 8388608 /dev/zero > "$TD/pad"; cat "$TD/in/j-420.jpg" "$TD/pad" > "$TD/huge.jpg"
 $DREA c "$TD/huge.jpg" "$TD/c.drea" > "$TD/log" 2>&1; grep -q "codec=lz" "$TD/log" && grep -q "drea: -k jpg would" "$TD/log" || fail "large files are for the user to decide"
 ok "a large JPEG takes the fast way, and says so"
+# four images, written by the last version with the older model of coefficients, and by the first with the newer
+for v in 1 2; do
+    python3 -c 'import base64, sys; sys.stdout.buffer.write(base64.b64decode(open(sys.argv[1]).read()))' tests/jpeg-v$v.b64 > "$TD/jpeg-v$v.drea"
+    $DREA d -q "$TD/jpeg-v$v.drea" "$TD/four" && [ "$(cksum < "$TD/four")" = "1561482958 10773" ] || fail "an older archive of JPEG: v$v"
+done
+[ $(($(size -k jpg "$TD/four") * 100)) -le $(($(wc -c < "$TD/jpeg-v1.drea") * 97)) ] || fail "the newer model of coefficients: $(size -k jpg "$TD/four")"
+ok "JPEG in older archives"
 # the same data inside a second archive is seen for what it is
 [ "$(size "$TD/in/z-nested.zip")" -lt $(($(size "$TD/in/z-document.docx") * 110 / 100)) ] || fail "nested archives"
 ok "archives inside archives"
@@ -164,9 +171,12 @@ from concurrent.futures import ThreadPoolExecutor
 drea, td = sys.argv[1:]
 r = random.Random(9)
 jobs = []
-for name in ("../office/7z9.zip", "../office/zopfli.zip", "j-420.jpg", "j-prog.jpg", "z-document.docx", "z-picture.png", "p-3-8.png", "p-4-16.png", "p-many.zip", "n-0.png", "n-mixed.zip", "z-level9.gz", "z-fixed.zz", "g-moving.gif", "g-short.gif", "x-sheet.xlsx", "i-print.icc", "i-print.jpg", "i-screen.icc", "m-notes.jpg"):
+for name in ("../office/7z9.zip", "../office/zopfli.zip", "j-420.jpg", "j-prog.jpg", "z-document.docx", "z-picture.png", "p-3-8.png", "p-4-16.png", "p-many.zip", "n-0.png", "n-mixed.zip", "z-level9.gz", "z-fixed.zz", "g-moving.gif", "g-short.gif", "x-sheet.xlsx", "i-print.icc", "i-print.jpg", "i-screen.icc", "m-notes.jpg", "../four"):
     arc, orig = td + "/x.drea", open(td + "/small/" + name, "rb").read()
-    subprocess.run([drea, "c", "-q", "-k", "zip", td + "/small/" + name, arc], check=True)
+    if name == "../four":                            # the older model only reads
+        arc = td + "/jpeg-v1.drea"
+    else:
+        subprocess.run([drea, "c", "-q", "-k", "zip", td + "/small/" + name, arc], check=True)
     good = open(arc, "rb").read()
     for i in range(40):
         d = bytearray(good)

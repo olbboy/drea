@@ -4,7 +4,7 @@ LDLIBS  ?= -lm
 SRC      = src/drea_main.c src/os.c src/index.c src/when.c src/codec_ts.c src/ts_grid.c src/ts_table.c src/ts_join.c src/ts_mix.c src/codec_lz.c src/codec_vid.c \
            src/block_max.c src/cm.c src/codec_cm.c src/codec_csv.c src/codec_tsx.c src/codec_vidx.c \
            src/codec_mp3.c src/mp3_parse.c src/mp3_predict.c \
-           src/codec_pack.c src/codec_jpg.c src/jpg_parse.c src/codec_dfl.c src/codec_pix.c src/codec_icc.c src/gif_lzw.c src/dfl_path.c src/deflate.c src/codec_bf16.c src/bf16_table.c src/codec_delta.c
+           src/codec_pack.c src/codec_jpg.c src/codec_jpg2.c src/jpg_dct.c src/jpg_parse.c src/codec_dfl.c src/codec_pix.c src/codec_icc.c src/gif_lzw.c src/dfl_path.c src/deflate.c src/codec_bf16.c src/bf16_table.c src/codec_delta.c
 BIN      = drea
 
 # Windows, with gcc or clang of MinGW-w64 (MSYS2): one file that needs no DLLs. For

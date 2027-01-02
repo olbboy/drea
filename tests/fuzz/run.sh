@@ -27,6 +27,7 @@ MIX_SEEDS="$TD/seeds/block" "$TD/mix" "$TD/fx/echo.f64:2" "$TD/fx/table-7.f64:7"
     "$TD/fx/written-odd.f64" "$TD/fx/table-written.f64:5"
 cp tests/fuzz/found/*.drea "$TD/seeds/archive/"
 base64 -d < tests/bf16-v1.b64 | gzip -dc | (cd "$TD" && tar xf -) && cp "$TD"/v1/*.drea "$TD/seeds/archive/"      # blocks of method 14 are no longer written
+base64 -d < tests/jpeg-v1.b64 > "$TD/seeds/archive/jpeg-v1.drea"      # nor is the older model of JPEG
 python3 - "$TD" <<'EOF'
 import base64, io, sys, zipfile
 z = zipfile.ZipFile(io.BytesIO(base64.b64decode(open("tests/office.b64").read())))

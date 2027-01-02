@@ -14,7 +14,7 @@ Mã được viết mới hoàn toàn. dx-audio và packMP3 dùng LGPL, nên kh�
 
 Không có `-x` thì codec `ts`, `lz` và `vid` vẫn ghi container v2. Riêng `ts` đã đổi cách ghi block từ 26/12/2026: `pp` cũ báo block hỏng khi gặp archive mới, còn archive cũ vẫn đọc được.
 
-Tương tự với `drea c anh.jpg` và `drea c tailieu.docx`: khoảng 0,2 MB/s với JPEG (Lepton khoảng 8 MB/s), còn với zip là khoảng 0,1 MB/s tính theo dữ liệu đã bung. File trên 8 MB không được tự chọn hai codec này; `drea` in một dòng nhắc và dùng `lz`.
+Tương tự với `drea c anh.jpg` và `drea c tailieu.docx`: khoảng 0,14 MB/s với JPEG (Lepton khoảng 8 MB/s), còn với zip là khoảng 0,1 MB/s tính theo dữ liệu đã bung. File trên 8 MB không được tự chọn hai codec này; `drea` in một dòng nhắc và dùng `lz`.
 
 ## Trộn context thay vì chọn một context
 
@@ -85,7 +85,11 @@ File hỏng, bị cắt, nối nhau hay lẫn rác vẫn khôi phục đúng t�
 
 `jpg_parse.c` tháo ảnh thành phần đầu file, hệ số DCT, và vài lựa chọn của bộ nén mà hệ số không cho biết (bit đệm, chỗ cắt chuỗi khối rỗng). Dựng lại không trúng byte nào thì cắt ngay tại đó, phần sau đi như byte thường.
 
-`codec_jpg.c` mã hoá hệ số theo thứ tự: 49 hệ số bên trong, hàng đầu, cột đầu, cuối cùng mới tới DC. Mỗi vị trí tần số có một bộ dự đoán bình phương tối thiểu cho **giá trị có dấu**, lấy từ bốn khối lân cận, độ liên tục qua biên khối, độ sáng ở cùng chỗ và kênh màu kia. Nhờ vậy đoán được cả dấu, thứ mà các bộ nén JPEG khác thường lưu gần như nguyên.
+`codec_jpg2.c` mã hoá hệ số theo thứ tự: 49 hệ số bên trong, hàng đầu, cột đầu, cuối cùng mới tới DC. Mỗi vị trí tần số có một bộ dự đoán bình phương tối thiểu cho **giá trị có dấu**, lấy từ bốn khối lân cận, độ liên tục qua biên khối, độ sáng ở cùng chỗ và kênh màu kia. Nhờ vậy đoán được cả dấu, thứ mà các bộ nén JPEG khác thường lưu gần như nguyên.
+
+Từ 02/01/2027, mô hình biết thêm năm điều. Mỗi ngữ cảnh nhớ gần đây ra bao nhiêu bit 0 và bit 1, rồi học xem sau mỗi kiểu lịch sử thường tới gì. Khối mở đầu giống một khối trước đó thì giá trị tiếp theo được chờ đợi ở đây. Trong vùng 48×40 điểm quanh khối, chỗ nào có viền giống viền khối này thì phần bên trong chỗ đó thành gợi ý. Bit thấp của hệ số lớn cũng được đoán, thay vì ghi thẳng; điều này có lợi khi ảnh từng được nén JPEG trước đó, vì khi ấy một số giá trị hay gặp hơn hẳn. Cuối cùng, giá trị có dấu được khớp hai lần: một lần học nhanh, một lần quên chậm.
+
+Mô hình trước đó, `codec_jpg.c`, được giữ lại chỉ để đọc archive cũ. Hai mô hình dùng chung phép biến đổi trong `jpg_dct.c`. Archive có JPEG tạo từ 02/01/2027 cần `drea` mới để giải.
 
 **Dữ liệu kèm theo ảnh.** Hồ sơ màu (ICC) là bảng số nói mỗi mã màu in hoặc hiện ra thành màu gì. `codec_icc.c` đọc xem bảng có mấy chiều, đoán từng số từ các ô kề nó theo mọi chiều, từ kênh vừa đọc và từ bảng cùng dạng ngay trước, rồi chỉ ghi phần đoán sai. Hồ sơ dài bị JPEG cắt thành nhiều đoạn thì được ghép lại trước. Hồ sơ nằm ở đâu trong block cũng được nhận ra, không cần ở trong JPEG. Hồ sơ đời 4 dùng thẻ `mAB ` và `mBA ` chưa có mô hình này. EXIF, XMP và phần của Photoshop đi cùng văn bản, với từ điển `meta_dict.h` biết sẵn những dòng hay gặp. Archive có JPEG hoặc hồ sơ màu tạo từ 01/01/2027 cần `drea` mới để giải; bản cũ hơn báo lỗi.
 
@@ -288,7 +292,7 @@ Bản `pp` cũ từ chối file v3 bằng thông báo rõ ràng. Bản đã bi�
 
 | Lệnh | Kiểm gì |
 |---|---|
-| `make test` | round-trip của mọi codec và chế độ, MP3 nhiều kiểu kể cả file hỏng, chạy 1 và 4 luồng ra cùng byte, JPEG/zip/PNG (mọi loại màu và độ sâu)/GIF (mười thói quen của bộ nén)/hồ sơ màu (nguyên, bị cắt khúc, khai sai) và 28 kiểu bảng CSV tự sinh, lành và hỏng, 68 file trọng số trong đó 26 file có header sai, nén cả hai cách, `cut` so với đúng đoạn của bản gốc, 3.080 archive bị làm hỏng |
+| `make test` | round-trip của mọi codec và chế độ, MP3 nhiều kiểu kể cả file hỏng, chạy 1 và 4 luồng ra cùng byte, JPEG/zip/PNG (mọi loại màu và độ sâu)/GIF (mười thói quen của bộ nén)/hồ sơ màu (nguyên, bị cắt khúc, khai sai) và 28 kiểu bảng CSV tự sinh, lành và hỏng, 68 file trọng số trong đó 26 file có header sai, nén cả hai cách, `cut` so với đúng đoạn của bản gốc, 3.120 archive bị làm hỏng |
 | `make test-fuzz` | bộ giải v3 dưới ASan + UBSan với block bị phá ngẫu nhiên |
 | `make test-san` | mọi test ở trên, chạy trên bản có ASan và UBSan |
 | `make fuzz` | năm bộ libFuzzer: bộ giải block, bộ đọc archive, khứ hồi, lớp đóng gói JPEG/zip, và file trọng số với header bất kỳ, có và không có `-x` |

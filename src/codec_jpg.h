@@ -1,4 +1,5 @@
-/* codec_jpg.h — codes the coefficients of a JPEG taken apart by jpg_parse.h.
+/* codec_jpg.h — codes the coefficients of a JPEG taken apart by jpg_parse.h: the older
+ * model, for archives written until January 2027. New ones are codec_jpg2.h's.
  *
  * JPEG treats every 8x8 block as if nothing were known about it, except for the
  * average brightness of the block before. In truth its neighbours say a great

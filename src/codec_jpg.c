@@ -1,6 +1,7 @@
-/* codec_jpg.c — see codec_jpg.h. */
+/* codec_jpg.c — see codec_jpg.h. What it says about a coefficient is part of the format. */
 #include "codec_jpg.h"
 #include "cm_ols.h"
+#include "jpg_dct.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -21,18 +22,6 @@
 #endif
 #define NFIT    12             /* inputs of the fitted predictors */
 #define NLEV    14             /* inputs of the magnitude estimate */
-
-/* half a cosine, times 4096: basis[u][x] of an 8-point DCT, orthonormal */
-static const int16_t basis[8][8] = {
-    { 1448,  1448,  1448,  1448,  1448,  1448,  1448,  1448},
-    { 2009,  1703,  1138,   400,  -400, -1138, -1703, -2009},
-    { 1892,   784,  -784, -1892, -1892,  -784,   784,  1892},
-    { 1703,  -400, -2009, -1138,  1138,  2009,   400, -1703},
-    { 1448, -1448, -1448,  1448,  1448, -1448, -1448,  1448},
-    { 1138, -2009,   400,  1703, -1703,  -400,  2009, -1138},
-    {  784, -1892,  1892,  -784,  -784,  1892, -1892,   784},
-    {  400, -1138,  1703, -2009,  2009, -1703,  1138,  -400},
-};
 
 struct jpgc_model {
     cm_slot_t *mag, *sign, *cnt;
@@ -104,18 +93,6 @@ jpgc_model_t *jpgc_new(size_t bytes) {
         }
     return m;
 }
-
-CM_INLINE int cap(int v, int hi) { return v < 0 ? 0 : v > hi ? hi : v; }
-CM_INLINE int iabs(int v) { return v < 0 ? -v : v; }
-CM_INLINE int clampi(int64_t v, int m) { return v > m ? m : v < -m ? -m : (int)v; }
-
-/* Steps of a quarter octave. */
-CM_INLINE int qlog(int v) {
-    if (v < 4) return v < 0 ? 0 : v;
-    int l = 31 - __builtin_clz((unsigned)v);
-    return 4 * (l - 1) + ((v >> (l - 2)) & 3);
-}
-CM_INLINE int qsgn(int v) { return v < 0 ? 64 - qlog(-v) : 64 + qlog(v); }
 
 /* ---------------- one decision about a magnitude ---------------- */
 
@@ -243,36 +220,11 @@ typedef struct {
     const uint16_t *oq;
 } plane_t;
 
-CM_INLINE int deq(int v, int q) { return clampi((int64_t)v * q, 4095); }
-
-static void idct(const int32_t in[64], int32_t out[64]) {        /* out in Q4 */
-    int32_t t[64];
-    for (int v = 0; v < 8; v++)
-        for (int x = 0; x < 8; x++) {
-            int32_t s = 0;
-            for (int u = 0; u < 8; u++) s += in[v * 8 + u] * basis[u][x];
-            t[v * 8 + x] = s >> 9;                               /* Q3 */
-        }
-    for (int y = 0; y < 8; y++)
-        for (int x = 0; x < 8; x++) {
-            int32_t s = 0;
-            for (int v = 0; v < 8; v++) s += t[v * 8 + x] * basis[v][y];
-            out[y * 8 + x] = s >> 11;
-        }
-}
-
-/* weights that turn a column of coefficients into the value at its end: plainly
- * the last sample, and the straight line through the last two */
-static int edge_w(int v, int far, int line) {
-    int a = basis[v][far ? 7 : 0], b = basis[v][far ? 6 : 1];
-    return line ? a + (a - b) / 2 : a;
-}
-
 CM_HOT
 static int code_plane(jpgc_model_t *m, plane_t *p) {
     const int cls = p->cls, bw = p->bw, dec = m->ac->dec;
     int ew[2][2][8];
-    for (int f = 0; f < 2; f++) for (int l = 0; l < 2; l++) for (int v = 0; v < 8; v++) ew[f][l][v] = edge_w(v, f, l);
+    for (int f = 0; f < 2; f++) for (int l = 0; l < 2; l++) for (int v = 0; v < 8; v++) ew[f][l][v] = jpg_edge_w(v, f, l);
     static const int16_t none[64] = {0};
     static const uint8_t none3[3] = {0};
     static const int16_t noed[32] = {0};
@@ -404,7 +356,7 @@ static int code_plane(jpgc_model_t *m, plane_t *p) {
                         sg = code_sign(m, sg, sc, id, qlog(iabs(fit)) + 64 * v1, part * 9 + (s1 + 1) * 3 + s2 + 1, od,
                                        clampi(-(int64_t)fit * 16, 2047));
                         if (dec) c[z] = (int16_t)(sg ? -val : val);
-                        int d = deq(c[z], q);
+                        int d = jpg_deq(c[z], q);
                         for (int l = 0; l < 2; l++) {
                             top[l][u] += (d * ew[0][l][v]) >> 9;
                             left[l][v] += (d * ew[0][l][u]) >> 9;
@@ -506,8 +458,8 @@ static int code_plane(jpgc_model_t *m, plane_t *p) {
                 for (int i = 0; i < 8; i++) {
                     int32_t b = 0, r = 0;
                     for (int j = 0; j < 8; j++) {
-                        b += deq(c[j * 8 + i], p->q[j * 8 + i]) * ew[1][l][j];
-                        r += deq(c[i * 8 + j], p->q[i * 8 + j]) * ew[1][l][j];
+                        b += jpg_deq(c[j * 8 + i], p->q[j * 8 + i]) * ew[1][l][j];
+                        r += jpg_deq(c[i * 8 + j], p->q[i * 8 + j]) * ew[1][l][j];
                     }
                     me[l * 8 + i] = (int16_t)clampi(b >> 9, 32767);
                     me[16 + l * 8 + i] = (int16_t)clampi(r >> 9, 32767);
@@ -515,53 +467,6 @@ static int code_plane(jpgc_model_t *m, plane_t *p) {
             if (m->ac->overflow) return -1;
         }
     return 0;
-}
-
-/* The brightness plane as one of the colour planes would have stored it: shrunk
- * to its grid and transformed, so that equal positions mean equal detail. */
-static int16_t *luma_like(const jpg_comp_t *y, const jpg_comp_t *c) {
-    int sx = y->h / c->h, sy = y->v / c->v;
-    if (sx < 1 || sy < 1 || sx * c->h != y->h || sy * c->v != y->v || y->bw != c->bw * sx || y->bh != c->bh * sy) return NULL;
-    size_t pw = (size_t)y->bw * 8, rows = (size_t)sy * 8;
-    int16_t *out = malloc((size_t)c->bw * (size_t)c->bh * 64 * sizeof *out);
-    int32_t *px = malloc(pw * rows * sizeof *px);
-    if (!out || !px) { free(out); free(px); return NULL; }
-    for (int by = 0; by < c->bh; by++) {
-        for (int r = 0; r < sy; r++)
-            for (int bx = 0; bx < y->bw; bx++) {
-                const int16_t *b = y->coef + ((size_t)(by * sy + r) * (size_t)y->bw + (size_t)bx) * 64;
-                int32_t dq[64], o[64];
-                for (int i = 0; i < 64; i++) dq[i] = deq(b[i], y->q[i]);
-                idct(dq, o);
-                for (int i = 0; i < 8; i++) memcpy(px + ((size_t)(r * 8 + i)) * pw + (size_t)bx * 8, o + i * 8, 8 * sizeof *o);
-            }
-        for (int bx = 0; bx < c->bw; bx++) {
-            int32_t s[64], t[64];
-            for (int i = 0; i < 8; i++)
-                for (int k = 0; k < 8; k++) {
-                    int32_t a = 0;
-                    for (int v = 0; v < sy; v++)
-                        for (int h = 0; h < sx; h++)
-                            a += px[(size_t)(i * sy + v) * pw + (size_t)((bx * 8 + k) * sx + h)];
-                    s[i * 8 + k] = a / (sx * sy);            /* Q4 */
-                }
-            for (int i = 0; i < 8; i++)
-                for (int u = 0; u < 8; u++) {
-                    int64_t a = 0;
-                    for (int k = 0; k < 8; k++) a += (int64_t)s[i * 8 + k] * basis[u][k];
-                    t[i * 8 + u] = (int32_t)(a >> 12);
-                }
-            int16_t *o = out + ((size_t)by * (size_t)c->bw + (size_t)bx) * 64;
-            for (int v = 0; v < 8; v++)
-                for (int u = 0; u < 8; u++) {
-                    int64_t a = 0;
-                    for (int k = 0; k < 8; k++) a += (int64_t)t[k * 8 + u] * basis[v][k];
-                    o[v * 8 + u] = (int16_t)clampi(a >> 16, 32767);
-                }
-        }
-    }
-    free(px);
-    return out;
 }
 
 int jpgc_code(jpgc_model_t *m, cm_ac_t *ac, jpg_t *j) {
@@ -577,9 +482,10 @@ int jpgc_code(jpgc_model_t *m, cm_ac_t *ac, jpg_t *j) {
         p.nz = calloc(nb, 3);
         p.ed = calloc(nb, 32 * sizeof *p.ed);
         p.dce = calloc(nb, sizeof *p.dce);
-        if (i) p.lum = lum = luma_like(&j->c[0], c);
+        const int short_of = i && jpg_luma_like(&j->c[0], c, &lum);
+        p.lum = lum;
         if (i == 2 && j->c[1].bw == c->bw && j->c[1].bh == c->bh) { p.other = j->c[1].coef; p.oq = j->c[1].q; }
-        int rc = p.nz && p.ed && p.dce ? code_plane(m, &p) : -1;
+        int rc = !short_of && p.nz && p.ed && p.dce ? code_plane(m, &p) : -1;
         free(p.nz); free(p.ed); free(p.dce); free(lum);
         if (rc) return -1;
     }

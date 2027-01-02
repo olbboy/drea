@@ -26,8 +26,8 @@ Dung lượng tiết kiệm được, càng cao càng tốt:
 
 | Dữ liệu | `drea` thường | `drea` tốt nhất | Đối thủ mạnh nhất đã đo |
 |---|---:|---:|---:|
-| JPEG từ Scratch, 54 ảnh | 2,87% | 22,55% | **25,06%** (`paq8px -8`) |
-| JPEG từ endless-sky, 18 ảnh | 0,99% | **21,07%** | 18,18% (`paq8px -8`, có packJPG giúp) |
+| JPEG từ Scratch, 54 ảnh | 2,87% | 23,79% | **25,06%** (`paq8px -8`) |
+| JPEG từ endless-sky, 18 ảnh | 0,99% | **22,00%** | 18,18% (`paq8px -8`, có packJPG giúp) |
 | docx, xlsx, pptx **thật**, 84 file | – | **63,79%** | 58,99% (precomp + `paq8px -8T`) |
 | PNG **thật**, 87 ảnh | – | **49,90%** | 42,36% (`paq8px -8`, có hoặc không có precomp) |
 | PNG ảnh chụp 4–12,5 megapixel, 14 ảnh | – | **43,14%** | 32,31% (JPEG XL, chỉ giữ điểm ảnh) |
@@ -165,8 +165,8 @@ Chi tiết: [chế độ thường](docs/drea-compressor.md), [chế độ tỷ 
 - **Chế độ tốt nhất rất chậm:** 0,13–0,9 MB/s mỗi luồng, giải chậm gần như nén, khoảng 80–180 MB RAM một luồng ở các file đã đo. Hợp với lưu trữ lâu dài, không hợp với dữ liệu nóng. Riêng bảng cảm biến giải nhanh hơn nén: 398 MB, 4 luồng, nén 0,81 và giải 7,1 MB/s ([báo cáo](plans/reports/benchmark-261227-0030-pied-piper-ts-x-restore-report.md)).
 - **`jpg` và `zip` giữ cả file trong bộ nhớ,** tới 64 MB mỗi khối. Tốc độ của zip tính theo dữ liệu **đã bung**: docx 38 KB bung ra 917 KB mất 5 giây.
 - **PNG khoảng 0,5 MB/s mỗi chiều,** tính theo điểm ảnh đã bung. Một ảnh 12 megapixel mất 60–85 giây và khoảng 0,3 GB RAM, còn JPEG XL giải trong dưới 10 giây. Ảnh có nhiều vùng lặp hay rất mịn (5 trong 15 ảnh đã đo) chậm gấp đôi ([báo cáo](plans/reports/benchmark-261228-2100-pied-piper-png-photo-speed-report.md)).
-- **JPEG chậm hơn Lepton khoảng 38 lần:** 0,21 so với 8 MB/s, một luồng, cả hai chiều. Ảnh 70 KB mất khoảng 0,35 giây. Lepton giảm ít hơn: 18,30% ở nhóm Scratch và 15,24% ở nhóm endless-sky.
-- **JPEG thường lớn hơn paq8px:** 3,3% ở 54 ảnh Scratch, thua cả 54, và 6,9% ở 129 ảnh lấy từ file Office. Ảnh kiểu tải dần (progressive) thì `drea` nhỏ hơn ở cả 11 ảnh. Hồ sơ màu dùng để in, nằm trong một số ảnh, thì `drea` nén nhỏ hơn paq8px 21% ([báo cáo](plans/reports/benchmark-270101-2357-drea-jpeg-metadata-report.md)). Đổi lại, paq8px tốn khoảng 28 lần thời gian CPU ([báo cáo](plans/reports/benchmark-270101-2205-drea-jpeg-paq8px-report.md)).
+- **JPEG rất chậm:** khoảng 0,14 MB/s, một luồng, cả hai chiều, còn Lepton khoảng 8 MB/s. Ảnh 70 KB mất khoảng nửa giây. Lepton giảm ít hơn: 18,30% ở nhóm Scratch và 15,24% ở nhóm endless-sky.
+- **JPEG thường lớn hơn paq8px:** 1,7% ở 54 ảnh Scratch, thua 51 ảnh, và 4,2% ở 129 ảnh lấy từ file Office ([báo cáo](plans/reports/benchmark-270102-0655-drea-jpeg-pixels-report.md)). Ảnh kiểu tải dần (progressive) thì `drea` nhỏ hơn ở cả 11 ảnh. Hồ sơ màu dùng để in, nằm trong một số ảnh, thì `drea` nén nhỏ hơn paq8px 21% ([báo cáo](plans/reports/benchmark-270101-2357-drea-jpeg-metadata-report.md)). Đổi lại, paq8px tốn khoảng 28 lần thời gian CPU của mô hình JPEG trước; chưa đo lại với mô hình mới, vốn chậm hơn 2,1 lần ([báo cáo](plans/reports/benchmark-270101-2205-drea-jpeg-paq8px-report.md)).
 - **File lớn hơn 8 MB:** JPEG, PNG và zip mặc định đi đường nhanh. Với ảnh chụp PNG, đường này gần như không giảm được gì. Muốn nhỏ nhất thì thêm `-k jpg` hoặc `-k zip`.
 
 **Tỷ lệ nén**
